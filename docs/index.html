@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macro Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: weekly leader page of a financial paper, dense and ordered
+   IDEA   the front page of a macro briefing that rewrites itself when data lands
+   PICTURE liquidity line + regime probability band + per-asset fan chart
+   COLOUR white / ink #121212, red #e3120b for risk, slate #2e6f8e for liquidity, pale #e3ecf0 panels; night #10191e
+   TYPE   Source Serif 4 600 headlines + Inter text
+   LAYOUT laptop: headline + 5 figures, then liquidity | regime, table full width, asset detail; phone: stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5b646a,#9aa8b0);
+--rule:light-dark(#d9dfe3,#26343b);--panel:light-dark(#e3ecf0,#17242b);--red:light-dark(#e3120b,#ff5a4e);
+--slate:light-dark(#2e6f8e,#5fa9cc);--grey:light-dark(#9aa5ab,#5d6b72);--pos:light-dark(#1f7a4a,#4cc488);--neg:light-dark(#c4160f,#ff6b60)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.6vw,44px)}h2{font-size:22px;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:4px 10px;margin-bottom:14px}
+header{padding:20px 0 18px;border-bottom:1px solid var(--rule)}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.meta{color:var(--mute);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--panel)}
+.badge.demo{background:var(--red);color:#fff}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--rule);background:var(--bg);padding:8px 12px;border-radius:4px;cursor:pointer;min-height:40px}
+.btn:hover{background:var(--panel)}.btn:focus-visible,.chip:focus-visible,th button:focus-visible,tr:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--rule)}
+.kpi{padding:16px 16px 16px 0;border-right:1px solid var(--rule)}.kpi:last-child{border-right:0}
+.kpi+.kpi{padding-left:16px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
+.kpi .d{font-size:13px;color:var(--mute)}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+section{padding:26px 0;border-bottom:1px solid var(--rule)}
+.lede{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px}
+.fig{position:relative;height:220px}.fig.sm{height:120px}.fig.lg{height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+.panel{background:var(--panel);padding:14px 16px;border-radius:4px}
+.frow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.track{position:relative;height:12px}.track i{position:absolute;top:0;height:12px;border-radius:2px}
+.track:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--grey)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:8px}
+.quad div{padding:10px 12px;border-radius:3px;font-size:13px}.quad b{display:block;font-size:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--rule);background:var(--bg);border-radius:20px;padding:6px 12px;cursor:pointer;font-size:13px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:12.5px;vertical-align:bottom}
+th button{all:unset;cursor:pointer}th button:after{content:" ↕";opacity:.4}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}tbody tr.sel{background:var(--panel);box-shadow:inset 3px 0 var(--slate)}
+.nm b{font-weight:600}.nm span{color:var(--mute);font-size:12px;display:block}
+.cbar{display:inline-block;width:70px;height:10px;position:relative;vertical-align:middle;margin-left:6px}
+.cbar:before{content:"";position:absolute;left:35px;top:-2px;bottom:-2px;border-left:1px solid var(--grey)}
+.cbar i{position:absolute;top:0;height:10px;border-radius:2px}
+.hot{color:var(--red);font-weight:600}
+.flash{animation:fl 1s}@keyframes fl{from{background:color-mix(in srgb,var(--slate) 25%,transparent)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
+.dtl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;margin-top:6px}
+.kv{display:grid;grid-template-columns:auto auto;gap:2px 16px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mute)}
+.lv{font-size:13px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px}
+.list{list-style:none;margin:0;padding:0;font-size:13px}.list li{padding:6px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:6.5em 1fr;gap:10px}
+.list li span:first-child{color:var(--mute);white-space:nowrap}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:6px 9px;border-radius:4px;z-index:9;display:none;max-width:260px;line-height:1.4}
+dialog{border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;max-width:440px;width:calc(100% - 32px)}
+dialog input{width:100%;padding:10px;border:1px solid var(--rule);border-radius:4px;font-size:16px;background:var(--bg);margin:8px 0}
+footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
+@media(max-width:860px){.g2,.dtl,.g3{grid-template-columns:minmax(0,1fr)}.kpi{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
+@media(max-width:600px){.hide-s{display:none}.cbar{display:none}table{font-size:13px}th button:after{content:''}th,td{padding:7px 5px}.kpi .v{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="tab">Macro Terminal</div>
+  <div class="top">
+    <h1 id="headline">Memuat data…</h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="refresh" type="button">Muat ulang</button>
+      <button class="btn" id="setbtn" type="button">Harga live</button>
+    </div>
+  </div>
+  <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
+</header>
+<div class="wrap"><div class="kpis" id="kpis"></div></div>
+
+<main class="wrap">
+<section class="g2">
+  <div>
+    <h2 id="liqTitle">Likuiditas global</h2>
+    <p class="lede" id="liqLede"></p>
+    <div class="legend"><span><i style="background:var(--slate)"></i>Net Fed liquidity (triliun USD)</span></div>
+    <div class="fig" id="nlChart"></div>
+    <div class="legend" style="margin-top:14px"><span><i style="background:var(--ink)"></i>Global Liquidity Index (z-score, bobot PCA)</span></div>
+    <div class="fig sm" id="gliChart"></div>
+  </div>
+  <div>
+    <h2>Apa yang menggerakkan GLI</h2>
+    <p class="lede">Kontribusi tiap faktor ke skor sekarang. Kanan = menambah likuiditas.</p>
+    <div id="factors"></div>
+    <div class="panel" style="margin-top:18px">
+      <h2 style="font-size:18px">Kuadran makro</h2>
+      <div style="font-size:13px;color:var(--mute)" id="quadMeta"></div>
+      <div class="quad" id="quad"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="top"><div><h2 id="regTitle">Regime risk-on / risk-off</h2>
+  <p class="lede" id="regLede"></p></div></div>
+  <div class="legend" id="regLegend"></div>
+  <div class="fig" id="regChart"></div>
+  <div class="g3" style="margin-top:18px">
+    <div><b>Forecast regime</b><div class="scroll"><table id="regFc"></table></div></div>
+    <div><b>Matriks transisi (mingguan)</b><div class="scroll"><table id="regA"></table></div></div>
+    <div><b>Karakter tiap regime</b><div class="scroll"><table id="regStats"></table></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Cross-asset: positioning dan probabilitas</h2>
+  <p class="lede">Klik baris untuk detail. Crowding: −1 short penuh, +1 long penuh (COT + CTA proxy). P(naik) = forecast gabungan 21 hari bursa.</p>
+  <div class="chips" id="chips"></div>
+  <div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<section id="detail">
+  <h2 id="dTitle">Detail aset</h2>
+  <p class="lede" id="dLede"></p>
+  <div class="dtl">
+    <div>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Harga 120 hari</span><span><i style="background:var(--slate)"></i>Median simulasi</span><span><i style="background:color-mix(in srgb,var(--slate) 30%,transparent)"></i>Rentang 25–75%</span><span><i style="background:color-mix(in srgb,var(--slate) 12%,transparent)"></i>Rentang 5–95%</span></div>
+      <div class="fig lg" id="fan"></div>
+      <div class="scroll" style="margin-top:12px"><table id="hzn"></table></div>
+    </div>
+    <div>
+      <div class="panel"><b>Liquidity map</b><div style="font-size:13px;color:var(--mute);margin-bottom:6px" id="lmMeta"></div><div class="lv" id="lm"></div></div>
+      <div style="margin-top:16px"><b>Positioning</b><div class="kv" id="posKv" style="margin-top:6px"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="g2">
+  <div>
+    <h2>Crowding × fragility</h2>
+    <p class="lede">Kanan atas / kiri atas = crowded dan rapuh, kandidat forced unwind. Merah: P(unwind) ≥ 40%.</p>
+    <div class="fig lg" id="scatter"></div>
+  </div>
+  <div>
+    <h2>Kalender & alert</h2>
+    <ul class="list" id="cal"></ul>
+    <ul class="list" id="alerts" style="margin-top:14px"></ul>
+  </div>
+</section>
+
+<section class="g3">
+  <div><h2>Track record</h2><div id="track" style="font-size:13px"></div></div>
+  <div><h2>Status model</h2><ul class="list" id="models"></ul></div>
+  <div><h2>Kesehatan data</h2><ul class="list" id="issues"></ul></div>
+</section>
+</main>
+<footer class="wrap">Data diperbarui otomatis oleh GitHub Actions sesuai jadwal rilis; halaman ini mengecek data baru tiap 5 menit. Output model, bukan saran investasi.</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2 style="font-size:20px">Harga live (Twelve Data)</h2>
+    <p style="font-size:13px;color:var(--mute)">API key disimpan hanya di browser ini. Paket gratis mendukung sekitar 8 simbol WebSocket.</p>
+    <label for="tdkey">API key</label>
+    <input id="tdkey" type="password" autocomplete="off" placeholder="Twelve Data API key">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" value="clear" type="submit">Hapus key</button>
+      <button class="btn" value="save" type="submit" style="background:var(--ink);color:var(--bg)">Simpan</button>
+    </div>
+  </form>
+</dialog>
+<div id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tip=$('#tip');
+const showTip=(e,html)=>{tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth;let x=e.clientX+14;if(x+w>innerWidth-8)x=e.clientX-w-14;tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'};
+const hideTip=()=>{tip.style.display='none'};
+const nf=(v,d=2)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fp=v=>v==null?'—':v>=1000?nf(v,1):v>=10?nf(v,2):nf(v,4);
+const pc=(v,d=0)=>v==null?'—':(v*100).toFixed(d)+'%';
+const sg=(v,d=2)=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(d);
+const cls=v=>v==null?'':v>0?'up':v<0?'dn':'';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const wib=s=>{try{const d=new Date(s.replace(' ','T')+'Z');return d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' WIB'}catch(e){return s}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let D=null,sel=ls.get('mt_sel')||'XAUUSD',cls_f='Semua',sortK=null,sortDir=-1,live={},stamp=null;
+const charts=[];
+const observe=(el,fn)=>{const ro=new ResizeObserver(()=>fn());ro.observe(el);charts.push({el,fn,ro});fn()};
+
+/* ---------- generic line chart (single y-scale) ---------- */
+function lineChart(el,{dates,series,yfmt=v=>v,zero=false,area=false}){
+  el.innerHTML='<svg></svg>';const s=el.firstChild;
+  const draw=()=>{
+    const W=el.clientWidth,H=el.clientHeight,m={l:44,r:12,t:8,b:22};if(!W)return;
+    const all=series.flatMap(x=>x.values).filter(v=>v!=null);let lo=Math.min(...all),hi=Math.max(...all);
+    if(zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+    const n=dates.length,X=i=>m.l+(W-m.l-m.r)*i/(n-1),Y=v=>m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));
+    const step=(hi-lo)/4;let g='';
+    for(let k=0;k<=4;k++){const v=lo+step*k;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${esc(yfmt(v))}</text>`}
+    if(zero)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--grey)"/>`;
+    const ticks=W<520?3:6;for(let k=0;k<ticks;k++){const i=Math.round(k*(n-1)/(ticks-1));const d=dates[i];g+=`<text x="${X(i)}" y="${H-4}" text-anchor="${k==0?'start':k==ticks-1?'end':'middle'}">${esc(d.slice(0,7))}</text>`}
+    for(const se of series){let p='',started=false;se.values.forEach((v,i)=>{if(v==null){started=false;return}p+=(started?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);started=true});
+      if(area)g+=`<path d="${p}L${X(n-1)} ${Y(Math.max(lo,0))}L${X(0)} ${Y(Math.max(lo,0))}Z" fill="${se.color}" opacity=".1"/>`;
+      g+=`<path d="${p}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      const li=se.values.length-1;g+=`<circle cx="${X(li)}" cy="${Y(se.values[li])}" r="4" fill="${se.color}" stroke="var(--bg)" stroke-width="2"/>`}
+    g+=`<line id="xh" y1="${m.t}" y2="${H-m.b}" stroke="var(--grey)" visibility="hidden"/><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;
+    s.innerHTML=g;const xh=s.querySelector('#xh'),r=s.querySelector('rect');
+    r.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(n-1))));xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.setAttribute('visibility','visible');
+      showTip(e,`<b>${esc(dates[i])}</b><br>`+series.map(se=>`${esc(se.name)}: ${esc(yfmt(se.values[i]))}`).join('<br>'))};
+    r.onmouseleave=()=>{xh.setAttribute('visibility','hidden');hideTip()};
+  };observe(el,draw);
+}
+
+/* ---------- header + KPIs ---------- */
+function renderHeader(){
+  const L=D.liquidity||{},R=D.regime||{},Q=D.quadrant||{},m=D.meta;
+  const regP=R.probs?Math.max(...R.probs):null;
+  $('#headline').textContent=`Likuiditas ${({Expanding:'mengembang',Contracting:'menyusut',Neutral:'netral'})[L.state]||'—'}, pasar ${R.current||'—'} (${pc(regP)}), makro condong ${Q.top||'—'}`;
+  const md=$('#mode');md.textContent=m.mode==='demo'?'DATA DEMO (sintetis)':'LIVE';md.className='badge'+(m.mode==='demo'?' demo':'');
+  $('#updated').textContent='Diperbarui '+wib(m.generated_at_utc)+' · harga s/d '+m.price_last;
+  const errs=(m.issues||[]).filter(x=>x.level==='error').length,warns=(m.issues||[]).length-errs;
+  $('#health').innerHTML=errs?`<span class="hot">${errs} error data</span>`:warns?`${warns} peringatan data`:'Data sehat';
+  const k=[
+    ['Net Fed liquidity',L.net_liq_tn!=null?'$'+nf(L.net_liq_tn,2)+' T':'—',`<span class="${cls(L.net_liq_chg13w_pct)}">${sg(L.net_liq_chg13w_pct,1)}%</span> dalam 13 minggu`],
+    ['Global Liquidity Index',sg(L.gli),`<span class="${cls(L.gli_mom4w)}">${sg(L.gli_mom4w)}</span> vs 4 minggu lalu · ${esc(L.state||'')}`],
+    ['Regime pasar',esc(R.current||'—'),`P ${pc(regP)} · ganti dlm 4 mgg: ${R.forecast?pc(1-R.forecast['4w'][R.labels.indexOf(R.current)]):'—'}`],
+    ['Kuadran makro',esc(Q.top||'—'),`P ${Q.probs?pc(Q.probs[Q.top]):'—'} · growth ${sg(Q.G)}, inflasi ${sg(Q.Pi)}`],
+    ['Alert terbaru',String((D.alerts||[]).length),esc((D.alerts||[])[0]?.msg||'Belum ada perubahan penting')],
+  ];
+  $('#kpis').innerHTML=k.map(([l,v,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+}
+
+/* ---------- Layer 1 ---------- */
+function renderLiquidity(){
+  const L=D.liquidity;if(!L){$('#liqLede').textContent='Layer likuiditas gagal dihitung, cek kesehatan data.';return}
+  $('#liqTitle').textContent=`Likuiditas ${L.state.toLowerCase()}: GLI ${sg(L.gli)}σ`;
+  $('#liqLede').textContent=`Net Fed liquidity = total aset Fed − TGA − reverse repo. Data per ${L.as_of}. PC1 menjelaskan ${pc(L.pc1_explained)} variasi faktor.`;
+  const H=L.history;
+  lineChart($('#nlChart'),{dates:H.map(x=>x.d),series:[{name:'Net liq (T USD)',values:H.map(x=>x.nl),color:css('--slate')}],yfmt:v=>v==null?'—':'$'+v.toFixed(2)+'T',area:true});
+  lineChart($('#gliChart'),{dates:H.map(x=>x.d),series:[{name:'GLI',values:H.map(x=>x.gli),color:css('--ink')}],yfmt:v=>v==null?'—':sg(v,1),zero:true});
+  const mx=Math.max(.5,...L.factors.map(f=>Math.abs(f.contrib)));
+  $('#factors').innerHTML=L.factors.map(f=>{const w=Math.abs(f.contrib)/mx*50;const left=f.contrib>=0?50:50-w;
+    return `<div class="frow" title="z ${f.z}, bobot ${f.weight}"><span>${esc(f.name)}</span><span class="track"><i style="left:${left}%;width:${w}%;background:${f.contrib>=0?'var(--slate)':'var(--red)'}"></i></span><span class="num ${cls(f.contrib)}">${sg(f.contrib)}</span></div>`}).join('');
+  const Q=D.quadrant;if(Q){
+    $('#quadMeta').textContent=`Growth z ${sg(Q.G)} (data ${Q.as_of_growth.slice(0,7)}) · inflasi z ${sg(Q.Pi)} (${Q.as_of_inflation.slice(0,7)})`;
+    const ord=['Stagflation','Reflation','Deflation','Goldilocks'],sub={Stagflation:'growth ↓ inflasi ↑',Reflation:'growth ↑ inflasi ↑',Deflation:'growth ↓ inflasi ↓',Goldilocks:'growth ↑ inflasi ↓'};
+    $('#quad').innerHTML=ord.map(k=>{const p=Q.probs[k];return `<div style="background:color-mix(in srgb,var(--slate) ${Math.round(8+p*60)}%,var(--bg));color:${p>.45?'#fff':'var(--ink)'}"><b>${pc(p)}</b>${esc(k)}<br><span style="opacity:.8">${sub[k]}</span></div>`}).join('');
+  }
+}
+
+/* ---------- Layer 4 ---------- */
+function renderRegime(){
+  const R=D.regime;if(!R){$('#regLede').textContent='HMM gagal dihitung.';return}
+  const col=[css('--slate'),css('--grey'),css('--red')];
+  $('#regTitle').textContent=`Regime ${R.current} dengan probabilitas ${pc(Math.max(...R.probs))}`;
+  $('#regLede').textContent=`HMM 3-state dari return mingguan S&P 500, yield 10Y, dolar, gold, dan VIX. Data per ${R.as_of}.`;
+  $('#regLegend').innerHTML=R.labels.map((l,i)=>`<span><i style="background:${col[i]}"></i>${esc(l)} ${pc(R.probs[i])}</span>`).join('');
+  const el=$('#regChart');el.innerHTML='<svg></svg>';const s=el.firstChild,H=R.history;
+  observe(el,()=>{const W=el.clientWidth,Hh=el.clientHeight,m={l:36,r:12,t:6,b:22};if(!W)return;const n=H.length;
+    const X=i=>m.l+(W-m.l-m.r)*i/(n-1),Y=v=>m.t+(Hh-m.t-m.b)*(1-v);let g='';
+    for(const v of [0,.5,1])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`;
+    let base=H.map(()=>0);
+    R.labels.forEach((lab,j)=>{const top=H.map((x,i)=>base[i]+x[lab]);let p='M'+X(0)+' '+Y(top[0]);for(let i=1;i<n;i++)p+='L'+X(i).toFixed(1)+' '+Y(top[i]).toFixed(1);for(let i=n-1;i>=0;i--)p+='L'+X(i).toFixed(1)+' '+Y(base[i]).toFixed(1);
+      g+=`<path d="${p}Z" fill="${col[j]}" opacity="${j==1?.55:.85}" stroke="var(--bg)" stroke-width="1"/>`;base=top});
+    const t=W<520?3:6;for(let k=0;k<t;k++){const i=Math.round(k*(n-1)/(t-1));g+=`<text x="${X(i)}" y="${Hh-4}" text-anchor="${k==0?'start':k==t-1?'end':'middle'}">${esc(H[i].d.slice(0,7))}</text>`}
+    g+=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${Hh-m.t-m.b}" fill="transparent"/>`;s.innerHTML=g;
+    const r=s.querySelector('rect');r.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(n-1))));showTip(e,`<b>${esc(H[i].d)}</b><br>`+R.labels.map(l=>`${esc(l)}: ${pc(H[i][l])}`).join('<br>'))};r.onmouseleave=hideTip});
+  $('#regFc').innerHTML=`<tr><th>Horizon</th>${R.labels.map(l=>`<th>${esc(l)}</th>`).join('')}</tr>`+[['Sekarang',R.probs],['1 minggu',R.forecast['1w']],['4 minggu',R.forecast['4w']],['13 minggu',R.forecast['13w']]].map(([h,p])=>`<tr><td>${h}</td>${p.map(v=>`<td class="num">${pc(v)}</td>`).join('')}</tr>`).join('');
+  $('#regA').innerHTML=`<tr><th>Dari \\ ke</th>${R.labels.map(l=>`<th>${esc(l)}</th>`).join('')}</tr>`+R.transition.map((row,i)=>`<tr><td>${esc(R.labels[i])}</td>${row.map(v=>`<td class="num">${pc(v)}</td>`).join('')}</tr>`).join('');
+  $('#regStats').innerHTML=`<tr><th>Regime</th><th>Return eq/thn</th><th>Vol</th><th>Durasi</th></tr>`+R.state_stats.map((x,i)=>`<tr><td>${esc(x.label)}</td><td class="num ${cls(x.eq_ret_ann)}">${sg(x.eq_ret_ann,1)}%</td><td class="num">${nf(x.eq_vol_ann,1)}%</td><td class="num">${nf(R.expected_duration_w[i],1)} mgg</td></tr>`).join('');
+}
+
+/* ---------- table ---------- */
+const cols=[
+  ['name','Aset',a=>a.name],['last','Harga',a=>live[a.id]??a.last],['c1d','1H',a=>a.chg['1d']],['c1m','1B',a=>a.chg['1m']],
+  ['crowd','Crowding',a=>a.pos?.crowding],['frag','Fragility',a=>a.pos?.fragility],['pu','P(unwind)',a=>a.pos?.p_unwind],
+  ['p21','P(naik)',a=>a.forecast?.['21d']?.pstar],['edge','Edge vs base',a=>a.forecast?.['21d']?.edge],['bias','Tarikan likuiditas',a=>a.liqmap?.bias]];
+function renderChips(){const classes=['Semua',...new Set(D.assets.map(a=>a.class))];
+  $('#chips').innerHTML=classes.map(c=>`<button class="chip" type="button" aria-pressed="${c===cls_f}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cls_f=b.dataset.c;renderChips();renderTable()})}
+function cbar(v){if(v==null)return '';const w=Math.min(1,Math.abs(v))*35;return `<span class="cbar"><i style="left:${v>=0?35:35-w}px;width:${w}px;background:${v>=0?'var(--slate)':'var(--red)'}"></i></span>`}
+function renderTable(){
+  let rows=D.assets.filter(a=>cls_f==='Semua'||a.class===cls_f);
+  if(sortK){const f=cols.find(c=>c[0]===sortK)[2];rows=[...rows].sort((a,b)=>{const x=f(a),y=f(b);if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sortDir})}
+  const hide=new Set(['c1d','c1m','frag','bias','edge']);
+  $('#tbl').innerHTML=`<thead><tr>${cols.map(c=>`<th class="${hide.has(c[0])?'hide-s':''}"><button type="button" data-k="${c[0]}">${c[1]}</button></th>`).join('')}</tr></thead><tbody>`+rows.map(a=>{
+    const p=a.pos||{},f=a.forecast?.['21d']||{},pu=p.p_unwind;
+    return `<tr tabindex="0" data-id="${esc(a.id)}" class="${a.id===sel?'sel':''}">
+    <td class="nm"><b>${esc(a.name)}</b><span>${esc(a.class)}</span></td>
+    <td class="num" id="px-${esc(a.id)}">${fp(live[a.id]??a.last)}</td>
+    <td class="num hide-s ${cls(a.chg['1d'])}">${sg(a.chg['1d'])}%</td>
+    <td class="num hide-s ${cls(a.chg['1m'])}">${sg(a.chg['1m'],1)}%</td>
+    <td class="num">${sg(p.crowding)}${cbar(p.crowding)}</td>
+    <td class="num hide-s">${nf(p.fragility)}</td>
+    <td class="num ${pu>=.4?'hot':''}">${pc(pu)}</td>
+    <td class="num"><b>${pc(f.pstar)}</b></td>
+    <td class="num hide-s ${cls(f.edge)}">${f.edge==null?'—':sg(f.edge*100,1)+' pp'}</td>
+    <td class="num hide-s">${a.liqmap?(a.liqmap.bias>0.2?'↑ ':a.liqmap.bias<-0.2?'↓ ':'· ')+sg(a.liqmap.bias):'—'}</td></tr>`}).join('')+'</tbody>';
+  $('#tbl').querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortK===b.dataset.k)sortDir*=-1;else{sortK=b.dataset.k;sortDir=-1}renderTable()});
+  $('#tbl').querySelectorAll('tbody tr').forEach(tr=>{const go=()=>{sel=tr.dataset.id;ls.set('mt_sel',sel);renderTable();renderDetail()};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+
+/* ---------- detail ---------- */
+function renderDetail(){
+  const a=D.assets.find(x=>x.id===sel)||D.assets[0];if(!a)return;sel=a.id;
+  const f21=a.forecast?.['21d'];
+  $('#dTitle').textContent=`${a.name}: P(naik 21 hari) ${pc(f21?.pstar)}, rentang 90% ${f21?sg(f21.q_pct[0],1)+'% s/d '+sg(f21.q_pct[4],1)+'%':'—'}`;
+  $('#dLede').textContent=`Harga ${fp(a.last)} (${a.last_date}). Vol HAR-RV ${nf(a.vol_har,1)}%/thn. Fan chart dari simulasi regime-switching (bootstrap return historis per regime HMM).`;
+  const el=$('#fan');el.innerHTML='<svg></svg>';const s=el.firstChild;
+  const hist=a.spark,fan=a.fan;
+  observe(el,()=>{if(!fan)return;const W=el.clientWidth,H=el.clientHeight,m={l:58,r:56,t:8,b:22};if(!W)return;
+    const nH=hist.length,nF=fan.days.length-1,N=nH+nF,X=i=>m.l+(W-m.l-m.r)*i/(N-1);
+    const all=[...hist,...fan.q05,...fan.q95];let lo=Math.min(...all),hi=Math.max(...all);const pd=(hi-lo)*.05;lo-=pd;hi+=pd;
+    const Y=v=>m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));let g='';
+    for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${esc(fp(v))}</text>`}
+    const o=nH-1,band=(a1,a2,op)=>{let p='M'+X(o)+' '+Y(a1[0]);for(let i=1;i<=nF;i++)p+='L'+X(o+i).toFixed(1)+' '+Y(a1[i]).toFixed(1);for(let i=nF;i>=0;i--)p+='L'+X(o+i).toFixed(1)+' '+Y(a2[i]).toFixed(1);return `<path d="${p}Z" fill="var(--slate)" opacity="${op}"/>`};
+    g+=band(fan.q95,fan.q05,.12)+band(fan.q75,fan.q25,.25);
+    g+=`<line x1="${X(o)}" x2="${X(o)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grey)"/><text x="${X(o)+4}" y="${m.t+12}">hari ini</text>`;
+    g+=`<path d="${hist.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    g+=`<path d="${fan.q50.map((v,i)=>(i?'L':'M')+X(o+i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--slate)" stroke-width="2"/>`;
+    [['q95','95%'],['q50','med'],['q05','5%']].forEach(([k,l])=>{g+=`<text x="${W-m.r+4}" y="${Y(fan[k][nF])+4}">${l}</text>`});
+    g+=`<text x="${m.l}" y="${H-4}">−120 hari</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">+${nF} hari bursa</text>`;
+    (a.liqmap?.above||[]).concat(a.liqmap?.below||[]).forEach(p=>{if(p.level>lo&&p.level<hi)g+=`<line x1="${m.l}" x2="${X(o)}" y1="${Y(p.level)}" y2="${Y(p.level)}" stroke="${p.dist_atr>0?'var(--slate)':'var(--red)'}" stroke-width="1" opacity=".5"/>`});
+    g+=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;s.innerHTML=g;
+    const r=s.querySelector('rect');r.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(N-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(N-1))));
+      if(i<nH)showTip(e,`Hari ${i-o}: ${esc(fp(hist[i]))}`);else{const j=i-o;showTip(e,`<b>+${j} hari bursa</b><br>95%: ${esc(fp(fan.q95[j]))}<br>75%: ${esc(fp(fan.q75[j]))}<br>Median: ${esc(fp(fan.q50[j]))}<br>25%: ${esc(fp(fan.q25[j]))}<br>5%: ${esc(fp(fan.q05[j]))}`)}};r.onmouseleave=hideTip});
+  const fc=a.forecast||{};
+  $('#hzn').innerHTML=`<tr><th>Horizon</th><th>Base rate</th><th>Regime MC</th><th>Gabungan</th><th class="hide-s">Shrunk</th><th>Rentang 5–95%</th><th>Kelly ¼</th></tr>`+Object.entries(fc).map(([h,v])=>`<tr><td>${h.replace('d',' hari')}</td><td class="num">${pc(v.p0,1)}</td><td class="num">${pc(v.p2,1)}</td><td class="num"><b>${pc(v.pstar,1)}</b></td><td class="num hide-s">${pc(v.p_shrunk,1)}</td><td class="num">${sg(v.q_pct[0],1)}% / ${sg(v.q_pct[4],1)}%</td><td class="num ${cls(v.kelly)}">${v.kelly>0?'Long ':v.kelly<0?'Short ':''}${pc(Math.abs(v.kelly),1)}</td></tr>`).join('');
+  const lm=a.liqmap;
+  $('#lmMeta').textContent=lm?`Bias ${sg(lm.bias)} (${lm.bias>0.2?'tarikan ke atas':lm.bias<-0.2?'tarikan ke bawah':'seimbang'}) · ATR ${fp(lm.atr)}`:'—';
+  $('#lm').innerHTML=lm?[...lm.above.slice().reverse().map(p=>['↑',p]),['•',{level:a.last,dist_atr:0,strength:null}],...lm.below.map(p=>['↓',p])].map(([s_,p])=>`<span>${s_}</span><span class="num" style="text-align:left">${esc(fp(p.level))}</span><span class="num">${p.strength==null?'harga sekarang':sg(p.dist_atr,1)+' ATR · kuat '+p.strength}</span>`).join(''):'';
+  const p=a.pos||{},c=p.cot;
+  const kv=[['Arah crowded',p.crowd_dir],['Crowding',sg(p.crowding)],['CTA proxy',sg(p.cta)],['Fragility',nf(p.fragility)],['P(unwind) 21 hari',pc(p.p_unwind,1)+' (base '+pc(p.p_unwind_base,1)+(p.p_unwind_model?', logit':', base rate')+')'],['Realized vol 20H',nf(p.rv20,1)+'%'],
+    ...(c?[['COT index (3 thn)',nf(c.index)],['COT net spekulan',c.net.toLocaleString('en-US')+' ('+sg(c.net_pct_oi,1)+'% OI)'],['Perubahan 1 minggu',(c.chg_1w>0?'+':'')+(c.chg_1w??0).toLocaleString('en-US')],['Tanggal COT',c.date]]:[['COT','tidak tersedia untuk aset ini']])];
+  $('#posKv').innerHTML=kv.map(([k,v])=>`<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+}
+
+/* ---------- scatter ---------- */
+function renderScatter(){
+  const el=$('#scatter');el.innerHTML='<svg></svg>';const s=el.firstChild;
+  observe(el,()=>{const W=el.clientWidth,H=el.clientHeight,m={l:40,r:16,t:12,b:34};if(!W)return;
+    const X=v=>m.l+(W-m.l-m.r)*(v+1)/2,Y=v=>m.t+(H-m.t-m.b)*(1-v);let g='';
+    g+=`<rect x="${m.l}" y="${m.t}" width="${(W-m.l-m.r)}" height="${(H-m.t-m.b)*.35}" fill="var(--red)" opacity=".05"/>`;
+    for(const v of [0,.5,1])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+    for(const v of [-1,0,1])g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="${v==0?'var(--grey)':'var(--rule)'}"/><text x="${X(v)}" y="${H-m.b+14}" text-anchor="middle">${v}</text>`;
+    g+=`<text x="${m.l}" y="${H-4}">← crowded short</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">crowded long →</text><text x="${m.l+4}" y="${m.t+14}">rapuh</text>`;
+    const pts=D.assets.filter(a=>a.pos&&a.pos.crowding!=null&&a.pos.fragility!=null);
+    const placed=[];let labels='';
+    const pri=a=>(a.id===sel?10:0)+(a.pos.p_unwind>=.4?5:0)+Math.abs(a.pos.crowding)*a.pos.fragility;
+    pts.forEach(a=>{const x=X(Math.max(-1,Math.min(1,a.pos.crowding))),y=Y(a.pos.fragility),hot=a.pos.p_unwind>=.4;
+      g+=`<circle data-id="${esc(a.id)}" cx="${x}" cy="${y}" r="${a.id===sel?7:5}" fill="${hot?'var(--red)':'var(--slate)'}" stroke="var(--bg)" stroke-width="2" style="cursor:pointer"/>`});
+    [...pts].sort((a,b)=>pri(b)-pri(a)).forEach(a=>{const x=X(Math.max(-1,Math.min(1,a.pos.crowding))),y=Y(a.pos.fragility);
+      if(!(a.id===sel||a.pos.p_unwind>=.4||Math.abs(a.pos.crowding)>.45))return;
+      const right=x<=W-90,w=a.id.length*7.2,bx=right?x+9:x-9-w;
+      for(const dy of [0,-14,14,-28,28]){const by=y+dy-9;if(by<m.t||by+12>H-m.b)continue;
+        if(placed.every(r=>bx+w<r.x||bx>r.x+r.w||by+12<r.y||by>r.y+r.h)){placed.push({x:bx,y:by,w,h:12});
+          labels+=`<text x="${right?x+9:x-9}" y="${y+dy+4}" text-anchor="${right?'start':'end'}" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(a.id)}</text>`;break}}});
+    g+=labels;
+    s.innerHTML=g;s.querySelectorAll('circle').forEach(c=>{const a=D.assets.find(x=>x.id===c.dataset.id);
+      c.onmousemove=e=>showTip(e,`<b>${esc(a.name)}</b><br>Crowding ${sg(a.pos.crowding)} (${esc(a.pos.crowd_dir)})<br>Fragility ${nf(a.pos.fragility)}<br>P(unwind) ${pc(a.pos.p_unwind,1)}`);c.onmouseleave=hideTip;
+      c.onclick=()=>{sel=a.id;ls.set('mt_sel',sel);renderTable();renderDetail();renderScatter();$('#detail').scrollIntoView({behavior:'smooth'})}})});
+}
+
+/* ---------- lists ---------- */
+function renderLists(){
+  const m=D.meta;
+  $('#cal').innerHTML=(D.calendar||[]).length?D.calendar.map(c=>`<li><span>${esc(c.date)}</span><span>${esc(c.event)}</span></li>`).join(''):'<li><span>—</span><span>Tambah FRED_API_KEY untuk kalender CPI, NFP, FOMC</span></li>';
+  $('#alerts').innerHTML=(D.alerts||[]).length?D.alerts.slice(0,8).map(a=>`<li><span>${esc(wib(a.t))}</span><span>${esc(a.msg)}</span></li>`).join(''):'<li><span>Alert</span><span>Belum ada perubahan penting sejak run terakhir.</span></li>';
+  $('#models').innerHTML=Object.entries(m.models||{}).map(([k,v])=>`<li><span style="white-space:normal">${esc(k)}</span><span>${esc(v)}</span></li>`).join('');
+  $('#issues').innerHTML=(m.issues||[]).length?m.issues.map(x=>`<li><span class="${x.level==='error'?'hot':''}">${esc(x.source)}</span><span>${esc(x.msg)}</span></li>`).join(''):'<li><span>OK</span><span>Tidak ada data bolong, basi, atau lonjakan aneh.</span></li>';
+  const T=D.track||{};
+  $('#track').innerHTML=T.n_matured?`<p>${T.n_matured} forecast sudah jatuh tempo.</p><div class="kv"><span>Brier base rate</span><span>${T.brier.m0}</span><span>Brier regime MC</span><span>${T.brier.m2}</span><span>Brier gabungan</span><span>${T.brier.star}</span><span>Skill vs base</span><span class="${cls(T.bss_vs_base)}">${sg(T.bss_vs_base,3)}</span><span>Bobot model</span><span>M0 ${T.weights.m0} · M2 ${T.weights.m2}${T.active?'':' (belum adaptif)'}</span></div>`
+    :`<p style="color:var(--mute)">Belum ada forecast yang jatuh tempo. Tiap run menyimpan forecast; skor Brier dan kalibrasi muncul otomatis setelah horizon lewat. Bobot model jadi adaptif setelah 30 forecast.</p>`;
+}
+
+/* ---------- load + auto refresh ---------- */
+function renderAll(){charts.forEach(c=>c.ro.disconnect());charts.length=0;renderHeader();renderLiquidity();renderRegime();renderChips();renderTable();renderDetail();renderScatter();renderLists()}
+async function getJSON(u){const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+async function load(force){
+  let d=null;try{d=await getJSON('data/latest.json')}catch(e){try{d=await getJSON('data/demo.json')}catch(e2){$('#headline').textContent='Data belum tersedia. Jalankan workflow GitHub Actions dulu.';return}}
+  if(!force&&stamp===d.meta.generated_at_utc)return;
+  const first=!D;D=d;stamp=d.meta.generated_at_utc;renderAll();
+  if(!first){const h=$('header');h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash')}
+}
+$('#refresh').onclick=()=>load(true);
+setInterval(()=>load(false),5*60*1000);
+
+/* ---------- harga live: Twelve Data WebSocket ---------- */
+let ws=null;
+function connectLive(){
+  if(ws){try{ws.close()}catch(e){}ws=null}
+  const key=ls.get('mt_td_key');if(!key||!D){$('#live').textContent='Harga live: off';return}
+  const map={};D.assets.filter(a=>a.twelve).slice(0,8).forEach(a=>map[a.twelve]=a.id);
+  try{ws=new WebSocket('wss://ws.twelvedata.com/v1/quotes/price?apikey='+encodeURIComponent(key))}catch(e){$('#live').textContent='Harga live: diblokir di halaman ini';return}
+  ws.onopen=()=>{ws.send(JSON.stringify({action:'subscribe',params:{symbols:Object.keys(map).join(',')}}));$('#live').textContent='Harga live: tersambung ('+Object.keys(map).length+' simbol)'};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event==='price'&&map[m.symbol]){const id=map[m.symbol];live[id]=+m.price;const td=document.getElementById('px-'+id);if(td){td.textContent=fp(live[id]);td.classList.remove('flash');void td.offsetWidth;td.classList.add('flash')}}};
+  ws.onerror=()=>{$('#live').textContent='Harga live: gagal tersambung'};
+  ws.onclose=()=>{if(ws)setTimeout(connectLive,15000)};
+}
+$('#setbtn').onclick=()=>{$('#tdkey').value=ls.get('mt_td_key')||'';$('#dlg').showModal()};
+$('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(v==='save'&&$('#tdkey').value.trim())ls.set('mt_td_key',$('#tdkey').value.trim());if(v==='clear')ls.set('mt_td_key',null);connectLive()});
+setInterval(()=>{const p=document.querySelector('.tab');if(p)p.title='Halaman dibuka '+new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'},60000);
+
+load(true).then(connectLive);
+}
+</script>
+</body>
+</html>

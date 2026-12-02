@@ -1,0 +1,50 @@
+# Macro Terminal — konfigurasi
+# Tambah aset baru cukup tambah satu entri di `assets`. Semua layer otomatis jalan.
+#   yahoo  : ticker Yahoo Finance (harga historis harian untuk model)
+#   twelve : simbol Twelve Data (harga live di dashboard via WebSocket), kosongkan kalau tidak ada
+#   cot    : kode CFTC contract market (Legacy, futures only), null kalau tidak ada
+
+history_years: 12          # panjang data harga untuk model
+horizons: [5, 21, 63]      # horizon forecast (hari bursa): 1 minggu, 1 bulan, 3 bulan
+mc_paths: 3000             # jumlah path Monte Carlo
+kelly_fraction: 0.25       # Kelly fraksional
+shrink_lambda: 0.5         # shrinkage probabilitas ke base rate (naik kalau track record bagus)
+
+assets:
+  - {id: XAUUSD, name: Gold,        class: Logam,        yahoo: "GC=F",      twelve: "XAU/USD", cot: "088691"}
+  - {id: XAGUSD, name: Silver,      class: Logam,        yahoo: "SI=F",      twelve: "XAG/USD", cot: "084691"}
+  - {id: NAS100, name: Nasdaq 100,  class: Indeks US,    yahoo: "^NDX",      twelve: "NDX",     cot: "209742"}
+  - {id: SPX,    name: S&P 500,     class: Indeks US,    yahoo: "^GSPC",     twelve: "SPX",     cot: "13874A"}
+  - {id: DAX,    name: DAX,         class: Indeks global,yahoo: "^GDAXI",    twelve: "",        cot: null}
+  - {id: NIKKEI, name: Nikkei 225,  class: Indeks global,yahoo: "^N225",     twelve: "",        cot: null}
+  - {id: HSI,    name: Hang Seng,   class: Indeks global,yahoo: "^HSI",      twelve: "",        cot: null}
+  - {id: EURUSD, name: EUR/USD,     class: Forex,        yahoo: "EURUSD=X",  twelve: "EUR/USD", cot: "099741"}
+  - {id: USDJPY, name: USD/JPY,     class: Forex,        yahoo: "JPY=X",     twelve: "USD/JPY", cot: "097741", cot_invert: true}
+  - {id: GBPUSD, name: GBP/USD,     class: Forex,        yahoo: "GBPUSD=X",  twelve: "GBP/USD", cot: "096742"}
+  - {id: AUDUSD, name: AUD/USD,     class: Forex,        yahoo: "AUDUSD=X",  twelve: "AUD/USD", cot: "232741"}
+  - {id: WTI,    name: WTI Crude,   class: Komoditas,    yahoo: "CL=F",      twelve: "WTI/USD", cot: "067651"}
+  - {id: COPPER, name: Copper,      class: Komoditas,    yahoo: "HG=F",      twelve: "",        cot: "085692"}
+  - {id: BTC,    name: Bitcoin,     class: Crypto,       yahoo: "BTC-USD",   twelve: "BTC/USD", cot: "133741"}
+
+# Input regime HMM (cross-asset, mingguan)
+regime_inputs:
+  equity: "^GSPC"
+  rates:  "^TNX"
+  dollar: "DX-Y.NYB"
+  gold:   "GC=F"
+  vol:    "^VIX"
+
+# Seri FRED (gratis; FRED_API_KEY opsional untuk kalender rilis)
+fred:
+  WALCL: Fed total assets (juta USD, mingguan)
+  WDTGAL: Treasury General Account (juta USD, mingguan)
+  RRPONTSYD: Overnight reverse repo (miliar USD, harian)
+  DFII10: Real yield 10Y (%)
+  DGS10: Yield 10Y (%)
+  DGS2: Yield 2Y (%)
+  DTWEXBGS: Broad dollar index
+  BAMLH0A0HYM2: HY credit spread (%)
+  SOFR: SOFR (%)
+  IORB: Interest on reserve balances (%)
+  CPIAUCSL: CPI (bulanan)
+  INDPRO: Industrial production (bulanan)

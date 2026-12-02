@@ -1,0 +1,84 @@
+name: Update Macro Terminal
+
+# Jadwal dalam UTC (WIB = UTC+7).
+on:
+  schedule:
+    - cron: "10 * * * 1-5"    # tiap jam (menit 10), Senin–Jumat: harga, yield, VIX, RRP, TGA
+    - cron: "35 13 * * 1-5"   # 20:35 WIB: tepat setelah rilis CPI/NFP/PPI/retail sales (08:30 ET)
+    - cron: "40 21 * * 4"     # Jumat 04:40 WIB: Fed balance sheet H.4.1
+    - cron: "50 20 * * 5"     # Sabtu 03:50 WIB: COT CFTC
+    - cron: "30 0 * * 0"      # Minggu 07:30 WIB: refresh akhir pekan (crypto)
+  workflow_dispatch: {}        # tombol "Run workflow" manual
+  push:
+    branches: [main]
+    paths: ["docs/**", "pipeline/**"]
+
+permissions:
+  contents: write   # commit track record forecast
+  pages: write      # deploy dashboard
+  id-token: write
+
+concurrency:
+  group: macro-terminal
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      # snapshot run sebelumnya (untuk deteksi perubahan + alert)
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Run pipeline
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}             # opsional (kalender rilis)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # opsional (notif)
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}     # opsional (notif)
+        run: |
+          python pipeline/run.py
+          python pipeline/run.py --demo   # data demo cadangan
+
+      - name: Save state
+        uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: state-${{ github.run_id }}
+
+      # track record forecast disimpan permanen di repo (berubah maks. 1x per hari)
+      - name: Commit track record
+        run: |
+          git config user.name "macro-terminal-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/forecast_log.csv || true
+          if git diff --cached --quiet; then
+            echo "Track record tidak berubah."
+          else
+            git commit -m "track record: $(date -u +'%Y-%m-%d')"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

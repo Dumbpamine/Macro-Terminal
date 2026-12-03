@@ -38,12 +38,17 @@ def get_data(cfg: dict, demo: bool):
 
     import fetch as F
 
+    import time
+
+    t0 = time.time()
+    print("Ambil FRED...", flush=True)
     fred = {}
     for sid in cfg["fred"]:
         try:
             fred[sid] = F.fetch_fred(sid)
         except Exception as e:
             issues.append({"level": "error", "source": sid, "msg": f"gagal ambil FRED: {e}"})
+    print(f"FRED: {len(fred)}/{len(cfg['fred'])} seri ({time.time() - t0:.0f}s). Ambil COT...", flush=True)
     cot = {}
     for a in cfg["assets"]:
         code = a.get("cot")
@@ -53,11 +58,13 @@ def get_data(cfg: dict, demo: bool):
             cot[code] = F.fetch_cot(code)
         except Exception as e:
             issues.append({"level": "warn", "source": f"COT {a['id']}", "msg": f"gagal ambil COT: {e}"})
+    print(f"COT: {len(cot)} kontrak ({time.time() - t0:.0f}s). Ambil harga Yahoo...", flush=True)
     tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values())
     try:
         prices = F.fetch_prices(tickers, cfg.get("history_years", 12))
     except Exception as e:
         raise SystemExit(f"Harga gagal diambil, pipeline berhenti: {e}")
+    print(f"Harga OK ({time.time() - t0:.0f}s).", flush=True)
     try:
         cal = F.fetch_fred_calendar()
     except Exception as e:

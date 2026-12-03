@@ -140,7 +140,8 @@ def fetch_cot(code: str, weeks: int = 520) -> pd.DataFrame:
     lng = pd.to_numeric(df[col("noncomm_positions_long_all")], errors="coerce")
     sht = pd.to_numeric(df[col("noncomm_positions_short_all")], errors="coerce")
     oi = pd.to_numeric(df[col("open_interest_all")], errors="coerce")
-    out = pd.DataFrame({"net": lng - sht, "oi": oi}, index=d).sort_index()
+    # .values: tanpa ini pandas me-reindex Series (RangeIndex) ke tanggal -> semua NaN
+    out = pd.DataFrame({"net": (lng - sht).values, "oi": oi.values}, index=pd.DatetimeIndex(d.values)).sort_index()
     out = out.dropna(subset=["net", "oi"])  # baris CFTC yang kolom posisinya kosong
     out = out[out["oi"] > 0]
     out = out[~out.index.duplicated(keep="last")]
@@ -250,8 +251,24 @@ def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8
     params = {"query": query, "mode": mode, "format": "json", "timespan": timespan}
     if mode == "artlist":
         params.update({"maxrecords": maxrecords, "sort": "hybridrel"})
-    r = _get(GDELT, params, tries=2, timeout=(10, 40))
-    _last_gdelt[0] = time.time()
+    r = None
+    for attempt in range(3):
+        try:
+            r = requests.get(GDELT, params=params, headers=UA, timeout=(10, 40))
+        except requests.RequestException as e:
+            _last_gdelt[0] = time.time()
+            if attempt == 2:
+                raise
+            print(f"  ! GDELT {mode} percobaan {attempt + 1}: {e}", flush=True)
+            time.sleep(10)
+            continue
+        _last_gdelt[0] = time.time()
+        if r.status_code == 200:
+            break
+        print(f"  ! GDELT {mode} HTTP {r.status_code}, tunggu {20 * (attempt + 1)}s", flush=True)
+        if r.status_code != 429 or attempt == 2:
+            raise RuntimeError(f"GDELT HTTP {r.status_code}")
+        time.sleep(20 * (attempt + 1))
     try:
         return r.json()
     except ValueError:

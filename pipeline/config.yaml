@@ -11,6 +11,7 @@ kelly_fraction: 0.25       # Kelly fraksional
 shrink_lambda: 0.5         # shrinkage probabilitas ke base rate (naik kalau track record bagus)
 focus: [XAUUSD, NAS100]    # aset fokus default di dashboard (watchlist bisa diubah di browser)
 fed_pass_through: 0.6      # asumsi: 1bp surprise suku bunga Fed -> 0.6bp gerak yield 2Y di hari FOMC
+narrative_refresh_hours: 3 # GDELT membatasi request; narasi cukup di-refresh tiap 3 jam
 
 # Bobot awal pooling model (sebelum track record live >= 30 forecast).
 # M3 otomatis diturunkan ke 0.1 kalau skill walk-forward-nya tidak positif.

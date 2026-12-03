@@ -274,11 +274,26 @@ def main():
         "cpi": safe(issues, "Event vol CPI", S.event_vol, close, cfg["assets"], D["cpi"], "CPI"),
     }
 
-    # ---------------- Fase 4: narasi
+    # ---------------- Fase 4: narasi (GDELT di-refresh maks. tiap 3 jam; gagal -> pakai data terakhir)
     log("Narrative Engine...")
     import narrative as N
 
-    nar = safe(issues, "Narrative", N.run_narrative, cfg, close, D["gdelt"], D["fetch"], issues)
+    prev_path = state_dir / "prev.json"
+    prev = json.loads(prev_path.read_text()) if prev_path.exists() else {}
+    prev_nar = (prev or {}).get("narrative") if not args.demo else None
+    age_h = None
+    if prev_nar and prev_nar.get("fetched_at"):
+        age_h = (now - pd.Timestamp(prev_nar["fetched_at"])).total_seconds() / 3600
+    if prev_nar and age_h is not None and age_h < cfg.get("narrative_refresh_hours", 3):
+        nar = prev_nar
+        log(f"Narasi: pakai hasil {age_h:.1f} jam lalu")
+    else:
+        nar = safe(issues, "Narrative", N.run_narrative, cfg, close, D["gdelt"], D["fetch"], issues)
+        if nar:
+            nar["fetched_at"] = now.strftime("%Y-%m-%d %H:%M")
+        elif prev_nar:
+            nar = {**prev_nar, "stale": True}
+            issues.append({"level": "warn", "source": "Narrative", "msg": f"GDELT gagal, memakai data narasi {prev_nar.get('fetched_at')} UTC"})
     result["narrative"] = nar
     if nar:
         for aid, v in nar["assets"].items():
@@ -295,8 +310,6 @@ def main():
     result["calendar"] = sorted(D["cal"] + weekly_calendar(now) + nxt, key=lambda x: x["date"])[:16]
 
     # ---------------- alert
-    prev_path = state_dir / "prev.json"
-    prev = json.loads(prev_path.read_text()) if prev_path.exists() else {}
     alerts = []
     if prev:
         pr, pl = (prev.get("regime") or {}), (prev.get("liquidity") or {})
@@ -325,7 +338,7 @@ def main():
             alerts.append(f"VIX term structure {'backwardation' if v_ > 1 else 'kembali contango'} (VIX/VIX3M {v_})")
         if nar and prev.get("narrative"):
             was = {t["key"]: t["state"] for t in prev["narrative"].get("themes", [])}
-            for t in nar["themes"]:
+            for t in ([] if nar is prev_nar else nar["themes"]):
                 if t["state"] == "Memanas" and was.get(t["key"]) != "Memanas":
                     alerts.append(f"Narasi memanas: {t['label']} (z {t['zI']})")
     result["alerts"] = ([{"t": now.strftime("%Y-%m-%d %H:%M"), "msg": m} for m in alerts] + (prev.get("alerts", []) if prev else []))[:40]

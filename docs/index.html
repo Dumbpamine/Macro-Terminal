@@ -438,7 +438,7 @@ function renderNarrative(){
   if(!N){$('#narTitle').textContent='Narasi pasar';$('#narLede').textContent='Narrative Engine belum punya data di run ini (GDELT tidak merespons). Akan terisi di run berikutnya.';['#themeTbl','#narAssets','#heads'].forEach(s=>$(s).innerHTML='');return}
   const t0=N.themes[0];
   $('#narTitle').textContent=t0?`Narasi teratas: ${t0.label} (z ${sg(t0.zI,1)})`:'Narasi pasar';
-  $('#narLede').textContent=`Intensitas = porsi liputan berita global vs 90 hari terakhir (z-score). Momentum = perubahan 5 hari. Tone = sentimen rata-rata. Sumber: ${N.source}.`;
+  $('#narLede').textContent=`Intensitas = porsi liputan berita global vs 90 hari terakhir (z-score). Momentum = perubahan 5 hari. Tone = sentimen rata-rata. Sumber: ${N.source}.`+(N.fetched_at?` Diambil ${wib(N.fetched_at)}${N.stale?' (data lama: GDELT sedang menolak request)':''}.`:'');
   const mx=Math.max(2,...N.themes.map(t=>Math.abs(t.zI)));
   $('#themeTbl').innerHTML=`<thead><tr><th>Tema</th><th>Status</th><th>Intensitas z</th><th class="hide-s">Momentum</th><th class="hide-s">Tone</th><th class="hide-s">60 hari</th></tr></thead><tbody>`+N.themes.map(t=>`<tr><td class="l">${esc(t.label)}</td><td class="${t.state==='Memanas'?'hot':''}">${esc(t.state)}</td><td class="num">${sg(t.zI,1)}<span class="cbar"><i style="left:${t.zI>=0?35:35-Math.min(1,Math.abs(t.zI)/mx)*35}px;width:${Math.min(1,Math.abs(t.zI)/mx)*35}px;background:${t.zI>=0?'var(--red)':'var(--grey)'}"></i></span></td><td class="num hide-s ${cls(t.mom)}">${sg(t.mom,1)}</td><td class="num hide-s">${t.tone!=null?nf(t.tone,1):'—'}</td><td class="hide-s">${spark(t.spark)}</td></tr>`).join('')+'</tbody>';
   const sc=Object.entries(N.assets).sort((a,b)=>b[1].score-a[1].score);

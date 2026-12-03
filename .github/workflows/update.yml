@@ -25,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -53,8 +53,10 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}             # opsional (kalender rilis)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # opsional (notif)
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}     # opsional (notif)
+          PYTHONUNBUFFERED: "1"   # log langsung tampil di Actions
+        # Run data asli dibatasi 15 menit. Kalau gagal, dashboard tetap di-deploy dengan data demo.
         run: |
-          python pipeline/run.py
+          timeout 15m python pipeline/run.py || echo "::warning::Run data asli gagal atau melebihi 15 menit. Cek log di atas."
           python pipeline/run.py --demo   # data demo cadangan
 
       - name: Save state

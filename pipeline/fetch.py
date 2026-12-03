@@ -12,17 +12,29 @@ import requests
 UA = {"User-Agent": "macro-terminal/0.1 (personal research)"}
 
 
-def _get(url: str, params: dict | None = None, tries: int = 3, timeout: int = 30) -> requests.Response:
+_HOST_FAILS: dict[str, int] = {}   # host -> jumlah request gagal berturut-turut
+_HOST_GIVE_UP = 3                   # setelah 3 gagal beruntun, host dilewati (hemat waktu run)
+
+
+def _get(url: str, params: dict | None = None, tries: int = 2, timeout=(10, 30)) -> requests.Response:
+    host = url.split("/")[2]
+    if _HOST_FAILS.get(host, 0) >= _HOST_GIVE_UP:
+        raise RuntimeError(f"{host} dilewati: {_HOST_GIVE_UP} request sebelumnya gagal")
     last = None
     for i in range(tries):
+        t0 = time.time()
         try:
             r = requests.get(url, params=params, headers=UA, timeout=timeout)
             if r.status_code == 200:
+                _HOST_FAILS[host] = 0
                 return r
             last = RuntimeError(f"HTTP {r.status_code} {url}")
         except requests.RequestException as e:  # network hiccup
             last = e
-        time.sleep(2 * (i + 1))
+        print(f"  ! {host} percobaan {i + 1} gagal ({time.time() - t0:.0f}s): {last}", flush=True)
+        if i + 1 < tries:
+            time.sleep(2 * (i + 1))
+    _HOST_FAILS[host] = _HOST_FAILS.get(host, 0) + 1
     raise last  # type: ignore[misc]
 
 
@@ -141,6 +153,7 @@ def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]
         progress=False,
         group_by="column",
         threads=True,
+        timeout=30,
     )
     out = {}
     for field in ("Close", "High", "Low"):

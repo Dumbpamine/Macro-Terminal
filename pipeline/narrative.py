@@ -93,41 +93,71 @@ def headlines_from(js: dict, n: int = 4) -> list[dict]:
 
 
 def run_narrative(cfg: dict, close: pd.DataFrame, raw: dict | None = None, fetch=None, issues: list | None = None) -> dict | None:
-    """raw (demo) = {theme: {'vol': Series, 'tone': Series, 'arts': [...]}}; live: pakai fetch.fetch_gdelt."""
+    """raw (demo) = {theme: {'vol','tone','arts'}}. Live: GDELT dulu (dicek singkat); kalau tidak bisa diakses,
+    pakai cadangan Wikipedia pageviews (intensitas perhatian) + Google News RSS (headline)."""
     themes = cfg.get("themes") or {}
     if not themes:
         return None
     metrics, heads = {}, {}
+    mode = "demo" if raw is not None else "gdelt"
+
+    if raw is None:
+        first = next(iter(themes.values()))
+        try:
+            probe = fetch.fetch_gdelt(first["query"], "timelinevol", "3m", quick=True)
+            if not _series(probe).shape[0]:
+                raise RuntimeError("respons kosong")
+        except Exception as e:
+            mode = "wiki"
+            if issues is not None:
+                issues.append({"level": "warn", "source": "GDELT", "msg": f"tidak bisa diakses ({str(e)[:80]}); pakai Wikipedia pageviews + Google News"})
+
     fails = 0
     for k, th in themes.items():
         try:
-            if raw is not None:
+            if mode == "demo":
                 vol, tone = raw[k]["vol"], raw[k]["tone"]
-            else:
+            elif mode == "gdelt":
                 vol = _series(fetch.fetch_gdelt(th["query"], "timelinevol", "3m"))
                 tone = _series(fetch.fetch_gdelt(th["query"], "timelinetone", "3m"))
+            else:
+                arts = th.get("wiki") or []
+                if not arts:
+                    continue
+                parts = [fetch.fetch_wiki_pageviews(a) for a in arts]
+                vol = pd.concat(parts, axis=1).sum(axis=1, min_count=1).dropna()
+                tone = None
             m = theme_metrics(vol, tone)
             if m:
                 metrics[k] = {**m, "label": th["label"]}
         except Exception as e:
             fails += 1
             if issues is not None:
-                issues.append({"level": "warn", "source": f"GDELT {k}", "msg": str(e)[:140]})
-            if fails >= 3 and not metrics:
-                break  # GDELT sedang bermasalah: hentikan supaya run tidak lama
+                issues.append({"level": "warn", "source": f"Narasi {k}", "msg": str(e)[:140]})
+            if mode == "gdelt" and fails >= 2 and not metrics:
+                return None
     if not metrics:
         return None
-    # headline untuk 4 tema paling panas
     hot = sorted(metrics, key=lambda k: -metrics[k]["zI"])[:4]
     for k in hot:
         try:
-            js = raw[k]["arts"] if raw is not None else fetch.fetch_gdelt(themes[k]["query"], "artlist", "3d")
-            heads[k] = headlines_from(js if isinstance(js, dict) else {"articles": js})
+            if mode == "demo":
+                js = raw[k]["arts"]
+                heads[k] = headlines_from(js if isinstance(js, dict) else {"articles": js})
+            elif mode == "gdelt":
+                heads[k] = headlines_from(fetch.fetch_gdelt(themes[k]["query"], "artlist", "3d"))
+            else:
+                heads[k] = fetch.fetch_gnews(themes[k].get("news") or themes[k]["query"])
         except Exception:
-            heads[k] = []
-    scores = asset_scores(themes, metrics, close, cfg["assets"])
+            try:
+                heads[k] = fetch.fetch_gnews(themes[k].get("news") or themes[k]["query"]) if fetch else []
+            except Exception:
+                heads[k] = []
+    scores = asset_scores({k: v for k, v in themes.items() if k in metrics}, metrics, close, cfg["assets"])
     rows = sorted(({"key": k, **v} for k, v in metrics.items()), key=lambda x: -x["zI"])
-    return {"themes": rows, "headlines": heads, "assets": scores, "source": "GDELT DOC 2.0 (90 hari, liputan global berbahasa Inggris)"}
+    src = {"demo": "data sintetis", "gdelt": "GDELT DOC 2.0 (liputan berita global, 90 hari)",
+           "wiki": "Wikipedia pageviews (perhatian publik, 90 hari) + headline Google News; GDELT tidak bisa diakses"}[mode]
+    return {"themes": rows, "headlines": heads, "assets": scores, "source": src, "mode": mode}
 
 
 def ai_brief(summary: dict, fetch) -> str | None:

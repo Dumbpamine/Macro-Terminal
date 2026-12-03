@@ -243,8 +243,16 @@ GDELT = "https://api.gdeltproject.org/api/v2/doc/doc"
 _last_gdelt = [0.0]
 
 
-def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8) -> dict:
-    """mode: timelinevol | timelinetone | artlist. GDELT minta jeda >= 5 detik antar request."""
+def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8, quick: bool = False) -> dict:
+    """mode: timelinevol | timelinetone | artlist. GDELT minta jeda >= 5 detik antar request.
+    quick=True: satu percobaan singkat (dipakai untuk mengecek apakah GDELT bisa diakses)."""
+    if quick:
+        r = requests.get(GDELT, params={"query": query, "mode": mode, "format": "json", "timespan": timespan},
+                         headers=UA, timeout=(5, 15))
+        _last_gdelt[0] = time.time()
+        if r.status_code != 200:
+            raise RuntimeError(f"GDELT HTTP {r.status_code}")
+        return r.json()
     wait = 5.5 - (time.time() - _last_gdelt[0])
     if wait > 0:
         time.sleep(wait)
@@ -273,6 +281,50 @@ def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8
         return r.json()
     except ValueError:
         raise RuntimeError(f"GDELT bukan JSON: {r.text[:120]}")
+
+
+# ---------------------------------------------------------------- Cadangan narasi: Wikipedia pageviews + Google News RSS
+WIKI_UA = {"User-Agent": "macro-terminal/0.2 (https://github.com/rifqitheintrovert/Macro-Terminal; personal research)"}
+
+
+def fetch_wiki_pageviews(article: str, days: int = 95) -> pd.Series:
+    """Pageview harian Wikipedia bahasa Inggris (user, semua akses)."""
+    from urllib.parse import quote
+
+    end = pd.Timestamp.utcnow().tz_localize(None).normalize() - pd.Timedelta(days=1)
+    start = end - pd.Timedelta(days=days)
+    url = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/"
+           f"{quote(article, safe='')}/daily/{start:%Y%m%d}/{end:%Y%m%d}")
+    r = _get(url, headers=WIKI_UA, timeout=(10, 30))
+    items = r.json().get("items", [])
+    s = pd.Series({pd.Timestamp(str(i["timestamp"])[:8]): float(i["views"]) for i in items})
+    return s.sort_index()
+
+
+def fetch_gnews(query: str, n: int = 4, when: str = "3d") -> list[dict]:
+    """Headline terbaru dari Google News RSS (tanpa key)."""
+    import xml.etree.ElementTree as ET
+
+    q = query.replace(" sourcelang:english", "") + f" when:{when}"
+    r = _get("https://news.google.com/rss/search", {"q": q, "hl": "en-US", "gl": "US", "ceid": "US:en"},
+             headers=BROWSER_UA, timeout=(10, 20), tries=1)
+    root = ET.fromstring(r.content)
+    out = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src = it.find("source")
+        dom = (src.text or "").strip() if src is not None and src.text else ""
+        if dom and title.endswith(" - " + dom):
+            title = title[: -len(dom) - 3]
+        pd_ = it.findtext("pubDate") or ""
+        try:
+            d = pd.Timestamp(pd_).strftime("%Y%m%d")
+        except Exception:
+            d = ""
+        out.append({"title": title[:180], "url": it.findtext("link") or "", "domain": dom, "date": d})
+        if len(out) >= n:
+            break
+    return out
 
 
 # ---------------------------------------------------------------- Polymarket (probabilitas keputusan Fed)

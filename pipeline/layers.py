@@ -95,11 +95,32 @@ def liquidity(fred: dict[str, pd.Series]) -> dict:
             for i, r in hist.iterrows()
         ],
         "_nl_musd": float(nl.iloc[-1]),
+        "_gli": gli,
+        "_li": li,
     }
 
 
 # =================================================================== LAYER 4
 REGIME_LABELS = ["Risk-on", "Neutral", "Risk-off"]
+
+
+def _filtered_probs(model, Xs: np.ndarray) -> np.ndarray:
+    """Forward pass HMM (log-space) -> probabilitas filtered per waktu."""
+    from scipy.stats import multivariate_normal
+
+    K = model.n_components
+    ll = np.column_stack([
+        multivariate_normal(mean=model.means_[k], cov=model.covars_[k], allow_singular=True).logpdf(Xs) for k in range(K)
+    ])
+    logA = np.log(np.clip(model.transmat_, 1e-300, None))
+    a = np.log(np.clip(model.startprob_, 1e-300, None)) + ll[0]
+    out = np.empty_like(ll)
+    out[0] = np.exp(a - np.logaddexp.reduce(a))
+    for t in range(1, len(Xs)):
+        a = np.logaddexp.reduce(a[:, None] + logA, axis=0) + ll[t]
+        a = a - np.logaddexp.reduce(a)
+        out[t] = np.exp(a)
+    return out
 
 
 def regime_hmm(px: pd.DataFrame, cols: dict, seed: int = 7) -> dict:
@@ -135,7 +156,7 @@ def regime_hmm(px: pd.DataFrame, cols: dict, seed: int = 7) -> dict:
         if ll > best_ll:
             best, best_ll = m, ll
     model = best
-    post = model.predict_proba(Xs)
+    post = _filtered_probs(model, Xs)  # P(S_t | x_1..t): tidak memakai data masa depan
     # label: Sharpe equity per state (mean / vol). Tertinggi = Risk-on, terendah = Risk-off
     eq_sd = np.sqrt(np.array([model.covars_[k][0, 0] for k in range(3)]))
     score = model.means_[:, 0] / eq_sd - 0.25 * model.means_[:, 4]  # VIX naik -> lebih risk-off
@@ -165,6 +186,7 @@ def regime_hmm(px: pd.DataFrame, cols: dict, seed: int = 7) -> dict:
         "as_of": str(X.index[-1].date()),
         "history": [{"d": str(i.date()), **{k: round(float(v), 3) for k, v in r.items()}} for i, r in hist.iterrows()],
         "_states": states,           # weekly state index (internal)
+        "_post": pd.DataFrame(post, index=X.index, columns=REGIME_LABELS),
         "_A": A,
         "_pi": pi,
     }
@@ -196,6 +218,8 @@ def quadrant(fred: dict[str, pd.Series]) -> dict:
         "as_of_growth": str(G.index[-1].date()),
         "as_of_inflation": str(P.index[-1].date()),
         "trail": [{"d": str(i.date())[:7], "G": round(r.G, 2), "Pi": round(r.Pi, 2)} for i, r in hist.iterrows()],
+        "_G": G,
+        "_P": P,
     }
 
 
@@ -305,6 +329,7 @@ def positioning(c: pd.Series, cot: pd.DataFrame | None, invert: bool = False) ->
         "p_unwind_model": model_ok,
         "cot": cot_out,
         "rv20": round(float(rv20.iloc[-1]) * 100, 1),
+        "_series": pd.DataFrame({"crowd": crowd, "frag": frag, "cta": cta, "cot": cot_pos, "vr": vr, "rv20": rv20}),
     }
 
 
@@ -343,8 +368,12 @@ def forecast_asset(
     shrink: float,
     kelly_k: float,
     seed: int = 11,
+    extra: dict | None = None,
 ) -> dict:
-    """M0 base rate + M2 regime-switching bootstrap MC -> log opinion pool -> shrink -> Kelly."""
+    """M0 base rate + M1 options-implied + M2 regime-switching MC + M3 ML
+    -> log opinion pool (bobot dinormalisasi atas model yang tersedia) -> shrink -> Kelly.
+    extra = {h: {"m1": p, "m3": p}} untuk model yang dihitung di modul lain."""
+    extra = extra or {}
     rng = np.random.default_rng(seed)
     r = np.log(c).diff().dropna()
     # state harian = state minggu yang sudah selesai sebelum hari itu (hindari look-ahead)
@@ -377,12 +406,17 @@ def forecast_asset(
     price = float(c.iloc[-1])
 
     out = {}
-    w0, w2 = weights.get("m0", 0.5), weights.get("m2", 0.5)
     for h in horizons:
         fwd = (np.log(c.shift(-h) / c)).dropna()
         p0 = float((fwd > 0).mean())
         p2 = float((cum[:, h - 1] > 0).mean())
-        pstar = float(_sig(w0 * _logit(p0) + w2 * _logit(p2)))
+        probs = {"m0": p0, "m2": p2}
+        for k, v in (extra.get(h) or {}).items():
+            if v is not None and np.isfinite(v):
+                probs[k] = float(v)
+        ws = {k: weights.get(k, 0.0) for k in probs}
+        tot = sum(ws.values()) or 1.0
+        pstar = float(_sig(sum(ws[k] / tot * _logit(probs[k]) for k in probs)))
         pt = p0 + shrink * (pstar - p0)
         q = np.percentile(cum[:, h - 1], [5, 25, 50, 75, 95])
         if pt >= 0.5:
@@ -392,6 +426,9 @@ def forecast_asset(
         out[f"{h}d"] = {
             "p0": round(p0, 3),
             "p2": round(p2, 3),
+            "p1": None if "m1" not in probs else round(probs["m1"], 3),
+            "p3": None if "m3" not in probs else round(probs["m3"], 3),
+            "w": {k: round(ws[k] / tot, 3) for k in probs},
             "pstar": round(pstar, 3),
             "p_shrunk": round(pt, 3),
             "edge": round(pstar - p0, 3),
@@ -413,10 +450,14 @@ def forecast_asset(
 
 
 # =================================================================== TRACK RECORD
-def evaluate_track(log: pd.DataFrame, closes: dict[str, pd.Series], min_n: int = 30, eta: float = 20.0) -> dict:
-    """Nilai forecast yang horizonnya sudah lewat. Bobot model ∝ exp(-eta * Brier)."""
+def evaluate_track(log: pd.DataFrame, closes: dict[str, pd.Series], min_n: int = 30, eta: float = 20.0,
+                   prior: dict | None = None) -> dict:
+    """Nilai forecast yang horizonnya sudah lewat. Bobot model ∝ exp(-eta * Brier) setelah min_n forecast;
+    sebelum itu pakai bobot prior (dari backtest walk-forward)."""
+    prior = prior or {"m0": 0.25, "m1": 0.2, "m2": 0.25, "m3": 0.3}
+    base = {"n_matured": 0, "brier": {}, "weights": prior, "active": False}
     if log is None or log.empty:
-        return {"n_matured": 0, "brier": {}, "weights": {"m0": 0.5, "m2": 0.5}, "active": False}
+        return base
     rows = []
     for _, x in log.iterrows():
         c = closes.get(x["asset"])
@@ -427,25 +468,28 @@ def evaluate_track(log: pd.DataFrame, closes: dict[str, pd.Series], min_n: int =
         h = int(x["h"])
         if len(after) < h:
             continue
-        outcome = float(after.iloc[h - 1] > x["price"])
-        rows.append({"o": outcome, "m0": x["p0"], "m2": x["p2"], "star": x["pstar"], "h": h})
+        rec = {"o": float(after.iloc[h - 1] > x["price"]), "h": h, "star": x["pstar"]}
+        for m, col in (("m0", "p0"), ("m1", "p1"), ("m2", "p2"), ("m3", "p3")):
+            rec[m] = x[col] if col in x and pd.notna(x.get(col)) else np.nan
+        rows.append(rec)
     if not rows:
-        return {"n_matured": 0, "brier": {}, "weights": {"m0": 0.5, "m2": 0.5}, "active": False}
+        return base
     ev = pd.DataFrame(rows)
-    brier = {m: round(float(((ev[m] - ev["o"]) ** 2).mean()), 4) for m in ("m0", "m2", "star")}
+    brier = {}
+    for m in ("m0", "m1", "m2", "m3", "star"):
+        e = ev[[m, "o"]].dropna()
+        if len(e):
+            brier[m] = round(float(((e[m] - e["o"]) ** 2).mean()), 4)
     active = len(ev) >= min_n
+    weights = dict(prior)
     if active:
-        e0, e2 = np.exp(-eta * brier["m0"]), np.exp(-eta * brier["m2"])
-        weights = {"m0": round(e0 / (e0 + e2), 3), "m2": round(e2 / (e0 + e2), 3)}
-    else:
-        weights = {"m0": 0.5, "m2": 0.5}
-    # kalibrasi: 5 bin
+        ex = {m: np.exp(-eta * brier[m]) for m in ("m0", "m1", "m2", "m3") if m in brier}
+        tot = sum(ex.values())
+        weights = {m: round(v / tot, 3) for m, v in ex.items()}
     ev["bin"] = pd.cut(ev["star"], [0, 0.4, 0.475, 0.525, 0.6, 1.0], include_lowest=True)
     calib = [
         {"bin": str(b), "pred": round(float(g["star"].mean()), 3), "obs": round(float(g["o"].mean()), 3), "n": int(len(g))}
         for b, g in ev.groupby("bin", observed=True)
     ]
-    bss = None
-    if brier["m0"] > 0:
-        bss = round(1 - brier["star"] / brier["m0"], 3)
+    bss = round(1 - brier["star"] / brier["m0"], 3) if brier.get("m0") else None
     return {"n_matured": int(len(ev)), "brier": brier, "bss_vs_base": bss, "weights": weights, "active": active, "calibration": calib}

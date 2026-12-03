@@ -105,3 +105,70 @@ def make_demo(cfg: dict, seed: int = 42):
 
     calendar = []
     return fred, cot, prices, calendar
+
+
+def make_demo_extras(cfg: dict, prices: dict, seed: int = 7) -> dict:
+    """Data sintetis untuk Fase 3–4: indeks vol, rantai opsi, GDELT, Polymarket, tanggal rilis."""
+    rng = np.random.default_rng(seed)
+    close = prices["close"]
+    idx = close.index
+    vix = close["^VIX"]
+    close["^VIX9D"] = vix * (1 + rng.normal(0, 0.05, len(idx))) * (0.93 + 0.12 * (vix > 22))
+    close["^VIX3M"] = vix * 0.92 + 2.2 + rng.normal(0, 0.3, len(idx))
+    close["^VIX6M"] = vix * 0.85 + 3.6 + rng.normal(0, 0.3, len(idx))
+    mv = np.empty(len(idx)); mv[0] = 100
+    for i in range(1, len(idx)):
+        mv[i] = max(50, mv[i - 1] + 0.05 * (95 - mv[i - 1]) + 0.5 * (vix.iloc[i] - vix.iloc[i - 1]) + rng.normal(0, 2))
+    close["^MOVE"] = mv
+    for k in ("high", "low"):
+        for t in ("^VIX9D", "^VIX3M", "^VIX6M", "^MOVE"):
+            prices[k][t] = close[t]
+
+    # ---- rantai opsi sintetis per ETF
+    today = pd.Timestamp.utcnow().tz_localize(None).normalize()
+    opts = {}
+    for a in cfg["assets"]:
+        etf = a.get("etf")
+        if not etf or a["yahoo"] not in close:
+            continue
+        S = float(close[a["yahoo"]].iloc[-1]) / (10 if a["class"] != "Forex" else 0.01)
+        S = round(S, 2) if S > 5 else 50.0
+        atm = float(np.log(close[a["yahoo"]]).diff().iloc[-20:].std() * np.sqrt(252)) * 1.1
+        chains = []
+        for dte in (7, 14, 21, 30, 63, 91):
+            T = dte / 365
+            Ks = np.round(np.linspace(0.75 * S, 1.25 * S, 41), 2)
+            m = Ks / S - 1
+            iv = np.clip(atm - 0.35 * atm * m * 3 + 1.5 * m**2, 0.05, 2.5)
+            from scipy.stats import norm as _n
+            d1 = (np.log(S / Ks) + 0.5 * iv**2 * T) / (iv * np.sqrt(T))
+            d2 = d1 - iv * np.sqrt(T)
+            cp = S * _n.cdf(d1) - Ks * _n.cdf(d2)
+            pp = Ks * _n.cdf(-d2) - S * _n.cdf(-d1)
+            oi_c = (rng.gamma(2, 400, len(Ks)) * np.exp(-((m - 0.05) / 0.08) ** 2) * 6).round()
+            oi_p = (rng.gamma(2, 400, len(Ks)) * np.exp(-((m + 0.06) / 0.08) ** 2) * 6).round()
+            mk = lambda px, oi: pd.DataFrame({"strike": Ks, "bid": px * 0.98, "ask": px * 1.02, "lastPrice": px,
+                                              "impliedVolatility": iv, "openInterest": oi})
+            chains.append({"expiry": str((today + pd.Timedelta(days=dte)).date()), "dte": dte,
+                           "calls": mk(cp, oi_c), "puts": mk(pp, oi_p)})
+        opts[etf] = {"etf": etf, "spot": S, "chains": chains}
+
+    # ---- GDELT sintetis
+    days = pd.date_range(today - pd.Timedelta(days=90), today, freq="D")
+    gd = {}
+    for k in (cfg.get("themes") or {}):
+        base = rng.uniform(0.05, 0.6)
+        v = base * np.exp(np.cumsum(rng.normal(0, 0.06, len(days))))
+        if rng.random() < 0.4:
+            v[-8:] *= rng.uniform(1.4, 2.4)
+        tone = -1.5 + np.cumsum(rng.normal(0, 0.08, len(days)))
+        arts = [{"title": f"Contoh headline sintetis tema {k} #{i + 1}", "url": "https://example.com/", "domain": "example.com",
+                 "seendate": today.strftime("%Y%m%dT000000Z")} for i in range(4)]
+        gd[k] = {"vol": pd.Series(v, index=days), "tone": pd.Series(tone, index=days), "arts": arts}
+
+    fed = [{"title": "Fed decision in January? (DEMO)", "end": str((today + pd.Timedelta(days=40)).date()),
+            "markets": [{"label": "50+ bps decrease", "p": 0.04}, {"label": "25 bps decrease", "p": 0.31},
+                        {"label": "No change", "p": 0.62}, {"label": "25+ bps increase", "p": 0.03}]}]
+    fomc = [str(d.date()) for d in pd.date_range(idx[0], today, freq="45D")]
+    cpi = [str(d.date()) for d in pd.date_range(idx[0], today, freq="MS") + pd.Timedelta(days=12)]
+    return {"options": opts, "gdelt": gd, "fed": fed, "fomc": fomc, "cpi": cpi}

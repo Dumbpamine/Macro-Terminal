@@ -37,7 +37,7 @@ def check_prices(px: pd.DataFrame, now: pd.Timestamp, sigma_flag: float = 10.0) 
     px = px[~px.index.duplicated(keep="last")].sort_index()
     for c in px.columns:
         s = px[c].dropna()
-        if c in ("^TNX", "^VIX"):  # level (yield/vol), bukan harga: cek basi saja
+        if c in ("^TNX", "^VIX", "^VIX9D", "^VIX3M", "^VIX6M", "^MOVE", "^FVX", "^IRX"):  # level, bukan harga: cek basi saja
             if not s.empty and (now - s.index[-1]).days > STALE_DAYS["daily"]:
                 issues.append(_issue("warn", c, f"data terakhir {s.index[-1].date()}"))
             continue

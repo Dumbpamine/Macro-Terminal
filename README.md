@@ -1,4 +1,4 @@
-# Macro Terminal — Fase 1–2 (MVP)
+# Macro Terminal — v2 (Fase 1–4)
 
 Dashboard makro cross-asset yang **update sendiri**: GitHub Actions menarik data sesuai jadwal rilis, menghitung model, lalu men-deploy dashboard ke GitHub Pages. Harga bisa live di browser lewat WebSocket Twelve Data.
 
@@ -6,13 +6,15 @@ Dashboard makro cross-asset yang **update sendiri**: GitHub Actions menarik data
 | Layer | Isi |
 |---|---|
 | L1 Likuiditas | Net Fed liquidity (WALCL − TGA − RRP), Liquidity Impulse, GLI berbobot PCA + kontribusi faktor |
-| L2 Positioning | COT index 3 tahun, CTA proxy, crowding, fragility, P(unwind) via logistic regression, liquidity map (swing high/low belum tersentuh) |
-| L4 Regime | HMM 3-state risk-on/neutral/risk-off, matriks transisi, forecast regime 1/4/13 minggu, kuadran growth × inflasi probabilistik |
-| L5 Forecast | M0 base rate + M2 regime-switching Monte Carlo → log opinion pool → shrinkage → Kelly ¼; fan chart 63 hari |
-| Evaluasi | Setiap forecast dicatat di `data/forecast_log.csv`, dinilai otomatis (Brier, skill vs base, kalibrasi). Bobot model jadi adaptif setelah 30 forecast jatuh tempo |
-| Alert | Regime/likuiditas berganti, P(unwind) tembus 40%, data Fed/COT baru → Telegram (opsional) |
-
-Belum: M1 options-implied & GEX, M3 ML classifier (Fase 3), Narrative Engine (Fase 4).
+| L2 Positioning | COT index 3 tahun, CTA proxy, crowding, fragility, P(unwind) logistic, liquidity map |
+| L3 Narasi | 10 tema makro dari GDELT (intensitas & tone liputan global, z-score 90 hari), momentum, skor narasi per aset, priced-in & divergence, headline |
+| L4 Regime | HMM 3-state (probabilitas *filtered*, tanpa data masa depan), transisi, kuadran growth × inflasi |
+| Vol & opsi | Kurva VIX, VIX/VIX3M, MOVE; per ETF: P(naik) risk-neutral dari smile IV, expected move, skew, GEX + gamma flip + call/put wall |
+| L5 Forecast | M0 base rate · M1 options-implied · M2 regime-switching MC · M3 ML (HistGradientBoosting + isotonic) → log opinion pool → shrink → Kelly ¼ |
+| Backtest | Walk-forward M3 dengan purge: Brier skill per horizon & per aset, kalibrasi, strategi sinyal vs buy & hold, feature importance |
+| Event | Scenario tree FOMC (probabilitas Polymarket × β aset terhadap yield 2Y di hari FOMC), risiko event CPI |
+| Track record | Semua forecast dicatat di `data/forecast_log.csv`, dinilai otomatis; bobot model adaptif setelah 30 forecast jatuh tempo |
+| Dashboard | Watchlist fokus (★), harga live Twelve Data, link langsung `#aset-XAUUSD`, alert Telegram, ringkasan pagi AI (opsional) |
 
 ## Setup (±10 menit)
 1. Buat repo GitHub baru, misalnya `macro-terminal`, lalu upload seluruh isi folder ini (termasuk folder `.github`).
@@ -22,6 +24,9 @@ Belum: M1 options-implied & GEX, M3 ML classifier (Fase 3), Narrative Engine (Fa
 3. (Opsional) **Settings → Secrets and variables → Actions → New repository secret**:
    - `FRED_API_KEY` — gratis di fredaccount.stlouisfed.org; dipakai untuk kalender rilis (CPI, NFP, FOMC…).
    - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` — notifikasi alert.
+   - `ANTHROPIC_API_KEY` — ringkasan pagi 5 poin oleh Claude di atas dashboard.
+
+   > **`FRED_API_KEY` sangat disarankan.** Jalur CSV publik FRED sering timeout dari server GitHub; tanpa key, layer likuiditas, kuadran, kalender, dan risiko event CPI bisa kosong.
 4. **Actions → Update Macro Terminal → Run workflow** untuk run pertama.
 5. Buka `https://<username>.github.io/macro-terminal/`.
 6. Harga live: klik **Harga live** di dashboard, isi API key Twelve Data (tersimpan hanya di browser kamu).
@@ -55,6 +60,11 @@ data/      forecast_log.csv (track record, di-commit)
 ```
 
 ## Catatan jujur
+- M3 hanya mendapat bobot besar kalau skill walk-forward-nya positif; kalau tidak, bobotnya otomatis 10%.
+- Parameter HMM dan bobot PCA GLI diestimasi dengan seluruh sampel (look-ahead kecil di backtest); probabilitas regime sendiri sudah filtered.
+- GEX memakai asumsi dealer naif (long call, short put) dan ETF sebagai proxy (GLD untuk gold, QQQ untuk Nasdaq, dst.).
+- Probabilitas opsi adalah risk-neutral (mengandung premi risiko), bukan peluang dunia nyata.
+- Skor narasi memakai β prior di `config.yaml` (bisa kamu ubah), bukan hasil estimasi.
 - Data Yahoo untuk futures (GC=F, CL=F, dst.) adalah kontrak front-month kontinu: ada gap kecil saat roll.
 - State HMM historis memakai smoothed posterior, jadi conditioning historis di M2 sedikit optimistis. Track record live adalah ukuran yang jujur.
 - Output model, bukan saran investasi.

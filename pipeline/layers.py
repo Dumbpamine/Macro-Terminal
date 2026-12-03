@@ -414,7 +414,8 @@ def forecast_asset(
         for k, v in (extra.get(h) or {}).items():
             if v is not None and np.isfinite(v):
                 probs[k] = float(v)
-        ws = {k: weights.get(k, 0.0) for k in probs}
+        wsrc = weights.get(h, weights) if isinstance(weights.get(h), dict) else weights
+        ws = {k: wsrc.get(k, 0.0) for k in probs}
         tot = sum(ws.values()) or 1.0
         pstar = float(_sig(sum(ws[k] / tot * _logit(probs[k]) for k in probs)))
         pt = p0 + shrink * (pstar - p0)

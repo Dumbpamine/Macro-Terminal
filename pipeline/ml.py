@@ -1,6 +1,6 @@
 """Fase 3 — M3: ML classifier terkalibrasi + backtest walk-forward.
 
-Panel mingguan semua aset (pooled). Model: HistGradientBoosting (dangkal, teregularisasi) + kalibrasi isotonic
+Panel mingguan semua aset (pooled). Model: HistGradientBoosting (dangkal, teregularisasi) + kalibrasi Platt
 di 20% terakhir jendela training. Walk-forward dengan purge supaya label tidak bocor ke data uji.
 """
 from __future__ import annotations
@@ -85,7 +85,7 @@ class _Model:
 
     def fit(self, X, y):
         from sklearn.ensemble import HistGradientBoostingClassifier
-        from sklearn.isotonic import IsotonicRegression
+        from sklearn.linear_model import LogisticRegression
 
         cut = int(len(X) * 0.8)
         Xt = X[:cut]  # filter kolom berdasarkan bagian yang benar-benar dipakai training
@@ -94,17 +94,21 @@ class _Model:
         self.cols = np.array(ok, dtype=int)
         cat = [i for i, c in enumerate(self.cols) if c == FEATURES.index("cls")]
         self.m = HistGradientBoostingClassifier(
-            max_depth=3, learning_rate=0.05, max_iter=200, l2_regularization=1.0,
-            min_samples_leaf=60, categorical_features=cat or None, random_state=self.seed,
+            max_depth=2, learning_rate=0.03, max_iter=150, l2_regularization=5.0,
+            min_samples_leaf=200, max_features=0.6, categorical_features=cat or None, random_state=self.seed,
         )
         X = X[:, self.cols]
         self.m.fit(X[:cut], y[:cut])
         raw = self.m.predict_proba(X[cut:])[:, 1]
-        self.iso = IsotonicRegression(y_min=0.02, y_max=0.98, out_of_bounds="clip").fit(raw, y[cut:])
+        # Platt scaling di log-odds (lebih halus & tahan overfit dibanding isotonic untuk sinyal lemah)
+        z = np.log(np.clip(raw, 1e-4, 1 - 1e-4) / (1 - np.clip(raw, 1e-4, 1 - 1e-4)))
+        self.iso = LogisticRegression(C=0.5).fit(z.reshape(-1, 1), y[cut:])
         return self
 
     def predict(self, X):
-        return self.iso.predict(self.m.predict_proba(X[:, self.cols])[:, 1])
+        raw = np.clip(self.m.predict_proba(X[:, self.cols])[:, 1], 1e-4, 1 - 1e-4)
+        z = np.log(raw / (1 - raw)).reshape(-1, 1)
+        return self.iso.predict_proba(z)[:, 1]
 
 
 def run_ml(daily: dict[str, pd.DataFrame], horizons: list[int], start_weeks: int = 208, step: int = 26) -> dict:

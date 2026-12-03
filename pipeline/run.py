@@ -229,8 +229,8 @@ def main():
     result["ml"] = ml
     prior = dict(cfg.get("model_prior", {"m0": 0.25, "m1": 0.2, "m2": 0.25, "m3": 0.3}))
     mid = str(sorted(H)[len(H) // 2])
-    if not ml or not ml.get("horizons") or (ml["horizons"].get(mid, {}).get("bss") or 0) <= 0.002:
-        prior["m3"] = 0.1 if ml and ml.get("current") else 0.0
+    if not ml or not ml.get("current"):
+        prior["m3"] = 0.0
 
     # ---------------- track record -> bobot
     log_path = ROOT / "data" / "forecast_log.csv"
@@ -238,6 +238,18 @@ def main():
     closes_by_id = {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["yahoo"] in close}
     track = L.evaluate_track(flog, closes_by_id, prior=prior)
     result["track"] = {**track, "prior": prior}
+
+    # ---------------- bobot per horizon: M3 nol di horizon yang skill walk-forward-nya tidak positif
+    w_by_h = {}
+    for h in H:
+        w = dict(track["weights"])
+        bss_h = (((ml or {}).get("horizons") or {}).get(str(h)) or {}).get("bss")
+        if not track.get("active") and (bss_h is None or bss_h <= 0.002):
+            w["m3"] = 0.0
+        elif not track.get("active"):
+            w["m3"] = max(w.get("m3", 0), cfg.get("model_prior", {}).get("m3", 0.3))
+        w_by_h[h] = w
+    result["track"]["weights_by_h"] = {str(h): w for h, w in w_by_h.items()}
 
     # ---------------- Layer 5: forecast gabungan
     log("Forecast gabungan...")
@@ -248,7 +260,7 @@ def main():
             continue
         extra = {h: {"m1": (m1.get(a["id"]) or {}).get(h), "m3": ((ml or {}).get("current", {}).get(a["id"]) or {}).get(h)} for h in H}
         fc = safe(issues, f"{a['id']} forecast", L.forecast_asset, close[a["yahoo"]].dropna(), rg["_states"], rg["_A"], rg["_pi"],
-                  H, cfg["mc_paths"], track["weights"], cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra)
+                  H, cfg["mc_paths"], w_by_h, cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra)
         if fc:
             row["forecast"], row["fan"] = fc["horizons"], fc["fan"]
             for hk, v in fc["horizons"].items():
@@ -375,7 +387,8 @@ def main():
             "M0 base rate": "aktif",
             "M1 options-implied": f"aktif untuk {len(m1)} aset" if m1 else "tidak ada data opsi di run ini",
             "M2 regime-switching MC": "aktif" if rg else "gagal",
-            "M3 ML classifier": (f"aktif, skill walk-forward {ml['horizons'][mid]['bss']:+.3f} (h={mid})" if ml_ok and mid in ml["horizons"] else "gagal / dilewati"),
+            "M3 ML classifier": ("skill walk-forward " + ", ".join(f"{h}H {v['bss']:+.3f}" for h, v in ml["horizons"].items())
+                                 + "; bobot 0 di horizon dengan skill ≤ 0" if ml_ok else "gagal / dilewati"),
             "Narrative (GDELT)": f"aktif, {len(nar['themes'])} tema" if nar else "gagal / tidak ada data",
             "Scenario tree": "aktif" if result["scenario"]["fomc"] else "menunggu data Polymarket",
             "AI brief": "aktif" if brief else "opsional: tambah secret ANTHROPIC_API_KEY",

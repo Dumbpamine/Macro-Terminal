@@ -279,7 +279,7 @@ def main():
     import narrative as N
 
     prev_path = state_dir / "prev.json"
-    prev = json.loads(prev_path.read_text()) if prev_path.exists() else {}
+    prev = json.loads(prev_path.read_text()) if prev_path.exists() and not args.demo else {}
     prev_nar = (prev or {}).get("narrative") if not args.demo else None
     age_h = None
     if prev_nar and prev_nar.get("fetched_at"):
@@ -388,6 +388,17 @@ def main():
     if not args.demo:
         prev_path.write_text(payload)
     log(f"OK -> {out_dir / fname} ({len(payload) / 1e3:.0f} KB) | aset {len(rows)} | isu {len(issues)} | alert baru {len(alerts)}")
+    # ringkasan untuk log Actions
+    mlh = (ml or {}).get("horizons", {})
+    log("Ringkasan: " + " | ".join([
+        f"regime {(rg or {}).get('current')}",
+        f"likuiditas {(liq or {}).get('state')}",
+        f"opsi {len(m1)} aset",
+        "M3 BSS " + ", ".join(f"{h}H {v.get('bss')}" for h, v in mlh.items()),
+        f"narasi {(nar or {}).get('mode')} {len((nar or {}).get('themes', []))} tema, top {((nar or {}).get('themes') or [{}])[0].get('label')}",
+        f"FOMC {'ada' if result['scenario']['fomc'] else 'tidak ada'} ({len(D['fed'])} event Polymarket)",
+        f"vol {(result['vol'] or {}).get('state')}",
+    ]))
     if alerts and not args.demo:
         telegram("Macro Terminal\n" + "\n".join("• " + m for m in alerts))
 

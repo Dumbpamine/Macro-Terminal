@@ -134,6 +134,8 @@ def fetch_cot(code: str, weeks: int = 520) -> pd.DataFrame:
     sht = pd.to_numeric(df[col("noncomm_positions_short_all")], errors="coerce")
     oi = pd.to_numeric(df[col("open_interest_all")], errors="coerce")
     out = pd.DataFrame({"net": lng - sht, "oi": oi}, index=d).sort_index()
+    out = out.dropna(subset=["net", "oi"])  # baris CFTC yang kolom posisinya kosong
+    out = out[out["oi"] > 0]
     out = out[~out.index.duplicated(keep="last")]
     out["net_pct_oi"] = out["net"] / out["oi"]
     return out

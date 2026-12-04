@@ -120,6 +120,21 @@ dialog input{width:100%;padding:10px;border:1px solid var(--rule);border-radius:
 .modal input{background:var(--bg);border:1px solid var(--rule);padding:8px 10px;width:16em;font-size:15px}.modal input:focus{outline:2px solid var(--slate);border-color:var(--slate)}.modal span{color:var(--mute);font-size:12px}
 .abar{display:flex;height:26px;border:1px solid var(--rule);margin-top:6px}.abar i{display:block;height:100%;border-right:1px solid var(--bg)}
 tr.zero td{color:var(--grey)}
+.alctl{display:grid;gap:8px;border:1px solid var(--rule);background:var(--panel);padding:12px 14px;margin:4px 0 12px}
+.alrow{display:grid;grid-template-columns:15em minmax(0,1fr);gap:10px;align-items:center}
+.alrow .lbl{color:var(--amber);text-transform:uppercase;font-size:11.5px;letter-spacing:.06em}
+.alrow .chips{margin:0}.alrow .chip{min-height:32px;padding:4px 10px}
+.chip small{opacity:.75;margin-left:3px}.chip[data-part]{border-color:var(--amber);border-style:dashed}
+.alst{font-size:12.5px;color:var(--mute);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.alst b{color:var(--ink);font-weight:600}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px;margin:6px 0 18px}
+.rt{display:grid;grid-template-columns:3.3em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:7px 10px;cursor:pointer;font:inherit;font-size:13px;border-radius:0}
+.rt:hover{border-color:var(--slate)}.rt:focus-visible{outline:2px solid var(--slate);outline-offset:1px}
+.rt.off{opacity:.4}.rt.cut .rv{color:var(--mute)}
+.rt small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt .rn{min-width:0}.rt .rn b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rt .rv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rb{display:inline-block;min-width:3.1em;text-align:center;border:1px solid currentColor;padding:2px 0;font-weight:700;font-size:12px;letter-spacing:.04em;font-style:normal}
+.rb.r1{color:var(--pos)}.rb.r2{color:var(--slate)}.rb.r3{color:var(--amber)}.rb.r4{color:var(--neg)}
+@media(max-width:700px){.alrow{grid-template-columns:minmax(0,1fr);gap:4px}}
 .exec{border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0 16px;font-size:13.5px}.exec:empty{display:none}
 .exec .exl{color:var(--amber);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .exec .exh{color:#fff;font-weight:600;margin:4px 0 6px}.exec ul{margin:0;padding-left:18px}.exec li{margin:2px 0}
@@ -164,6 +179,15 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="exec" data-ex="alokasi"></div>
   <p class="lede" id="alLede"></p>
   <div id="alBody">
+  <div class="alctl">
+    <div class="alrow"><span class="lbl">Kelas aset (akses kamu)</span><div class="chips" id="alCls"></div></div>
+    <div class="alrow"><span class="lbl">Profil risiko</span><div class="chips" id="alProf"></div></div>
+    <div class="alrow"><span class="lbl">Rating minimum</span><div class="chips" id="alMin"></div></div>
+    <div class="alrow"><span class="lbl">Status</span><div class="alst"><span id="alStatus"></span><button class="chip" type="button" id="alReset">Reset ke default</button></div></div>
+  </div>
+  <h3>Rating aset: klik untuk memasukkan atau membuang sesuai akses kamu</h3>
+  <p class="lede" style="font-size:12.5px" id="alRateNote"></p>
+  <div class="rgrid" id="alRate"></div>
   <div class="modal"><label for="modalIn">Modal kamu (Rp)</label><input id="modalIn" inputmode="numeric" autocomplete="off" placeholder="mis. 100.000.000"><span id="modalNote">Tersimpan di browser ini saja.</span></div>
   <div class="kpis" id="alKpis" style="border-top:1px solid var(--rule)"></div>
   <h3 style="margin-top:20px">Komposisi</h3>
@@ -190,7 +214,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     </div>
   </div>
   </div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode: sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi dengan standard error Newey-West (1987), shrinkage James-Stein, komposisi mean-variance (Markowitz, 1952), dan porsi investasi yang mengikuti expected return kondisional ala Moreira &amp; Muir (2017, <i>Journal of Finance</i>). Semua estimasi walk-forward, tanpa data masa depan.</p>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode: rating = Sharpe ex-ante (Sharpe, 1994) dengan expected return yang bergantung pada likuiditas; sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi dengan standard error Newey-West (1987), shrinkage James-Stein, komposisi mean-variance (Markowitz, 1952), dan porsi investasi yang mengikuti expected return kondisional ala Moreira &amp; Muir (2017, <i>Journal of Finance</i>). Semua estimasi walk-forward, tanpa data masa depan.</p>
 </section>
 <section class="g2" id="likuiditas" data-page="makro">
   <div class="col">
@@ -403,7 +427,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 
 let D=null,sel=ls.get('mt_sel')||'XAUUSD',cls_f=ls.get('mt_tab')||'Indeks',sortK=null,sortDir=-1,live={},stamp=null,focus=null;
 const charts=[];
-const observe=(el,fn)=>{const ro=new ResizeObserver(()=>fn());ro.observe(el);charts.push(ro);fn()};
+const observe=(el,fn)=>{if(el._ro)el._ro.disconnect();const ro=new ResizeObserver(()=>fn());ro.observe(el);el._ro=ro;charts.push(ro);fn()};
 const A=id=>D.assets.find(a=>a.id===id);
 function getFocus(){if(focus)return focus;let f=null;try{f=JSON.parse(ls.get('mt_focus')||'null')}catch(e){}focus=Array.isArray(f)?f:(D.focus||['XAUUSD','NAS100']);return focus}
 function setFocus(f){focus=f;ls.set('mt_focus',JSON.stringify(f))}
@@ -726,18 +750,247 @@ function renderQuant(){
   $('#qAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
 }
 
+/* ---------- alokasi fleksibel: mesin hitung di browser (cermin 1:1 pipeline/allocation.py → simulate) ---------- */
+const ALG=(()=>{
+const rnd32=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const isN=Number.isNaN;
+function prep(E){
+  const T=E.dates.length,H=E.params.horizon_w,sc=E.rw_scale;
+  const rw=E.rw.map(r=>Float64Array.from(r,v=>v==null?NaN:v/sc));
+  const S=E.s.map(r=>r||[NaN,NaN]);
+  const R4=rw.map(r=>{const o=new Float64Array(T).fill(NaN);for(let t=0;t<T-H;t++){let s=0;for(let k=1;k<=H;k++)s+=r[t+k];o[t]=s}return o});
+  return {...E,T,H,rw,S,R4,fpos:new Map(E.fit_idx.map((i,r)=>[i,r]))};
+}
+const matvec=(C,x)=>C.map(r=>{let s=0;for(let j=0;j<x.length;j++)s+=r[j]*x[j];return s});
+function cov(G,i,cols){
+  const lo=Math.max(0,i-G.params.cov_win),m=i+1-lo,k=cols.length;
+  const X=cols.map(c=>{const r=G.rw[c],x=new Float64Array(m);for(let j=0;j<m;j++){const v=r[lo+j];x[j]=isN(v)?0:v}return x});
+  const mu=X.map(x=>{let s=0;for(const v of x)s+=v;return s/m});
+  const C=cols.map(()=>new Array(k).fill(0));
+  for(let a=0;a<k;a++)for(let b=a;b<k;b++){let s=0;const xa=X[a],xb=X[b];for(let j=0;j<m;j++)s+=(xa[j]-mu[a])*(xb[j]-mu[b]);const v=s/(m-1)*52;C[a][b]=C[b][a]=a===b?v:0.5*v}
+  return C;
+}
+function vol(G,i,c){
+  const lo=Math.max(0,i-G.params.cov_win+1),r=G.rw[c];let n=0,s=0;
+  for(let j=lo;j<=i;j++)if(!isN(r[j])){n++;s+=r[j]}
+  if(n<26)return NaN;const m=s/n;let q=0;
+  for(let j=lo;j<=i;j++)if(!isN(r[j]))q+=(r[j]-m)**2;
+  return Math.sqrt(q/(n-1))*Math.sqrt(52);
+}
+const clip=(x,a,b)=>Math.min(Math.max(x,a),b);
+function project(v,cap,gross){
+  let s=0;for(const x of v)s+=clip(x,0,cap);
+  if(s<=gross)return v.map(x=>clip(x,0,cap));
+  let lo=0,hi=Math.max(...v);
+  for(let it=0;it<60;it++){const th=(lo+hi)/2;let t=0;for(const x of v)t+=clip(x-th,0,cap);if(t>gross)lo=th;else hi=th}
+  return v.map(x=>clip(x-hi,0,cap));
+}
+function lamMax(C){
+  const n=C.length;let x=new Array(n).fill(1/Math.sqrt(n)),l=0;
+  for(let it=0;it<1000;it++){const y=matvec(C,x);let nr=0;for(const v of y)nr+=v*v;nr=Math.sqrt(nr);if(!(nr>0))return 0;x=y.map(v=>v/nr);if(Math.abs(nr-l)<=1e-13*nr){l=nr;break}l=nr}
+  return l;
+}
+function optimize(mu,C,kappa,cap,gross){
+  const n=mu.length;if(!n||!mu.some(v=>v>0))return new Array(n).fill(0);
+  const step=1/Math.max(lamMax(C)/kappa,1e-9);let w=new Array(n).fill(0);
+  for(let it=0;it<3000;it++){const Cw=matvec(C,w),wn=project(w.map((x,j)=>x+step*(mu[j]-Cw[j]/kappa)),cap,gross);
+    let d=0;for(let j=0;j<n;j++)d=Math.max(d,Math.abs(wn[j]-w[j]));w=wn;if(d<1e-7)break}
+  return w;
+}
+function inv(A){
+  const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    if(!(Math.abs(M[p][c])>1e-300))return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];
+    for(let j=0;j<2*n;j++)M[c][j]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
+  return M.map(r=>r.slice(n));
+}
+function olsNW(y,X,lag){
+  const n=y.length,k=X[0].length,Z=()=>Array.from({length:k},()=>new Array(k).fill(0));
+  const XtX=Z(),Xty=new Array(k).fill(0);
+  for(let r=0;r<n;r++)for(let a=0;a<k;a++){Xty[a]+=X[r][a]*y[r];for(let b=0;b<k;b++)XtX[a][b]+=X[r][a]*X[r][b]}
+  const Ai=inv(XtX);if(!Ai)return null;
+  const b=matvec(Ai,Xty),u=X.map((x,r)=>{let e=y[r];for(let a=0;a<k;a++)e-=x[a]*b[a];return x.map(v=>v*e)});
+  const S=Z();
+  for(let r=0;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++)S[a][c]+=u[r][a]*u[r][c];
+  for(let l=1;l<=lag;l++){const wl=1-l/(lag+1);for(let r=l;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++){const g=u[r][a]*u[r-l][c];S[a][c]+=wl*g;S[c][a]+=wl*g}}
+  const AS=Ai.map(r=>S[0].map((_,c)=>r.reduce((s,v,j)=>s+v*S[j][c],0)));
+  const V=AS.map(r=>Ai[0].map((_,c)=>r.reduce((s,v,j)=>s+v*Ai[j][c],0)));
+  return {b,t:b.map((v,a)=>v/Math.sqrt(Math.max(V[a][a],1e-18)))};
+}
+function stats(r,rf){
+  const n=r.length;if(n<10)return {};
+  const ex=r.map((v,j)=>v-rf[j]),mean=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+  let c=0,pk=-Infinity,dd=0;for(const v of r){c+=Math.log1p(v);const e=Math.exp(c);pk=Math.max(pk,e);dd=Math.min(dd,e/pk-1)}
+  const s=sd(ex),R=(x,d)=>Math.round(x*10**d)/10**d;
+  return {cagr:R((Math.exp(c)**(52/n)-1)*100,2),vol:R(sd(r)*Math.sqrt(52)*100,2),sharpe:s>0?R(mean(ex)/s*Math.sqrt(52),2):null,maxdd:R(dd*100,2)};
+}
+function sharpeBoot(a,b,rf,block=13,reps=1000){
+  const n=a.length;if(n<3*block)return null;
+  const ea=a.map((v,j)=>v-rf[j]),eb=b.map((v,j)=>v-rf[j]),rnd=rnd32(0),nb=Math.ceil(n/block);let win=0;
+  const sh=(x,idx)=>{let s=0;for(const j of idx)s+=x[j];const m=s/n;let q=0;for(const j of idx)q+=(x[j]-m)**2;return m/Math.sqrt(q/n)};
+  for(let r=0;r<reps;r++){const idx=[];for(let q=0;q<nb;q++){const st=Math.floor(rnd()*(n-block+1));for(let j=0;j<block;j++)idx.push(st+j)}idx.length=n;
+    if(sh(ea,idx)>sh(eb,idx))win++}
+  return Math.round(win/reps*1000)/1000;
+}
+/* opt: {sel:Set id|null, base, cap, gross, cost_bp, minSr:null|number} */
+function simulate(G,opt){
+  const {base,cap,gross,cost_bp,minSr}=opt,H=G.H,T=G.T,WIN=G.params.win,MT=G.params.min_train,rw=G.rw,S=G.S,rf=G.rf,R4=G.R4;
+  const use=G.ids.map((a,k)=>k).filter(k=>!opt.sel||opt.sel.has(G.ids[k]));
+  function weightsAt(i,useLiq){
+    const F=G.fits[G.fpos.get(i)],info={exposure:0};
+    let cols=use.filter(k=>F[k]&&!isN(rw[k][i]));if(!cols.length)return [new Map(),info];
+    const x=S[i],liq=useLiq&&!isN(x[0])&&!isN(x[1]);
+    let mu4=cols.map(k=>F[k][0]+(liq?F[k][1]*x[0]+F[k][2]*x[1]:0));
+    if(minSr!=null){const keep=cols.map((k,j)=>(mu4[j]*13-rf[i]*52)/vol(G,i,k)>=minSr);cols=cols.filter((_,j)=>keep[j]);mu4=mu4.filter((_,j)=>keep[j]);if(!cols.length)return [new Map(),info]}
+    let w=optimize(mu4.map(v=>v*13),cov(G,i,cols),1,cap,1);const sw=w.reduce((s,v)=>s+v,0);
+    if(sw<=1e-6)return [new Map(),info];
+    w=w.map(v=>v/sw);
+    const lo=Math.max(0,i-WIN),hi=i-H+1,ys=[],Xs=[];let sx0=0,sx1=0;
+    for(let t=lo;t<hi;t++){if(isN(S[t][0])||isN(S[t][1])||!cols.some(k=>!isN(R4[k][t])))continue;
+      let y=0;cols.forEach((k,j)=>{const v=R4[k][t];y+=(isN(v)?0:v)*w[j]});ys.push(y);Xs.push([1,S[t][0],S[t][1]]);sx0+=S[t][0];sx1+=S[t][1]}
+    let exp=base;
+    if(liq&&ys.length>=MT){const o=olsNW(ys,Xs,H);if(o){const {b,t}=o,bj=[1,2].map(a=>b[a]*Math.max(0,1-1/Math.max(t[a]**2,1e-9)));
+      const muNow=b[0]+bj[0]*x[0]+bj[1]*x[1],muAvg=b[0]+bj[0]*sx0/ys.length+bj[1]*sx1/ys.length;
+      exp=muAvg<=0?0:clip(base*muNow/muAvg,0,gross);
+      Object.assign(info,{mu_p:muNow*13,mu_p_avg:muAvg*13,b_p:[b[1]*13,b[2]*13],t_p:[t[1],t[2]]})}}
+    info.exposure=exp;
+    return [new Map(cols.map((k,j)=>[k,w[j]*exp])),info];
+  }
+  const first=G.first,rets={liq:new Float64Array(T).fill(NaN),static:new Float64Array(T).fill(NaN),ew:new Float64Array(T).fill(NaN)},expHist=[],turn={liq:0,static:0};
+  if(first!=null&&use.length){const cur={liq:new Map(),static:new Map()};
+    for(let i=first;i<T-1;i++){
+      if((i-first)%H===0){for(const [k,ul] of [['liq',true],['static',false]]){const [wn]=weightsAt(i,ul);let tv=0;
+          for(const a of new Set([...wn.keys(),...cur[k].keys()]))tv+=Math.abs((wn.get(a)||0)-(cur[k].get(a)||0));
+          turn[k]+=tv;cur[k]=wn;rets[k][i+1]=-tv*cost_bp/1e4}
+        let e=0;for(const v of cur.liq.values())e+=v;
+        expHist.push({d:G.dates[i],exp:Math.round(e*1000)/1000,gli:isN(S[i][0])?null:Math.round(S[i][0]*100)/100})}
+      for(const k of ['liq','static']){let pr=0,sw=0;for(const [a,wa] of cur[k]){const r=Math.expm1(rw[a][i+1]);pr+=wa*(isN(r)?0:r);sw+=wa}
+        pr+=(1-sw)*rf[i+1];rets[k][i+1]=(isN(rets[k][i+1])?0:rets[k][i+1])+pr}
+      let s=0,n=0;for(const a of use){const r=Math.expm1(rw[a][i+1]);if(!isN(r)){s+=r;n++}}rets.ew[i+1]=n?s/n:0}}
+  const ok=[];for(let t=0;t<T;t++)if(!isN(rets.liq[t]))ok.push(t);
+  let bt=null;
+  if(ok.length>52){const r={},eq={},rfo=ok.map(t=>rf[t]),yrs=ok.length/52;
+    for(const k of ['liq','static','ew']){r[k]=ok.map(t=>rets[k][t]);let c=0;eq[k]=r[k].map(v=>Math.exp(c+=Math.log1p(v)))}
+    const step=Math.max(1,Math.floor(ok.length/260)),curve=[];
+    for(let j=0;j<ok.length;j+=step)curve.push({d:G.dates[ok[j]],liq:+eq.liq[j].toFixed(4),static:+eq.static[j].toFixed(4),ew:+eq.ew[j].toFixed(4)});
+    bt={start:G.dates[ok[0]],weeks:ok.length,
+      liq:{...stats(r.liq,rfo),turnover:Math.round(turn.liq/yrs*100),avg_exp:expHist.length?Math.round(expHist.reduce((s,e)=>s+e.exp,0)/expHist.length*1000)/10:null},
+      static:{...stats(r.static,rfo),turnover:Math.round(turn.static/yrs*100)},ew:stats(r.ew,rfo),
+      p_beats_static:sharpeBoot(r.liq,r.static,rfo),p_beats_ew:sharpeBoot(r.liq,r.ew,rfo),curve,exposure:expHist};}
+  const iNow=T-1,[wNow,info]=weightsAt(iNow,true),[wSt]=weightsAt(iNow,false),cols=[...wNow.keys()],wv=cols.map(k=>wNow.get(k));
+  let pv=0;if(cols.length){const C=cov(G,iNow,cols),Cw=matvec(C,wv);pv=Math.sqrt(wv.reduce((s,v,j)=>s+v*Cw[j],0))*100}
+  const F=G.fits[G.fpos.get(iNow)],x=S[iNow],liqN=!isN(x[0])&&!isN(x[1]);
+  const muNow=k=>(F[k][0]+(liqN?F[k][1]*x[0]+F[k][2]*x[1]:0))*13*100;
+  const inv_=wv.reduce((s,v)=>s+v,0),rfNow=rf[T-1]*52*100,R=(v,d)=>v==null?null:Math.round(v*10**d)/10**d;
+  return {w:Object.fromEntries(cols.map(k=>[G.ids[k],wNow.get(k)])),w_static:Object.fromEntries([...wSt].map(([k,v])=>[G.ids[k],v])),
+    signal:{gli:liqN?R(x[0],2):null,mom:liqN?R(x[1],2):null},
+    invested:R(inv_,4),invested_static:R([...wSt.values()].reduce((s,v)=>s+v,0),4),cash:R(1-inv_,4),rf_ann:R(rfNow,2),
+    exp_ret:R(cols.reduce((s,k)=>s+wNow.get(k)*muNow(k),0)+(1-inv_)*rfNow,2),exp_vol:R(pv,2),
+    sizing:{base,mu_p:info.mu_p==null?null:R(info.mu_p*100,2),mu_p_avg:info.mu_p_avg==null?null:R(info.mu_p_avg*100,2),
+      beta_gli:info.b_p?R(info.b_p[0]*100,2):null,t_gli:info.t_p?R(info.t_p[0],2):null,beta_mom:info.b_p?R(info.b_p[1]*100,2):null,t_mom:info.t_p?R(info.t_p[1],2):null},
+    backtest:bt};
+}
+return {prep,simulate,vol};
+})();
+
 /* ---------- alokasi ---------- */
 const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1','#c3e88d','#f78c6c','#89ddff','#bb86fc','#ff5370'];
 const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
 const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
+const CLS_ORDER=['Indeks Amerika','Indeks Eropa','Indeks Asia','Logam','Komoditas','Crypto','Forex'];
+const AL_PROF={k:['Konservatif',-0.2],m:['Moderat',0],a:['Agresif',0.2]};
+const LIQS={Expanding:'mengembang',Contracting:'menyusut',Neutral:'netral'};
+const ALX={G:null,stamp:null,loading:null,err:null,key:null,res:null,t:null};
+const rgc=g=>!g?'':['AAA','AA','A'].includes(g)?'r1':['BBB','BB'].includes(g)?'r2':g==='B'?'r3':'r4';
+const rbadge=g=>`<i class="rb ${rgc(g)}">${esc(g||'—')}</i>`;
+const sx=(v,d=1,s='')=>v==null||isNaN(v)?'—':(v>=0?'+':'')+Number(v).toFixed(d)+s;
+function alSt(){let off=[];try{off=JSON.parse(ls.get('mt_al_off')||'[]')}catch(e){}const p=ls.get('mt_al_prof');
+  return {off:new Set(Array.isArray(off)?off:[]),prof:AL_PROF[p]?p:'m',min:ls.get('mt_al_min')||''}}
+function alSave(st){ls.set('mt_al_off',st.off.size?JSON.stringify([...st.off]):null);ls.set('mt_al_prof',st.prof==='m'?null:st.prof);ls.set('mt_al_min',st.min||null)}
+const alBase=(k,p)=>Math.min(p.gross,Math.max(0.1,Math.round((p.base+AL_PROF[k][1])*100)/100));
+const alThr=g=>{const r=(D.allocation.ratings||[]).find(x=>x[0]===g);return r?r[1]:null};
+const alCustom=st=>D.allocation.assets.some(a=>st.off.has(a.id))||st.prof!=='m'||!!st.min;
+const alKey=st=>JSON.stringify([stamp,[...st.off].sort(),st.prof,st.min]);
+function alCur(){if(!D.allocation)return null;const st=alSt();return alCustom(st)&&ALX.key===alKey(st)?ALX.res:null}
+function alClasses(){const c=[...new Set(D.allocation.assets.map(a=>a.class))];return c.sort((a,b)=>(CLS_ORDER.indexOf(a)+99*(CLS_ORDER.indexOf(a)<0))-(CLS_ORDER.indexOf(b)+99*(CLS_ORDER.indexOf(b)<0)))}
+function alEngine(){
+  if(ALX.G&&ALX.stamp===stamp)return Promise.resolve(ALX.G);
+  if(ALX.loading)return ALX.loading;
+  const s0=stamp;
+  ALX.loading=getJSON(D.allocation.engine).then(E=>{ALX.G=ALG.prep(E);ALX.stamp=s0;ALX.err=null;return ALX.G})
+    .catch(()=>{ALX.err='Data untuk menghitung ulang belum tersedia di run ini; yang tampil masih alokasi default.';return null}).finally(()=>{ALX.loading=null});
+  return ALX.loading;
+}
+function alBuild(G,st){
+  const Al0=D.allocation,p=Al0.params,base=alBase(st.prof,p),sel=new Set(Al0.assets.filter(a=>!st.off.has(a.id)).map(a=>a.id));
+  const minSr=st.min?alThr(st.min):null,r=ALG.simulate(G,{sel,base,cap:p.cap,gross:p.gross,cost_bp:p.cost_bp,minSr});
+  const R4=v=>Math.round((v||0)*1e4)/1e4;
+  const assets=Al0.assets.filter(a=>sel.has(a.id)).map(a=>({...a,w:R4(r.w[a.id]),w_static:R4(r.w_static[a.id])})).sort((a,b)=>b.w-a.w||b.mu_ann-a.mu_ann);
+  const cls=alClasses().map(c=>{const m=Al0.assets.filter(a=>a.class===c),on=m.filter(a=>sel.has(a.id)).length;return on?c+(on<m.length?' (sebagian)':''):null}).filter(Boolean);
+  const bt=r.backtest&&{...r.backtest,rule:`Rebalance tiap ${p.horizon_w} minggu, porsi dasar ${pc(base)}, maks ${pc(p.cap)} per aset sebelum diskalakan, total maks ${pc(p.gross)}, biaya ${p.cost_bp} bp per turnover, kas mendapat yield T-bill 3 bulan. Hanya ${sel.size} aset pilihan kamu; equal-weight juga dari aset pilihan.`+(minSr!=null?` Filter rating ≥ ${st.min} diterapkan walk-forward (rating pada tiap tanggal rebalance).`:'')+' Return dalam mata uang kuotasi masing-masing aset.'};
+  return {...Al0,...r,w:undefined,w_static:undefined,assets,backtest:bt,params:{...p,base},
+    custom:{n:sel.size,N:Al0.assets.length,cls:cls.join(', '),prof:AL_PROF[st.prof][0],base,min:st.min}};
+}
+function alCompute(){
+  clearTimeout(ALX.t);
+  ALX.t=setTimeout(()=>{const st=alSt();if(!D.allocation||!alCustom(st)||ALX.key===alKey(st))return;
+    if(!D.allocation.engine){ALX.err='Data untuk menghitung ulang belum tersedia di run ini; yang tampil masih alokasi default.';renderAlloc();return}
+    alEngine().then(G=>{const st2=alSt(),k2=alKey(st2);if(G&&alCustom(st2)&&ALX.key!==k2){try{ALX.res=alBuild(G,st2);ALX.key=k2;ALX.err=null}catch(e){console.error(e);ALX.err='Gagal menghitung ulang alokasi.'}}
+      renderAlloc();renderExec()})},120);
+}
+function alSet(f){const st=alSt();f(st);alSave(st);renderAlloc();renderExec()}
+function alExec(Al){
+  const c=Al.custom,sz=Al.sizing||{},bt=Al.backtest||{},L=D.liquidity||{},held=Al.assets.filter(a=>a.w>0),st=LIQS[L.state]||L.state||'—';
+  if(!c.n)return {head:'Belum ada aset yang dipilih, jadi seluruh modal di kas.',points:[],so:'Pilih minimal satu kelas aset atau aset di panel di bawah.'};
+  const head=`Investasikan ${pc(Al.invested)} modal dan simpan ${pc(Al.cash)} sebagai kas; likuiditas ${st} (GLI ${sx(Al.signal.gli,2)}, momentum ${sx(Al.signal.mom,2)}).`;
+  const pts=[`Dihitung untuk pilihan kamu: ${c.n} dari ${c.N} aset (${c.cls}), profil ${c.prof} (porsi dasar ${pc(c.base)})${c.min?`, rating minimum ${c.min}`:''}.`];
+  pts.push(held.length?'Pilihan: '+held.slice(0,6).map(a=>`${a.name} ${pc(a.w,1)}`).join(', ')+'.':'Tidak ada aset pilihan yang layak dibeli saat ini, jadi semuanya di kas.');
+  const rated=Al.assets.filter(a=>a.sr!=null).sort((a,b)=>b.sr-a.sr);
+  if(rated.length){const lose=rated.filter(a=>a.sr<0).length;pts.push('Rating teratas: '+rated.slice(0,4).map(a=>`${a.name} ${a.rating}`).join(', ')+(lose?`; ${lose} dari ${rated.length} aset diperkirakan kalah dari kas (CCC ke bawah).`:'.'))}
+  const sens=Al.assets.filter(a=>Math.abs(a.t_gli||0)>=2);
+  if(sens.length){const pos=sens.filter(a=>a.beta_gli>0).map(a=>a.name),neg=sens.filter(a=>a.beta_gli<0).map(a=>a.name);
+    pts.push(`Aset yang terbukti naik saat likuiditas deras: ${pos.slice(0,5).join(', ')||'tidak ada'}; justru turun: ${neg.slice(0,5).join(', ')||'tidak ada'}.`)}
+  if(sz.t_gli!=null)pts.push(`Keranjang pilihan: +1σ GLI → ${sx(sz.beta_gli,1,'%')}/thn (t ${sx(sz.t_gli,1)}). Expected return sekarang ${sx(sz.mu_p,1,'%')}/thn vs rata-rata ${sx(sz.mu_p_avg,1,'%')}/thn.`);
+  if(bt.liq)pts.push(`Backtest sejak ${bt.start}: Sharpe ${nf(bt.liq.sharpe,2)} vs tanpa likuiditas ${nf(bt.static.sharpe,2)} vs equal-weight ${nf(bt.ew.sharpe,2)}; max drawdown ${nf(bt.liq.maxdd,2)}%.`);
+  const pb=bt.p_beats_static;
+  const so=pb==null?'Histori belum cukup untuk membuktikan nilai tambah sinyal likuiditas.':pb>=.9?`Sinyal likuiditas terbukti menambah nilai di backtest (P ${pc(pb)}); porsi investasi layak diikuti saat likuiditas berubah.`
+    :pb>=.6?`Sinyal likuiditas cenderung membantu (P ${pc(pb)}) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat.`
+    :`Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P ${pc(pb)}). Anggap komposisi sebagai diversifikasi berbasis risiko, dan jangan menaikkan porsi investasi hanya karena likuiditas.`;
+  return {head,points:pts,so};
+}
+function renderAlCtl(Al0,Al,st,cus,ready){
+  const off=st.off,wmap=Object.fromEntries(Al.assets.map(a=>[a.id,a.w]));
+  $('#alCls').innerHTML=alClasses().map(c=>{const m=Al0.assets.filter(a=>a.class===c),on=m.filter(a=>!off.has(a.id)).length;
+    return `<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${on===m.length}"${on>0&&on<m.length?' data-part="1"':''}>${esc(c)}<small>${on}/${m.length}</small></button>`}).join('');
+  $('#alProf').innerHTML=Object.entries(AL_PROF).map(([k,[n]])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${st.prof===k}">${n}<small>porsi dasar ${pc(alBase(k,Al0.params))}</small></button>`).join('');
+  $('#alMin').innerHTML=[['','Semua'],['B','≥ B · kalahkan kas'],['BB','≥ BB'],['BBB','≥ BBB'],['A','≥ A']].filter(([g])=>!g||alThr(g)!=null)
+    .map(([g,n])=>`<button class="chip" type="button" data-g="${g}" aria-pressed="${st.min===g}">${n}</button>`).join('');
+  const n=Al0.assets.filter(a=>!off.has(a.id)).length;
+  $('#alStatus').innerHTML=!cus?`<span><b>Default model:</b> semua ${Al0.assets.length} aset, profil Moderat. Hasil identik dengan pipeline.</span>`
+    :ALX.err&&!ready?`<span class="dn">${esc(ALX.err)}</span>`
+    :ready?`<span><b>Pilihan kamu:</b> ${n} dari ${Al0.assets.length} aset, profil ${AL_PROF[st.prof][0]}${st.min?`, rating ≥ ${st.min}`:''}. Dihitung ulang di browser, termasuk backtest.</span>`
+    :`<span>Menghitung ulang untuk ${n} aset pilihan kamu…</span>`;
+  $('#alReset').hidden=!cus;
+  const th=(Al0.ratings||[]).map(([g,t])=>t==null?`${g} di bawahnya`:`${g} ≥ ${nf(t,2)}`).join(' · ');
+  $('#alRateNote').innerHTML=`Rating = Sharpe ex-ante per tahun: (expected return kondisional likuiditas − yield kas ${nf(Al0.rf_ann,1)}%) ÷ volatilitas 3 tahun. ${esc(th)}. B ke atas berarti diperkirakan mengalahkan kas. Persen di kanan = bobot di alokasi saat ini.`;
+  const minT=st.min?alThr(st.min):null;
+  const rows=[...Al0.assets].sort((a,b)=>(b.sr??-9)-(a.sr??-9));
+  $('#alRate').innerHTML=rows.map(a=>{const on=!off.has(a.id),cut=on&&minT!=null&&(a.sr==null||a.sr<minT),w=wmap[a.id]||0;
+    const r=!on?'tidak dipilih':cut?'di bawah min':w>0?pc(w,1):'0%';
+    return `<button type="button" class="rt${on?'':' off'}${cut?' cut':''}" data-id="${esc(a.id)}" aria-pressed="${on}" title="${on?'Klik untuk membuang':'Klik untuk memasukkan'} ${esc(a.name)}">${rbadge(a.rating)}<span class="rn"><b>${esc(a.name)}</b><small>${esc(a.class)}</small><small>E[r] ${sx(a.mu_ann,1)}% · vol ${nf(a.vol_ann,0)}%</small></span><span class="rv">${r}<small>Sharpe ${sx(a.sr,2)}</small></span></button>`}).join('');
+}
 function renderAlloc(){
-  const Al=D.allocation;
-  $('#alBody').hidden=!Al;
-  if(!Al){$('#alLede').textContent='Alokasi belum bisa dihitung di run ini (butuh data likuiditas).';return}
+  const Al0=D.allocation;
+  $('#alBody').hidden=!Al0;
+  if(!Al0){$('#alLede').textContent='Alokasi belum bisa dihitung di run ini (butuh data likuiditas).';return}
+  const st=alSt(),cus=alCustom(st),ready=cus&&ALX.key===alKey(st),Al=ready?ALX.res:Al0;
+  if(cus&&!ready)alCompute();
+  renderAlCtl(Al0,Al,st,cus,ready);
   const M=getModal(),bt=Al.backtest,sz=Al.sizing||{},L=D.liquidity||{};
   const inp=$('#modalIn');if(document.activeElement!==inp)inp.value=M?M.toLocaleString('id-ID'):'';
-  $('#alTitle').textContent=`Alokasi: investasikan ${pc(Al.invested)} modal, ${pc(Al.cash)} kas`;
-  $('#alLede').textContent=`Komposisi dipilih dari expected return yang bergantung pada likuiditas, volatilitas, dan korelasi. Besaran investasi = porsi dasar ${pc(sz.base)} × expected return keranjang saat ini ÷ rata-rata historisnya, jadi naik saat likuiditas mendukung dan turun saat menekan. Data per ${Al.as_of}.`;
+  $('#alTitle').textContent=`Alokasi: investasikan ${pc(Al.invested)} modal, ${pc(Al.cash)} kas`+(ready?' (pilihan kamu)':'');
+  $('#alLede').textContent=`Model memberi rating tiap aset, lalu memilih komposisi dari aset yang bisa kamu akses berdasarkan expected return yang bergantung pada likuiditas, volatilitas, dan korelasi. Besaran investasi = porsi dasar ${pc(sz.base)} × expected return keranjang saat ini ÷ rata-rata historisnya, jadi naik saat likuiditas mendukung dan turun saat menekan. Data per ${Al.as_of}.`;
   const held=Al.assets.filter(a=>a.w>0);
   $('#alKpis').innerHTML=[
     ['Porsi investasi',pc(Al.invested),`kas ${pc(Al.cash)} · porsi dasar ${pc(sz.base)}`+(M?`<br>${rp(M*Al.invested)} diinvestasikan`:'')],
@@ -751,25 +1004,36 @@ function renderAlloc(){
   $('#alLegend').innerHTML=segs.map(x=>`<span><i style="background:${x.c}"></i>${esc(x.n)} ${pc(x.w,1)}${M?' · '+rp(M*x.w):''}</span>`).join('');
   const why=a=>{const r=[];r.push(Math.abs(a.t_gli)>=2?(a.beta_gli>0?'pro-likuiditas':'anti-likuiditas'):'netral likuiditas');
     if(Math.abs(a.mu_liq_ann)>=0.5)r.push(`efek sekarang ${sg(a.mu_liq_ann,1)}%/thn`);
-    if(a.w>0&&a.w_static===0)r.push('masuk karena likuiditas');else if(a.w===0&&a.w_static>0)r.push('keluar karena likuiditas');else if(a.w>0)r.push('return/risiko tinggi');return r.join(' · ')};
+    if(a.w>0&&a.w_static===0)r.push('masuk karena likuiditas');else if(a.w===0&&a.w_static>0)r.push('keluar karena likuiditas');else if(a.w>0)r.push('return/risiko tinggi');
+    else if(a.sr!=null&&a.sr<0)r.push('kalah dari kas');return r.join(' · ')};
   const rows=alAll?Al.assets:Al.assets.filter(a=>a.w>0||a.w_static>0);
-  $('#alTbl').innerHTML=`<thead><tr><th>Aset</th><th>Bobot</th>${M?'<th>Nominal</th>':''}<th class="hide-s" title="Tanpa sinyal likuiditas">Bobot statis</th><th title="Expected return per tahun = drift + efek likuiditas">E[return]/thn</th><th class="hide-s">Efek likuiditas</th><th class="hide-s">Vol</th><th title="Perubahan return 1 bulan per +1σ GLI">Beta GLI /bln</th><th class="hide-s">Likuiditas ↑ / ↓</th><th class="l hide-s">Catatan</th></tr></thead><tbody>`+
-    rows.map(a=>`<tr class="click ${a.w>0?'':'zero'}" data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td class="num"><b>${a.w>0?pc(a.w,1):'—'}</b></td>${M?`<td class="num">${a.w>0?rp(M*a.w):'—'}</td>`:''}<td class="num hide-s">${a.w_static>0?pc(a.w_static,1):'—'}</td><td class="num ${cls(a.mu_ann)}">${sg(a.mu_ann,1)}%</td><td class="num hide-s ${cls(a.mu_liq_ann)}">${sg(a.mu_liq_ann,1)}%</td><td class="num hide-s">${nf(a.vol_ann,0)}%</td><td class="num ${Math.abs(a.t_gli)>=2?cls(a.beta_gli):''}">${sg(a.beta_gli,1)}%<span style="display:block;font-size:11px;color:var(--mute)">t ${sg(a.t_gli,1)}</span></td><td class="num hide-s">${sg(a.ret_exp,1)}% / ${sg(a.ret_con,1)}%</td><td class="l hide-s" style="font-size:12.5px">${esc(why(a))}</td></tr>`).join('')+'</tbody>';
-  $('#alAll').textContent=alAll?'Tampilkan yang dipilih saja':`Tampilkan semua ${Al.assets.length} aset`;
+  $('#alTbl').innerHTML=`<thead><tr><th>Aset</th><th>Rating</th><th>Bobot</th>${M?'<th>Nominal</th>':''}<th class="hide-s" title="Tanpa sinyal likuiditas">Bobot statis</th><th title="Expected return per tahun = drift + efek likuiditas">E[return]/thn</th><th class="hide-s">Efek likuiditas</th><th class="hide-s">Vol</th><th title="Perubahan return 1 bulan per +1σ GLI">Beta GLI /bln</th><th class="hide-s">Likuiditas ↑ / ↓</th><th class="l hide-s">Catatan</th></tr></thead><tbody>`+
+    (rows.length?rows.map(a=>`<tr class="click ${a.w>0?'':'zero'}" data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td class="num">${rbadge(a.rating)}<span style="display:block;font-size:11px;color:var(--mute)">${sx(a.sr,2)}</span></td><td class="num"><b>${a.w>0?pc(a.w,1):'—'}</b></td>${M?`<td class="num">${a.w>0?rp(M*a.w):'—'}</td>`:''}<td class="num hide-s">${a.w_static>0?pc(a.w_static,1):'—'}</td><td class="num ${cls(a.mu_ann)}">${sg(a.mu_ann,1)}%</td><td class="num hide-s ${cls(a.mu_liq_ann)}">${sg(a.mu_liq_ann,1)}%</td><td class="num hide-s">${nf(a.vol_ann,0)}%</td><td class="num ${Math.abs(a.t_gli)>=2?cls(a.beta_gli):''}">${sg(a.beta_gli,1)}%<span style="display:block;font-size:11px;color:var(--mute)">t ${sg(a.t_gli,1)}</span></td><td class="num hide-s">${sg(a.ret_exp,1)}% / ${sg(a.ret_con,1)}%</td><td class="l hide-s" style="font-size:12.5px">${esc(why(a))}</td></tr>`).join('')
+      :`<tr><td colspan="11" class="l" style="color:var(--mute)">${Al.assets.length?'Tidak ada aset pilihan yang dibeli saat ini; semuanya di kas.':'Belum ada aset yang dipilih.'}</td></tr>`)+'</tbody>';
+  $('#alAll').textContent=alAll?'Tampilkan yang dibeli saja':`Tampilkan semua ${Al.assets.length} aset${ready?' pilihan':''}`;
   $('#alTbl').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
   if(bt){lineChart($('#alCurve'),{xs:bt.curve.map(x=>x.d),series:[{name:'Dengan likuiditas',values:bt.curve.map(x=>x.liq),color:css('--slate')},{name:'Tanpa likuiditas',values:bt.curve.map(x=>x.static),color:css('--amber')},{name:'Equal-weight',values:bt.curve.map(x=>x.ew),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
     $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Sharpe</th><th>Max DD</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas (porsi tetap)',bt.static],['Equal-weight 100%',bt.ew]].map(([n,x])=>`<tr><td>${n}</td><td class="num">${nf(x.cagr,1)}%</td><td class="num">${nf(x.vol,1)}%</td><td class="num"><b>${nf(x.sharpe,2)}</b></td><td class="num">${nf(x.maxdd,1)}%</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
     const E=bt.exposure||[];lineChart($('#alExp'),{xs:E.map(x=>x.d),series:[{name:'Porsi investasi',values:E.map(x=>x.exp*100),color:css('--slate')}],yfmt:v=>v==null?'—':nf(v,0)+'%',area:true});
     lineChart($('#alGli'),{xs:E.map(x=>x.d),series:[{name:'GLI',values:E.map(x=>x.gli),color:css('--amber')}],yfmt:v=>v==null?'—':nf(v,1),zero:true});
     $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`}
-  else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent='Histori belum cukup untuk backtest.'}
+  else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent=Al.assets.length?'Histori belum cukup untuk backtest.':'Pilih minimal satu aset untuk melihat backtest.'}
 }
 let alAll=false;$('#alAll').onclick=()=>{alAll=!alAll;renderAlloc()};
 $('#modalIn').addEventListener('change',e=>{const v=+String(e.target.value).replace(/[^0-9]/g,'');ls.set('mt_modal',v>0?String(v):null);if(D)renderAlloc()});
+$('#alCls').onclick=e=>{const b=e.target.closest('[data-c]');if(b)alSet(st=>{const m=D.allocation.assets.filter(a=>a.class===b.dataset.c).map(a=>a.id),all=m.every(id=>!st.off.has(id));m.forEach(id=>all?st.off.add(id):st.off.delete(id))})};
+$('#alProf').onclick=e=>{const b=e.target.closest('[data-k]');if(b)alSet(st=>{st.prof=b.dataset.k})};
+$('#alMin').onclick=e=>{const b=e.target.closest('[data-g]');if(b)alSet(st=>{st.min=b.dataset.g})};
+$('#alRate').onclick=e=>{const b=e.target.closest('[data-id]');if(b)alSet(st=>{const id=b.dataset.id;st.off.has(id)?st.off.delete(id):st.off.add(id)})};
+$('#alReset').onclick=()=>alSet(st=>{st.off.clear();st.prof='m';st.min=''});
 
 /* ---------- ringkasan eksekutif ---------- */
 const exBox=e=>e?`<div class="exl">Ringkasan eksekutif</div><p class="exh">${esc(e.head)}</p>${e.points?.length?`<ul>${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${e.so?`<p class="exs"><b>Artinya:</b> ${esc(e.so)}</p>`:''}`:'';
-function renderExec(){const E=D.exec||{};document.querySelectorAll('[data-ex]').forEach(el=>{el.innerHTML=exBox(E[el.dataset.ex])})}
+function renderExec(){const E=D.exec||{},C=alCur();document.querySelectorAll('[data-ex]').forEach(el=>{let e=E[el.dataset.ex];
+  if(C&&el.dataset.ex==='alokasi')e=alExec(C);
+  else if(C&&e&&el.dataset.ex==='ringkasan'){const top=C.assets.filter(a=>a.w>0).slice(0,3).map(a=>a.name);
+    e={...e,points:(e.points||[]).map(p=>p.startsWith('Alokasi likuiditas:')?`Alokasi likuiditas (pilihan kamu, ${C.custom.n} aset): ${pc(C.invested)} investasi, ${pc(C.cash)} kas`+(top.length?`; terbesar ${top.join(', ')}.`:'.'):p)}}
+  el.innerHTML=exBox(e)})}
 
 /* ---------- lists ---------- */
 function renderLists(){

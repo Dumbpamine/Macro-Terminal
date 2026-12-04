@@ -1,0 +1,38 @@
+name: tmp-test
+on:
+  push:
+    branches: ["claude/alokasi-fleksibel-*"]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Run pipeline
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: timeout 28m python pipeline/run.py || true
+      - name: Dump
+        run: |
+          python - <<'PY'
+          import json, gzip, base64
+          for f, tag in (("docs/data/latest.json", "LJ"), ("docs/data/alloc_latest.json", "EJ")):
+              try:
+                  raw = open(f, "rb").read()
+              except FileNotFoundError:
+                  print(tag, "MISSING"); continue
+              b = base64.b64encode(gzip.compress(raw, 9)).decode()
+              print(tag, "LEN", len(raw), len(b))
+              for i in range(0, len(b), 3000):
+                  print(f"{tag}{i // 3000:05d} {b[i:i + 3000]}")
+          d = json.load(open("docs/data/latest.json"))
+          a = d.get("allocation") or {}
+          print("ALLOC", a.get("invested"), a.get("engine"), (a.get("backtest") or {}).get("liq"), (a.get("backtest") or {}).get("p_beats_static"))
+          print("RATINGS", [(x["id"], x["w"], x.get("rating"), x.get("sr")) for x in a.get("assets", [])])
+          print("FRED", d["meta"].get("models", {}).get("FRED API"))
+          print("EXEC", json.dumps(d.get("exec", {}).get("alokasi"), ensure_ascii=False))
+          PY

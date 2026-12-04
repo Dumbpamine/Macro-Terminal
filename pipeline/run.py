@@ -374,6 +374,13 @@ def main():
             liq["_Z"], close["^IRX"].dropna() if "^IRX" in close else None,
             base=al_cfg.get("base_invested", 0.7), cap=al_cfg.get("max_weight", 0.25),
             gross=al_cfg.get("max_invested", 1.0), cost_bp=al_cfg.get("cost_bp", 10))
+    if result["allocation"]:
+        # data untuk menghitung ulang alokasi di browser (pilihan kelas aset, profil risiko, filter rating)
+        eng = result["allocation"].pop("_engine", None)
+        if eng:
+            ename = "alloc_demo.json" if args.demo else "alloc_latest.json"
+            (out_dir / ename).write_text(json.dumps(clean(eng), ensure_ascii=False, separators=(",", ":")))
+            result["allocation"]["engine"] = "data/" + ename
 
     # ---------------- Fase 3c: scenario tree
     log("Scenario tree...")

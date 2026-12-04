@@ -15,6 +15,13 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      return kondisional. Kalau bukti likuiditasnya lemah, porsi tetap di porsi dasar.
   6. Backtest: rebalance tiap 4 minggu, biaya transaksi per turnover, kas dapat yield T-bill 3 bulan.
      Pembanding: (a) metode yang sama tanpa sinyal likuiditas (porsi tetap = porsi dasar), (b) equal-weight.
+  7. Rating per aset: Sharpe ex-ante = (expected return kondisional − yield kas) / volatilitas 3 tahun, dipetakan ke
+     skala AAA…C (lihat RATINGS).
+
+Pilihan fleksibel: estimasi per aset per tanggal (langkah 1–3) tidak bergantung pada aset mana yang boleh dibeli, jadi
+disimpan sebagai "engine" (build_engine/export_engine). Langkah 4–6 (simulate) dihitung ulang untuk subset aset, porsi
+dasar, dan rating minimum pilihan pengguna. Dashboard menjalankan port JavaScript 1:1 dari simulate, sehingga hasil di
+browser identik dengan pipeline (data dibulatkan sebelum simulasi, PRNG bootstrap sama).
 """
 from __future__ import annotations
 
@@ -140,184 +147,322 @@ def _project(v: np.ndarray, cap: float, gross: float) -> np.ndarray:
     return np.clip(v - hi, 0, cap)
 
 
-def _cov(Rw: pd.DataFrame, i: int, cols: list[str]) -> np.ndarray:
-    X = Rw[cols].iloc[max(0, i - 156):i + 1].fillna(0.0).values
-    C = np.cov(X.T) * 52
-    D = np.diag(np.diag(C))
-    return 0.5 * C + 0.5 * D                                # shrink korelasi 50% ke nol
+COV_WIN = 156    # minggu untuk kovarians & volatilitas
+# Rating = Sharpe ex-ante: (expected return kondisional − yield kas) / volatilitas, per tahun (Sharpe 1994),
+# dipetakan ke skala ala rating kredit. "B" ke atas = diperkirakan mengalahkan kas.
+RATINGS = (("AAA", 0.50), ("AA", 0.40), ("A", 0.30), ("BBB", 0.20), ("BB", 0.10), ("B", 0.0),
+           ("CCC", -0.10), ("CC", -0.20), ("C", None))
 
 
-def _stats(r: pd.Series, rf: pd.Series) -> dict:
-    r = r.dropna()
+def rating(sr: float | None) -> str | None:
+    if sr is None or not np.isfinite(sr):
+        return None
+    for g, th in RATINGS:
+        if th is None or sr >= th:
+            return g
+    return None
+
+
+def _cov(rw: np.ndarray, i: int, cols: list[int]) -> np.ndarray:
+    """rw: N×T log return mingguan. Kovarians tahunan 157 minggu terakhir, korelasi di-shrink 50% ke nol."""
+    X = np.nan_to_num(rw[cols, max(0, i - COV_WIN):i + 1])
+    C = np.atleast_2d(np.cov(X)) * 52
+    return 0.5 * C + 0.5 * np.diag(np.diag(C))
+
+
+def _vol(rw: np.ndarray, i: int, cols: list[int]) -> np.ndarray:
+    """Volatilitas tahunan 156 minggu terakhir (NaN dilewati, minimal 26 data)."""
+    X = rw[cols, max(0, i - COV_WIN + 1):i + 1]
+    out = np.full(len(cols), np.nan)
+    for k in range(len(cols)):
+        v = X[k][~np.isnan(X[k])]
+        if len(v) >= 26:
+            out[k] = v.std(ddof=1) * np.sqrt(52)
+    return out
+
+
+def _r4(rw: np.ndarray) -> np.ndarray:
+    """Return 4 minggu ke depan dari t (NaN kalau ada minggu yang kosong)."""
+    R4 = np.full(rw.shape, np.nan)
+    for t in range(rw.shape[1] - H):
+        R4[:, t] = rw[:, t + 1:t + H + 1].sum(1)
+    return R4
+
+
+def _mulberry32(seed: int):
+    """PRNG kecil yang identik dengan versi JavaScript di dashboard (supaya bootstrap bisa direproduksi di browser)."""
+    M = 0xFFFFFFFF
+    st = [seed & M]
+
+    def nxt() -> float:
+        st[0] = (st[0] + 0x6D2B79F5) & M
+        a = st[0]
+        t = ((a ^ (a >> 15)) * (a | 1)) & M
+        t = ((t + (((t ^ (t >> 7)) * (t | 61)) & M)) & M) ^ t
+        return ((t ^ (t >> 14)) & M) / 4294967296
+    return nxt
+
+
+def _stats(r: np.ndarray, rf: np.ndarray) -> dict:
     if len(r) < 10:
         return {}
-    ex = r - rf.reindex(r.index).fillna(0.0)
-    eq = np.exp(np.log1p(r).cumsum())
+    ex = r - rf
+    eq = np.exp(np.cumsum(np.log1p(r)))
     yrs = len(r) / 52
-    return {"cagr": round(float(eq.iloc[-1] ** (1 / yrs) - 1) * 100, 2),
-            "vol": round(float(r.std() * np.sqrt(52)) * 100, 2),
-            "sharpe": round(float(ex.mean() / ex.std() * np.sqrt(52)), 2) if ex.std() > 0 else None,
-            "maxdd": round(float((eq / eq.cummax() - 1).min()) * 100, 2)}
+    sd = ex.std(ddof=1)
+    return {"cagr": round(float(eq[-1] ** (1 / yrs) - 1) * 100, 2),
+            "vol": round(float(r.std(ddof=1) * np.sqrt(52)) * 100, 2),
+            "sharpe": round(float(ex.mean() / sd * np.sqrt(52)), 2) if sd > 0 else None,
+            "maxdd": round(float((eq / np.maximum.accumulate(eq) - 1).min()) * 100, 2)}
 
 
-def _sharpe_boot(a: pd.Series, b: pd.Series, rf: pd.Series, block: int = 13, reps: int = 1000) -> float | None:
-    """P(Sharpe a > Sharpe b) via block bootstrap berpasangan."""
-    d = pd.concat([a, b], axis=1).dropna()
-    if len(d) < 3 * block:
+def _sharpe_boot(a: np.ndarray, b: np.ndarray, rf: np.ndarray, block: int = 13, reps: int = 1000) -> float | None:
+    """P(Sharpe a > Sharpe b) via block bootstrap berpasangan (Künsch 1989)."""
+    n = len(a)
+    if n < 3 * block:
         return None
-    ex = d.sub(rf.reindex(d.index).fillna(0.0), axis=0).values
-    n = len(ex)
-    rng = np.random.default_rng(0)
-    nb = int(np.ceil(n / block))
-    starts = rng.integers(0, n - block + 1, size=(reps, nb))
-    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(reps, -1)[:, :n]
-    s = ex[idx]                                              # reps × n × 2
-    sh = s.mean(1) / s.std(1)
-    return round(float((sh[:, 0] > sh[:, 1]).mean()), 3)
+    ea, eb = a - rf, b - rf
+    rnd = _mulberry32(0)
+    nb = -(-n // block)
+    win = 0
+    for _ in range(reps):
+        st = [int(rnd() * (n - block + 1)) for _ in range(nb)]
+        idx = np.concatenate([np.arange(s, s + block) for s in st])[:n]
+        xa, xb = ea[idx], eb[idx]
+        win += (xa.mean() / xa.std()) > (xb.mean() / xb.std())
+    return round(win / reps, 3)
+
+
+def _sig(x: float, d: int = 6) -> float:
+    return float(f"{x:.{d}g}")
+
+
+# ------------------------------------------------------------------ engine (bagian yang tidak bergantung pada pilihan aset)
+def build_engine(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None) -> dict:
+    """Semua estimasi per aset per tanggal rebalance. Pilihan aset/kelas, porsi dasar, dan filter rating dihitung
+    belakangan (di simulate, dan identik di browser) dari engine ini."""
+    px = pd.DataFrame(closes).sort_index()
+    pw = px.resample("W-FRI").last()
+    Rw = np.log(pw).diff()
+    T = len(pw)
+    S = gli_pit(Z, pw.index)
+    first = next((i for i in range(T) if S.iloc[:i + 1].dropna().shape[0] >= MIN_TRAIN + H), None)
+    # keputusan hari ini memakai data likuiditas terbaru (tanpa jeda); baris ini tidak pernah dipakai di backtest
+    S.iloc[T - 1] = gli_pit(Z, pd.DatetimeIndex([pw.index[T - 1] + pd.Timedelta(days=LAG_DAYS)])).iloc[0].values
+    rf = (rf_daily.resample("W-FRI").last().reindex(pw.index).ffill() / 100 / 52) if rf_daily is not None else pd.Series(0.0, index=pw.index)
+    rf = rf.fillna(0.0)
+    ids = list(px.columns)
+    classes = {a: meta[a]["class"] for a in ids}
+    R4 = sum(Rw.shift(-k) for k in range(1, H + 1))
+    fit_idx = (list(range(first, T - 1, H)) if first is not None else []) + [T - 1]
+    fits = np.full((len(fit_idx), len(ids), 3), np.nan)
+    fit_now = {}
+    for r, i in enumerate(fit_idx):
+        f = _fit(R4, S, i, classes)
+        for k, a in enumerate(ids):
+            if a in f:
+                fits[r, k] = [_sig(f[a]["drift"]), _sig(f[a]["b_js"][0]), _sig(f[a]["b_js"][1])]
+        if i == T - 1:
+            fit_now = f
+    return {"dates": pw.index, "ids": ids, "names": [meta[a]["name"] for a in ids], "classes": [classes[a] for a in ids],
+            "rw": np.round(Rw.values.T * 1e5) / 1e5,          # presisi 0,1 bp, sama persis dengan data di browser
+            "s": np.round(S.values, 4), "rf": np.round(rf.values, 9), "first": first, "fit_idx": fit_idx, "fits": fits,
+            "fit_now": fit_now, "R4": R4, "S": S}
+
+
+def export_engine(E: dict, params: dict) -> dict:
+    def ints(row):
+        return [None if np.isnan(v) else int(round(v * 1e5)) for v in row]
+    return {"v": 1, "as_of": str(E["dates"][-1].date()), "dates": [str(d.date()) for d in E["dates"]],
+            "ids": E["ids"], "names": E["names"], "classes": E["classes"],
+            "rw": [ints(r) for r in E["rw"]], "rw_scale": 100000,
+            "s": [None if np.isnan(r).any() else [float(r[0]), float(r[1])] for r in E["s"]],
+            "rf": [float(x) for x in E["rf"]], "first": E["first"], "fit_idx": E["fit_idx"],
+            "fits": [[None if np.isnan(f[0]) else [float(f[0]), float(f[1]), float(f[2])] for f in F] for F in E["fits"]],
+            "params": {**params, "horizon_w": H, "win": WIN, "min_train": MIN_TRAIN, "cov_win": COV_WIN},
+            "ratings": [[g, th] for g, th in RATINGS]}
+
+
+def sr_at(E: dict, i: int, cols: list[int], use_liq: bool = True) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(mu4, vol tahunan, Sharpe ex-ante) untuk aset `cols` di tanggal fit i."""
+    F = E["fits"][E["fit_idx"].index(i)]
+    x = E["s"][i]
+    liq = use_liq and not np.isnan(x).any()
+    mu4 = F[cols, 0] + (F[cols, 1:] @ x if liq else 0.0)
+    vol = _vol(E["rw"], i, cols)
+    return mu4, vol, (mu4 * 13 - E["rf"][i] * 52) / vol
+
+
+# ------------------------------------------------------------------ simulasi (bergantung pada pilihan aset; dicerminkan 1:1 di browser)
+def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.25, gross: float = 1.0,
+             cost_bp: float = 10.0, min_sr: float | None = None) -> dict:
+    ids, rw, S, rf = E["ids"], E["rw"], E["s"], E["rf"]
+    T = rw.shape[1]
+    use = [k for k, a in enumerate(ids) if sel is None or a in sel]
+    R4 = _r4(rw)
+    fpos = {i: r for r, i in enumerate(E["fit_idx"])}
+
+    def weights_at(i: int, use_liq: bool) -> tuple[dict, dict]:
+        F = E["fits"][fpos[i]]
+        cols = [k for k in use if not np.isnan(F[k, 0]) and not np.isnan(rw[k, i])]
+        info = {"exposure": 0.0}
+        if not cols:
+            return {}, info
+        x = S[i]
+        liq = use_liq and not np.isnan(x).any()
+        mu4 = F[cols, 0] + (F[cols, 1:] @ x if liq else 0.0)
+        if min_sr is not None:                              # filter rating walk-forward (rating di tanggal itu)
+            sr = (mu4 * 13 - rf[i] * 52) / _vol(rw, i, cols)
+            keep = [j for j in range(len(cols)) if sr[j] >= min_sr]
+            cols, mu4 = [cols[j] for j in keep], mu4[keep]
+            if not cols:
+                return {}, info
+        w = _optimize(mu4 * 13, _cov(rw, i, cols), 1.0, cap, 1.0)
+        if w.sum() <= 1e-6:
+            return {}, info
+        w = w / w.sum()
+        # --- besaran investasi: regresi return keranjang terhadap likuiditas
+        lo, hi = max(0, i - WIN), i - H + 1
+        yb = np.zeros(hi - lo)
+        for k, wk in zip(cols, w):
+            yb += np.nan_to_num(R4[k, lo:hi]) * wk
+        xs = S[lo:hi]
+        m = ~np.isnan(xs).any(1) & (~np.isnan(R4[cols, lo:hi])).any(0)
+        exp_ = base
+        if liq and m.sum() >= MIN_TRAIN:
+            X = np.column_stack([np.ones(int(m.sum())), xs[m]])
+            b, t = _ols_nw(yb[m], X)
+            bj = b[1:] * np.clip(1 - 1 / np.maximum(t[1:] ** 2, 1e-9), 0, None)
+            mu_now = b[0] + float(bj @ x)
+            mu_avg = b[0] + float(bj @ xs[m].mean(0))
+            exp_ = 0.0 if mu_avg <= 0 else float(np.clip(base * mu_now / mu_avg, 0.0, gross))
+            info.update(mu_p=mu_now * 13, mu_p_avg=mu_avg * 13, b_p=b[1:] * 13, t_p=t[1:])
+        info["exposure"] = exp_
+        return {k: wk * exp_ for k, wk in zip(cols, w)}, info
+
+    # ---------------- backtest walk-forward
+    first = E["first"]
+    rets = {k: np.full(T, np.nan) for k in ("liq", "static", "ew")}
+    exp_hist, turn = [], {"liq": 0.0, "static": 0.0}
+    if first is not None and use:
+        cur = {"liq": {}, "static": {}}
+        for i in range(first, T - 1):
+            if (i - first) % H == 0:
+                for k, ul in (("liq", True), ("static", False)):
+                    w_new, _ = weights_at(i, ul)
+                    tv = sum(abs(w_new.get(a, 0.0) - cur[k].get(a, 0.0)) for a in set(w_new) | set(cur[k]))
+                    turn[k] += tv
+                    cur[k] = w_new
+                    rets[k][i + 1] = -tv * cost_bp / 1e4      # biaya dibebankan di minggu berikutnya
+                exp_hist.append({"d": str(E["dates"][i].date()), "exp": round(sum(cur["liq"].values()), 3),
+                                 "gli": None if np.isnan(S[i, 0]) else round(float(S[i, 0]), 2)})
+            r_next = np.expm1(rw[:, i + 1])
+            for k in ("liq", "static"):
+                w = cur[k]
+                pr = sum(wa * (0.0 if np.isnan(r_next[a]) else r_next[a]) for a, wa in w.items()) + (1 - sum(w.values())) * rf[i + 1]
+                rets[k][i + 1] = (0.0 if np.isnan(rets[k][i + 1]) else rets[k][i + 1]) + pr
+            av = [r_next[a] for a in use if not np.isnan(r_next[a])]
+            rets["ew"][i + 1] = float(np.mean(av)) if av else 0.0
+    ok = ~np.isnan(rets["liq"])
+    bt = None
+    if ok.sum() > 52:
+        r = {k: v[ok] for k, v in rets.items()}
+        rfo = rf[ok]
+        dates = E["dates"][ok]
+        yrs = ok.sum() / 52
+        eq = {k: np.exp(np.cumsum(np.log1p(v))) for k, v in r.items()}
+        step = max(1, len(dates) // 260)
+        bt = {
+            "start": str(dates[0].date()), "weeks": int(len(dates)),
+            "liq": {**_stats(r["liq"], rfo), "turnover": round(float(turn["liq"] / yrs * 100), 0),
+                    "avg_exp": round(float(np.mean([e["exp"] for e in exp_hist])) * 100, 1) if exp_hist else None},
+            "static": {**_stats(r["static"], rfo), "turnover": round(float(turn["static"] / yrs * 100), 0)},
+            "ew": _stats(r["ew"], rfo),
+            "p_beats_static": _sharpe_boot(r["liq"], r["static"], rfo),
+            "p_beats_ew": _sharpe_boot(r["liq"], r["ew"], rfo),
+            "curve": [{"d": str(dates[j].date()), **{k: round(float(eq[k][j]), 4) for k in ("liq", "static", "ew")}}
+                      for j in range(0, len(dates), step)],
+            "exposure": exp_hist,
+        }
+
+    # ---------------- alokasi sekarang
+    i_now = T - 1
+    w_now, info = weights_at(i_now, True)
+    w_st, _ = weights_at(i_now, False)
+    cols = list(w_now)
+    wv = np.array([w_now[k] for k in cols])
+    port_vol = float(np.sqrt(wv @ _cov(rw, i_now, cols) @ wv)) * 100 if cols else 0.0
+    mu_now = {}
+    if cols:
+        mu4, _, _ = sr_at(E, i_now, cols)
+        mu_now = dict(zip(cols, mu4 * 13 * 100))
+    inv = float(wv.sum()) if cols else 0.0
+    rf_now = float(rf[-1]) * 52 * 100
+    x = S[i_now]
+    return {
+        "w": {ids[k]: v for k, v in w_now.items()}, "w_static": {ids[k]: v for k, v in w_st.items()},
+        "signal": {"gli": None if np.isnan(x[0]) else round(float(x[0]), 2), "mom": None if np.isnan(x[1]) else round(float(x[1]), 2)},
+        "invested": round(inv, 4), "invested_static": round(float(sum(w_st.values())), 4), "cash": round(1 - inv, 4),
+        "rf_ann": round(rf_now, 2),
+        "exp_ret": round(float(sum(w_now[k] * mu_now[k] for k in cols) + (1 - inv) * rf_now), 2),
+        "exp_vol": round(port_vol, 2),
+        "sizing": {"base": base, "mu_p": None if info.get("mu_p") is None else round(float(info["mu_p"]) * 100, 2),
+                   "mu_p_avg": None if info.get("mu_p_avg") is None else round(float(info["mu_p_avg"]) * 100, 2),
+                   "beta_gli": None if info.get("b_p") is None else round(float(info["b_p"][0]) * 100, 2),
+                   "t_gli": None if info.get("t_p") is None else round(float(info["t_p"][0]), 2),
+                   "beta_mom": None if info.get("b_p") is None else round(float(info["b_p"][1]) * 100, 2),
+                   "t_mom": None if info.get("t_p") is None else round(float(info["t_p"][1]), 2)},
+        "backtest": bt,
+    }
 
 
 # ------------------------------------------------------------------ utama
 def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None,
         base: float = 0.7, cap: float = 0.25, gross: float = 1.0, cost_bp: float = 10.0) -> dict:
-    """closes: {id: harga harian}; meta: {id: {"name","class"}}; Z: faktor likuiditas ter-z (mingguan, tanda sudah searah)."""
-    px = pd.DataFrame(closes).sort_index()
-    pw = px.resample("W-FRI").last()
-    Rw = np.log(pw).diff()
-    R4 = sum(Rw.shift(-k) for k in range(1, H + 1))           # return 4 minggu ke depan dari t
-    S = gli_pit(Z, pw.index)
-    rf = (rf_daily.resample("W-FRI").last().reindex(pw.index).ffill() / 100 / 52) if rf_daily is not None else pd.Series(0.0, index=pw.index)
-    rf = rf.fillna(0.0)
-    classes = {a: meta[a]["class"] for a in px.columns}
-    cols_all = list(px.columns)
-
-    def weights_at(i: int, use_liq: bool) -> tuple[dict, dict, dict]:
-        fit = _fit(R4, S, i, classes)
-        cols = [a for a in cols_all if a in fit and pd.notna(Rw[a].iloc[i])]
-        info = {"exposure": 0.0, "mu_p": None, "mu_p_avg": None, "b_p": None, "t_p": None}
-        if not cols:
-            return {}, fit, info
-        x = S.iloc[i].values
-        if np.isnan(x).any():
-            use_liq = False
-        mu4 = np.array([fit[a]["drift"] + (float(fit[a]["b_js"] @ x) if use_liq else 0.0) for a in cols])
-        w = _optimize(mu4 * 13, _cov(Rw, i, cols), 1.0, cap, 1.0)
-        if w.sum() <= 1e-6:
-            return {}, fit, info
-        w = w / w.sum()
-        wd = dict(zip(cols, w))
-        # --- besaran investasi: regresi return keranjang terhadap likuiditas
-        lo, hi = max(0, i - WIN), i - H + 1
-        yb = sum(R4[a].iloc[lo:hi].fillna(0.0) * wa for a, wa in wd.items())
-        xs = S.iloc[lo:hi]
-        m = xs.notna().all(axis=1) & R4[cols].iloc[lo:hi].notna().any(axis=1)
-        exp_ = base
-        if use_liq and m.sum() >= MIN_TRAIN:
-            X = np.column_stack([np.ones(int(m.sum())), xs[m].values])
-            b, t = _ols_nw(yb[m].values, X)
-            bj = b[1:] * np.clip(1 - 1 / np.maximum(t[1:] ** 2, 1e-9), 0, None)
-            mu_now = b[0] + float(bj @ x)
-            mu_avg = b[0] + float(bj @ xs[m].values.mean(0))
-            exp_ = 0.0 if mu_avg <= 0 else float(np.clip(base * mu_now / mu_avg, 0.0, gross))
-            info.update(mu_p=mu_now * 13, mu_p_avg=mu_avg * 13, b_p=b[1:] * 13, t_p=t[1:], bj_p=bj * 13)
-        info["exposure"] = exp_
-        return {a: wa * exp_ for a, wa in wd.items()}, fit, info
-
-    # ---------------- backtest walk-forward
-    first = next((i for i in range(len(pw)) if S.iloc[:i + 1].dropna().shape[0] >= MIN_TRAIN + H), None)
-    hist = {"liq": [], "static": [], "ew": []}
-    exp_hist, turn = [], {"liq": 0.0, "static": 0.0}
-    rets = {k: pd.Series(np.nan, index=pw.index) for k in hist}
-    if first is not None:
-        cur = {"liq": {}, "static": {}}
-        for i in range(first, len(pw) - 1):
-            if (i - first) % H == 0:
-                for k, ul in (("liq", True), ("static", False)):
-                    w_new, _, _ = weights_at(i, ul)
-                    keys = set(w_new) | set(cur[k])
-                    tv = sum(abs(w_new.get(a, 0) - cur[k].get(a, 0)) for a in keys)
-                    turn[k] += tv
-                    cur[k] = w_new
-                    rets[k].iloc[i + 1] = -tv * cost_bp / 1e4      # biaya dibebankan di minggu berikutnya
-                exp_hist.append({"d": str(pw.index[i].date()), "exp": round(sum(cur["liq"].values()), 3),
-                                 "gli": None if pd.isna(S["gli"].iloc[i]) else round(float(S["gli"].iloc[i]), 2)})
-            r_next = np.expm1(Rw.iloc[i + 1])
-            for k in ("liq", "static"):
-                w = cur[k]
-                pr = sum(w[a] * (r_next[a] if pd.notna(r_next[a]) else 0.0) for a in w) + (1 - sum(w.values())) * rf.iloc[i + 1]
-                rets[k].iloc[i + 1] = (0.0 if pd.isna(rets[k].iloc[i + 1]) else rets[k].iloc[i + 1]) + pr
-            avail = r_next.dropna()
-            rets["ew"].iloc[i + 1] = float(avail.mean()) if len(avail) else 0.0
-    yrs = max(1e-9, rets["liq"].notna().sum() / 52)
-    bt = None
-    if rets["liq"].notna().sum() > 52:
-        eq = {k: np.exp(np.log1p(v.dropna()).cumsum()) for k, v in rets.items()}
-        idx = eq["liq"].index
-        step = max(1, len(idx) // 260)
-        bt = {
-            "start": str(idx[0].date()), "weeks": int(len(idx)),
-            "liq": {**_stats(rets["liq"], rf), "turnover": round(turn["liq"] / yrs * 100, 0),
-                    "avg_exp": round(float(np.mean([e["exp"] for e in exp_hist])) * 100, 1) if exp_hist else None},
-            "static": {**_stats(rets["static"], rf), "turnover": round(turn["static"] / yrs * 100, 0)},
-            "ew": _stats(rets["ew"], rf),
-            "p_beats_static": _sharpe_boot(rets["liq"], rets["static"], rf),
-            "p_beats_ew": _sharpe_boot(rets["liq"], rets["ew"], rf),
-            "curve": [{"d": str(d.date()), "liq": round(float(eq["liq"].get(d, np.nan)), 4),
-                       "static": round(float(eq["static"].get(d, np.nan)), 4), "ew": round(float(eq["ew"].get(d, np.nan)), 4)}
-                      for d in idx[::step]],
-            "exposure": exp_hist,
-            "rule": (f"Rebalance tiap {H} minggu, porsi dasar {base:.0%}, maks {cap:.0%} per aset sebelum diskalakan, total maks {gross:.0%}, "
-                     f"biaya {cost_bp:g} bp per turnover, kas mendapat yield T-bill 3 bulan. Return dalam mata uang kuotasi masing-masing aset."),
-        }
-
-    # ---------------- alokasi sekarang (pakai sinyal likuiditas terbaru)
-    i_now = len(pw) - 1
-    S_now = gli_pit(Z, pd.DatetimeIndex([pw.index[i_now] + pd.Timedelta(days=LAG_DAYS)]))   # data terbaru, tanpa jeda
-    S.iloc[i_now] = S_now.iloc[0].values
-    w_now, fit, info = weights_at(i_now, True)
-    w_static, _, _ = weights_at(i_now, False)
+    """closes: {id: harga harian}; meta: {id: {"name","class"}}; Z: faktor likuiditas ter-z (mingguan, tanda sudah searah).
+    Hasil default = semua aset. Kunci "_engine" berisi data untuk menghitung ulang alokasi di browser (pilihan kelas aset,
+    profil risiko, filter rating)."""
+    E = build_engine(closes, meta, Z, rf_daily)
+    sim = simulate(E, None, base, cap, gross, cost_bp)
+    ids, T = E["ids"], len(E["dates"])
+    i_now = T - 1
+    fit = E["fit_now"]
+    R4, S = E["R4"], E["S"]
     x = S.iloc[i_now].values
-    cols = [a for a in w_now]
-    cov = _cov(Rw, i_now, cols) if cols else np.zeros((0, 0))
-    wv = np.array([w_now[a] for a in cols])
+    have = [k for k, a in enumerate(ids) if a in fit]
+    _, vol, sr = sr_at(E, i_now, have) if have else (None, [], [])
     assets = []
-    for a in cols_all:
-        f = fit.get(a)
-        if not f:
-            continue
+    for j, k in enumerate(have):
+        a = ids[k]
+        f = fit[a]
         liq_part = float(f["b_js"] @ x) if not np.isnan(x).any() else 0.0
         mu4 = f["drift"] + liq_part
         y, s_ = R4[a].iloc[:i_now - H + 1], S["gli"].iloc[:i_now - H + 1]
         up, dn = y[s_ > 0.5].mean(), y[s_ < -0.5].mean()
+        srj = None if not np.isfinite(sr[j]) else float(sr[j])
         assets.append({
-            "id": a, "name": meta[a]["name"], "class": meta[a]["class"],
-            "w": round(float(w_now.get(a, 0.0)), 4), "w_static": round(float(w_static.get(a, 0.0)), 4),
+            "id": a, "name": E["names"][k], "class": E["classes"][k],
+            "w": round(float(sim["w"].get(a, 0.0)), 4), "w_static": round(float(sim["w_static"].get(a, 0.0)), 4),
             "mu_ann": round(mu4 * 13 * 100, 2), "mu_drift_ann": round(f["drift"] * 13 * 100, 2), "mu_liq_ann": round(liq_part * 13 * 100, 2),
-            "vol_ann": round(float(Rw[a].iloc[-156:].std() * np.sqrt(52)) * 100, 1),
+            "vol_ann": None if np.isnan(vol[j]) else round(float(vol[j]) * 100, 1),
+            "sr": None if srj is None else round(srj, 3), "rating": rating(srj),
             "beta_gli": round(float(f["b"][0]) * 100, 2), "t_gli": round(float(f["t"][0]), 2),
             "beta_mom": round(float(f["b"][1]) * 100, 2), "t_mom": round(float(f["t"][1]), 2),
             "ret_exp": None if pd.isna(up) else round(float(np.expm1(up)) * 100, 2),
             "ret_con": None if pd.isna(dn) else round(float(np.expm1(dn)) * 100, 2),
             "n": f["n"],
         })
-    port_mu = float(sum(w_now[a] * next(x_["mu_ann"] for x_ in assets if x_["id"] == a) for a in cols)) if cols else 0.0
-    port_vol = float(np.sqrt(wv @ cov @ wv)) * 100 if len(wv) else 0.0
-    rf_now = float(rf.iloc[-1]) * 52 * 100
+    params = {"base": base, "cap": cap, "gross": gross, "cost_bp": cost_bp, "horizon_w": H, "lag_days": LAG_DAYS}
+    bt = sim["backtest"]
+    if bt:
+        bt["rule"] = (f"Rebalance tiap {H} minggu, porsi dasar {base:.0%}, maks {cap:.0%} per aset sebelum diskalakan, total maks {gross:.0%}, "
+                      f"biaya {cost_bp:g} bp per turnover, kas mendapat yield T-bill 3 bulan. Return dalam mata uang kuotasi masing-masing aset.")
     return {
-        "as_of": str(pw.index[i_now].date()),
-        "signal": {"gli": None if np.isnan(x[0]) else round(float(x[0]), 2), "mom": None if np.isnan(x[1]) else round(float(x[1]), 2)},
-        "invested": round(float(wv.sum()), 4) if len(wv) else 0.0,
-        "invested_static": round(float(sum(w_static.values())), 4),
-        "cash": round(1 - float(wv.sum()), 4) if len(wv) else 1.0,
-        "rf_ann": round(rf_now, 2),
-        "exp_ret": round(port_mu + (1 - float(wv.sum() if len(wv) else 0)) * rf_now, 2),
-        "exp_vol": round(port_vol, 2),
-        "sizing": {"base": base, "mu_p": None if info.get("mu_p") is None else round(info["mu_p"] * 100, 2),
-                   "mu_p_avg": None if info.get("mu_p_avg") is None else round(info["mu_p_avg"] * 100, 2),
-                   "beta_gli": None if info.get("b_p") is None else round(float(info["b_p"][0]) * 100, 2),
-                   "t_gli": None if info.get("t_p") is None else round(float(info["t_p"][0]), 2),
-                   "beta_mom": None if info.get("b_p") is None else round(float(info["b_p"][1]) * 100, 2),
-                   "t_mom": None if info.get("t_p") is None else round(float(info["t_p"][1]), 2)},
-        "params": {"base": base, "cap": cap, "gross": gross, "cost_bp": cost_bp, "horizon_w": H, "lag_days": LAG_DAYS},
+        "as_of": str(E["dates"][i_now].date()),
+        **{k: sim[k] for k in ("signal", "invested", "invested_static", "cash", "rf_ann", "exp_ret", "exp_vol", "sizing")},
+        "params": params,
+        "ratings": [[g, th] for g, th in RATINGS],
         "assets": sorted(assets, key=lambda r: (-r["w"], -r["mu_ann"])),
         "backtest": bt,
+        "_engine": export_engine(E, params),
     }

@@ -1,3 +1,4 @@
 __pycache__/
 .state/
 docs/data/latest.json
+docs/data/alloc_latest.json

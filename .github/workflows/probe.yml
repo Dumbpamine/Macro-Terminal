@@ -7,12 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - run: |
+      - shell: bash
+        run: |
+          set +e
           B="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-          t(){ echo "== $1"; curl -s -o /tmp/o -w "%{http_code} %{time_total}s %{size_download}B\n" -m 40 "${@:2}" "$1"; head -c 300 /tmp/o; echo; }
+          t(){ echo "== $1 ${*:2}"; curl -s -o /tmp/o -w "%{http_code} %{time_total}s %{size_download}B\n" -m 40 "${@:2}" "$1"; head -c 300 /tmp/o; echo; }
           t "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01" -A "macro-terminal/0.1"
           t "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01" -A "$B"
           t "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL" -A "$B" -H "Accept: text/csv,*/*"
+          t "https://fred.stlouisfed.org/graph/fredgraph.csv?id=WALCL&cosd=2024-01-01" -A "$B" --http1.1
           t "https://api.stlouisfed.org/fred/series/observations?series_id=WALCL&file_type=json"
           t "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance?page[size]=2&sort=-record_date"
           t "https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json?startDate=2026-11-20"

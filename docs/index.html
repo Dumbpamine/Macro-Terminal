@@ -76,6 +76,7 @@ th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--mute);font-size:12.5px;vertical-align:bottom}
 th button{all:unset;cursor:pointer}th button:after{content:" ↕";opacity:.4}
 td.l,th.l{text-align:left;white-space:normal}
+tbody tr.grp th{text-align:left;color:var(--amber);font-weight:700;letter-spacing:.08em;font-size:12px;padding:14px 8px 6px;border-bottom:1px solid var(--amber);background:var(--bg)}tbody tr.grp th span{color:var(--mute);font-weight:400;margin-left:6px}tbody tr.grp:hover td{color:inherit}
 tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--panel)}tbody tr.sel{background:var(--panel);box-shadow:inset 3px 0 var(--slate)}
 .nm{text-align:left!important}.nm b{font-weight:600}.nm span{color:var(--mute);font-size:12px;display:block}
 .cbar{display:inline-block;width:70px;height:10px;position:relative;vertical-align:middle;margin-left:6px}
@@ -506,18 +507,27 @@ const cols=[
   ['crowd','Crowding',a=>a.pos?.crowding],['pu','P(unwind)',a=>a.pos?.p_unwind],['narr','Narasi',a=>a.narr?.score],
   ['p21','P(naik)',a=>a.forecast?.['21d']?.pstar],['edge','Edge',a=>a.forecast?.['21d']?.edge],['bias','Tarikan',a=>a.liqmap?.bias]];
 const hideS=new Set(['c1d','c1m','narr','edge','bias']);
-function renderChips(){const classes=['Semua','Fokus',...new Set(D.assets.map(a=>a.class))];
+const GRP=['Indeks','Mata uang','Komoditas','Crypto'];
+function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas')?'Komoditas':c}
+function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
+function gidx(g){const i=GRP.indexOf(g);return i<0?GRP.length:i}
+function renderChips(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(a)-gidx(b)),classes=['Semua','Fokus',...gs];
   $('#chips').innerHTML=classes.map(c=>`<button class="chip" type="button" aria-pressed="${c===cls_f}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cls_f=b.dataset.c;renderChips();renderTable()})}
 function renderTable(){
   const fo=getFocus();
-  let rows=D.assets.filter(a=>cls_f==='Semua'||(cls_f==='Fokus'?fo.includes(a.id):a.class===cls_f));
-  if(sortK){const f=cols.find(c=>c[0]===sortK)[2];rows=[...rows].sort((a,b)=>{const x=f(a),y=f(b);if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sortDir})}
+  let rows=D.assets.filter(a=>cls_f==='Semua'||(cls_f==='Fokus'?fo.includes(a.id):grp(a)===cls_f));
+  rows=rows.map((a,i)=>[a,i]);
+  const f=sortK?cols.find(c=>c[0]===sortK)[2]:null;
+  rows.sort(([a,i],[b,j])=>{const d=gidx(grp(a))-gidx(grp(b))||grp(a).localeCompare(grp(b));if(d)return d;if(f){const x=f(a),y=f(b);if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;if(x!=null&&y!=null&&x!==y)return (x>y?1:-1)*sortDir}return i-j});
+  rows=rows.map(r=>r[0]);
+  const cnt={};rows.forEach(a=>{const g=grp(a);cnt[g]=(cnt[g]||0)+1});let lastG=null;
   $('#tbl').innerHTML=`<thead><tr>${cols.map(c=>`<th class="${hideS.has(c[0])?'hide-s':''}${c[0]==='name'?' l':''}">${c[2]?`<button type="button" data-k="${c[0]}">${c[1]}</button>`:''}</th>`).join('')}</tr></thead><tbody>`+rows.map(a=>{
+    const g=grp(a),hd=g!==lastG?`<tr class="grp"><th colspan="${cols.length}" scope="rowgroup">&gt; ${esc(g.toUpperCase())} <span>${cnt[g]}</span></th></tr>`:'';lastG=g;
     const p=a.pos||{},f=a.forecast?.['21d']||{},pu=p.p_unwind,on=fo.includes(a.id),n=a.narr?.score;
-    return `<tr class="click ${a.id===sel?'sel':''}" tabindex="0" data-id="${esc(a.id)}">
+    return hd+`<tr class="click ${a.id===sel?'sel':''}" tabindex="0" data-id="${esc(a.id)}">
     <td><button class="star" type="button" aria-pressed="${on}" aria-label="${on?'Hapus dari':'Tambah ke'} fokus" data-star="${esc(a.id)}">${on?'★':'☆'}</button></td>
-    <td class="nm"><b>${esc(a.name)}</b><span>${esc(a.class)}</span></td>
+    <td class="nm"><b>${esc(a.name)}</b><span>${esc(sub(a))}</span></td>
     <td class="num" id="px-${esc(a.id)}">${fp(live[a.id]??a.last)}</td>
     <td class="num hide-s ${cls(a.chg['1d'])}">${sg(a.chg['1d'])}%</td>
     <td class="num hide-s ${cls(a.chg['1m'])}">${sg(a.chg['1m'],1)}%</td>
@@ -529,7 +539,7 @@ function renderTable(){
     <td class="num hide-s">${a.liqmap?(a.liqmap.bias>0.2?'↑ ':a.liqmap.bias<-0.2?'↓ ':'· ')+sg(a.liqmap.bias):'—'}</td></tr>`}).join('')+'</tbody>';
   $('#tbl').querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortK===b.dataset.k)sortDir*=-1;else{sortK=b.dataset.k;sortDir=-1}renderTable()});
   $('#tbl').querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.star,f=getFocus();setFocus(f.includes(id)?f.filter(x=>x!==id):[...f,id]);renderTable();renderCards();renderEvent();connectLive()});
-  $('#tbl').querySelectorAll('tbody tr').forEach(tr=>{const g=()=>go(tr.dataset.id,false);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
+  $('#tbl').querySelectorAll('tbody tr.click').forEach(tr=>{const g=()=>go(tr.dataset.id,false);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
 }
 function go(id,scroll=true){sel=id;ls.set('mt_sel',sel);renderTable();renderDetail();const h='#aset-'+id;if(location.hash!==h)history.replaceState(null,'',h);if(scroll)$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 

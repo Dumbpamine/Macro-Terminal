@@ -67,6 +67,10 @@ svg text{font:11.5px var(--mono);fill:var(--mute)}
 .quad{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:8px}
 .quad div{padding:10px 12px;border-radius:3px;font-size:13px}.quad b{display:block;font-size:22px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--rule);margin-bottom:6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.atab{all:unset;cursor:pointer;padding:10px 16px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+.atab span{margin-left:6px;font-size:11px;opacity:.7}.atab:hover{color:#fff}
+.atab[aria-selected=true]{color:var(--amber);border-bottom-color:var(--amber);background:var(--panel)}.atab:focus-visible{outline:2px solid var(--slate);outline-offset:-2px}
 .chip{border:1px solid var(--rule);background:var(--bg);border-radius:0;padding:6px 12px;cursor:pointer;font-size:13px;min-height:36px}
 .chip[aria-pressed=true]{background:var(--amber);color:#000;border-color:var(--amber)}
 .scroll{overflow-x:auto}
@@ -76,6 +80,7 @@ th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--mute);font-size:12.5px;vertical-align:bottom}
 th button{all:unset;cursor:pointer}th button:after{content:" ↕";opacity:.4}
 td.l,th.l{text-align:left;white-space:normal}
+tbody tr.grp th{text-align:left;color:var(--amber);font-weight:700;letter-spacing:.08em;font-size:12px;padding:14px 8px 6px;border-bottom:1px solid var(--amber);background:var(--bg)}tbody tr.grp th span{color:var(--mute);font-weight:400;margin-left:6px}tbody tr.grp:hover td{color:inherit}
 tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--panel)}tbody tr.sel{background:var(--panel);box-shadow:inset 3px 0 var(--slate)}
 .nm{text-align:left!important}.nm b{font-weight:600}.nm span{color:var(--mute);font-size:12px;display:block}
 .cbar{display:inline-block;width:70px;height:10px;position:relative;vertical-align:middle;margin-left:6px}
@@ -229,7 +234,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 <section id="aset">
   <h2>Cross-asset</h2>
   <p class="lede">Klik baris untuk detail. Crowding −1 short penuh, +1 long penuh. P(naik) = forecast gabungan M0–M3, 21 hari bursa.</p>
-  <div class="chips" id="chips"></div>
+  <div class="tabs" id="chips" role="tablist" aria-label="Kategori aset"></div>
   <div class="scroll"><table id="tbl"></table></div>
   <div id="detail" style="margin-top:26px">
     <h2 id="dTitle">Detail aset</h2>
@@ -320,7 +325,7 @@ const wib=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');if(isNaN(d))r
 const kfl=f=>f==null?'1/4':({0.25:'1/4',0.5:'1/2',0.33:'1/3',0.2:'1/5',0.1:'1/10'}[f]||Math.round(f*100)+'%');
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-let D=null,sel=ls.get('mt_sel')||'XAUUSD',cls_f='Semua',sortK=null,sortDir=-1,live={},stamp=null,focus=null;
+let D=null,sel=ls.get('mt_sel')||'XAUUSD',cls_f=ls.get('mt_tab')||'Indeks',sortK=null,sortDir=-1,live={},stamp=null,focus=null;
 const charts=[];
 const observe=(el,fn)=>{const ro=new ResizeObserver(()=>fn());ro.observe(el);charts.push(ro);fn()};
 const A=id=>D.assets.find(a=>a.id===id);
@@ -506,18 +511,29 @@ const cols=[
   ['crowd','Crowding',a=>a.pos?.crowding],['pu','P(unwind)',a=>a.pos?.p_unwind],['narr','Narasi',a=>a.narr?.score],
   ['p21','P(naik)',a=>a.forecast?.['21d']?.pstar],['edge','Edge',a=>a.forecast?.['21d']?.edge],['bias','Tarikan',a=>a.liqmap?.bias]];
 const hideS=new Set(['c1d','c1m','narr','edge','bias']);
-function renderChips(){const classes=['Semua','Fokus',...new Set(D.assets.map(a=>a.class))];
-  $('#chips').innerHTML=classes.map(c=>`<button class="chip" type="button" aria-pressed="${c===cls_f}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cls_f=b.dataset.c;renderChips();renderTable()})}
+const GRP=['Indeks','Mata uang','Komoditas','Crypto'];
+function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas')?'Komoditas':c}
+function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
+function gidx(g){const i=GRP.indexOf(g);return i<0?GRP.length:i}
+function renderChips(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(a)-gidx(b)),tabs=[...gs,'Fokus','Semua'],fo=getFocus();
+  if(!tabs.includes(cls_f))cls_f=gs[0];
+  const n=t=>t==='Semua'?D.assets.length:t==='Fokus'?D.assets.filter(a=>fo.includes(a.id)).length:D.assets.filter(a=>grp(a)===t).length;
+  $('#chips').innerHTML=tabs.map(c=>`<button class="atab" type="button" role="tab" aria-selected="${c===cls_f}" data-c="${esc(c)}">${esc(c)}<span>${n(c)}</span></button>`).join('');
+  $('#chips').querySelectorAll('.atab').forEach(b=>b.onclick=()=>{cls_f=b.dataset.c;ls.set('mt_tab',cls_f);renderChips();renderTable()})}
 function renderTable(){
   const fo=getFocus();
-  let rows=D.assets.filter(a=>cls_f==='Semua'||(cls_f==='Fokus'?fo.includes(a.id):a.class===cls_f));
-  if(sortK){const f=cols.find(c=>c[0]===sortK)[2];rows=[...rows].sort((a,b)=>{const x=f(a),y=f(b);if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sortDir})}
+  let rows=D.assets.filter(a=>cls_f==='Semua'||(cls_f==='Fokus'?fo.includes(a.id):grp(a)===cls_f));
+  rows=rows.map((a,i)=>[a,i]);
+  const f=sortK?cols.find(c=>c[0]===sortK)[2]:null;
+  rows.sort(([a,i],[b,j])=>{const d=gidx(grp(a))-gidx(grp(b))||grp(a).localeCompare(grp(b));if(d)return d;if(f){const x=f(a),y=f(b);if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;if(x!=null&&y!=null&&x!==y)return (x>y?1:-1)*sortDir}return i-j});
+  rows=rows.map(r=>r[0]);
+  const cnt={};rows.forEach(a=>{const g=grp(a);cnt[g]=(cnt[g]||0)+1});let lastG=null;
   $('#tbl').innerHTML=`<thead><tr>${cols.map(c=>`<th class="${hideS.has(c[0])?'hide-s':''}${c[0]==='name'?' l':''}">${c[2]?`<button type="button" data-k="${c[0]}">${c[1]}</button>`:''}</th>`).join('')}</tr></thead><tbody>`+rows.map(a=>{
+    const g=grp(a),hd=g!==lastG&&(cls_f==='Semua'||cls_f==='Fokus')?`<tr class="grp"><th colspan="${cols.length}" scope="rowgroup">&gt; ${esc(g.toUpperCase())} <span>${cnt[g]}</span></th></tr>`:'';lastG=g;
     const p=a.pos||{},f=a.forecast?.['21d']||{},pu=p.p_unwind,on=fo.includes(a.id),n=a.narr?.score;
-    return `<tr class="click ${a.id===sel?'sel':''}" tabindex="0" data-id="${esc(a.id)}">
+    return hd+`<tr class="click ${a.id===sel?'sel':''}" tabindex="0" data-id="${esc(a.id)}">
     <td><button class="star" type="button" aria-pressed="${on}" aria-label="${on?'Hapus dari':'Tambah ke'} fokus" data-star="${esc(a.id)}">${on?'★':'☆'}</button></td>
-    <td class="nm"><b>${esc(a.name)}</b><span>${esc(a.class)}</span></td>
+    <td class="nm"><b>${esc(a.name)}</b><span>${esc(sub(a))}</span></td>
     <td class="num" id="px-${esc(a.id)}">${fp(live[a.id]??a.last)}</td>
     <td class="num hide-s ${cls(a.chg['1d'])}">${sg(a.chg['1d'])}%</td>
     <td class="num hide-s ${cls(a.chg['1m'])}">${sg(a.chg['1m'],1)}%</td>
@@ -528,8 +544,8 @@ function renderTable(){
     <td class="num hide-s ${cls(f.edge)}">${f.edge==null?'—':sg(f.edge*100,1)+' pp'}</td>
     <td class="num hide-s">${a.liqmap?(a.liqmap.bias>0.2?'↑ ':a.liqmap.bias<-0.2?'↓ ':'· ')+sg(a.liqmap.bias):'—'}</td></tr>`}).join('')+'</tbody>';
   $('#tbl').querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(sortK===b.dataset.k)sortDir*=-1;else{sortK=b.dataset.k;sortDir=-1}renderTable()});
-  $('#tbl').querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.star,f=getFocus();setFocus(f.includes(id)?f.filter(x=>x!==id):[...f,id]);renderTable();renderCards();renderEvent();connectLive()});
-  $('#tbl').querySelectorAll('tbody tr').forEach(tr=>{const g=()=>go(tr.dataset.id,false);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
+  $('#tbl').querySelectorAll('[data-star]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.star,f=getFocus();setFocus(f.includes(id)?f.filter(x=>x!==id):[...f,id]);renderChips();renderTable();renderCards();renderEvent();connectLive()});
+  $('#tbl').querySelectorAll('tbody tr.click').forEach(tr=>{const g=()=>go(tr.dataset.id,false);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
 }
 function go(id,scroll=true){sel=id;ls.set('mt_sel',sel);renderTable();renderDetail();const h='#aset-'+id;if(location.hash!==h)history.replaceState(null,'',h);if(scroll)$('#detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 
@@ -612,7 +628,7 @@ function renderLists(){
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
   for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
-function route(){const m=location.hash.match(/^#aset-([A-Za-z0-9]+)$/);if(m&&D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);renderTable();renderDetail();$('#detail').scrollIntoView()}}
+function route(){const m=location.hash.match(/^#aset-([A-Za-z0-9]+)$/);if(m&&D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);if(cls_f!=='Semua'&&!(cls_f==='Fokus'&&getFocus().includes(sel)))cls_f=grp(A(sel));renderChips();renderTable();renderDetail();$('#detail').scrollIntoView()}}
 addEventListener('hashchange',route);
 async function getJSON(u){const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 async function load(force){

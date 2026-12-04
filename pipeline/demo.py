@@ -63,6 +63,7 @@ def make_demo(cfg: dict, seed: int = 42):
     spread = close.pct_change().rolling(20, min_periods=1).std().fillna(0.01).values
     high = close * (1 + np.abs(rng.normal(0, 1, close.shape)) * spread * 0.8)
     low = close * (1 - np.abs(rng.normal(0, 1, close.shape)) * spread * 0.8)
+    close["^IRX"] = np.clip(tnx - 0.6, 0.05, None)    # T-bill 3 bln (yield kas), tanpa menyentuh urutan acak
     prices = {"close": close, "high": high, "low": low}
 
     # ---------------- FRED sintetis

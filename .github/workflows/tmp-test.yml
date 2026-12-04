@@ -1,0 +1,39 @@
+name: tmp-test
+on:
+  push:
+    branches: ["claude/alokasi-fleksibel-*"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Run pipeline (data asli)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: timeout 28m python .github/tmp-test/dump.py 2>&1 | tee /tmp/run.log || true
+      - name: Uji
+        run: |
+          mkdir -p .tmp-test
+          {
+            echo "== pipeline"; grep -E "OK ->|Alokasi|isu|Error|Traceback" /tmp/run.log | tail -15
+            echo "== lama vs baru"; python .github/tmp-test/compare.py 2>&1
+            echo "== paritas JS vs Python (engine data asli)"; python .github/tmp-test/parity.py docs/data/alloc_latest.json 2>&1
+            echo "== ringkasan"; python -c "import json;d=json.load(open('docs/data/latest.json'));print(json.dumps(d['exec'].get('alokasi'),ensure_ascii=False,indent=1));print(d['meta'].get('models',{}).get('FRED API'))"
+          } > .tmp-test/report.txt 2>&1 || true
+          gzip -9 -c docs/data/latest.json > .tmp-test/latest.json.gz || true
+          gzip -9 -c docs/data/alloc_latest.json > .tmp-test/alloc_latest.json.gz || true
+          cat .tmp-test/report.txt
+      - name: Simpan hasil ke branch (sementara)
+        run: |
+          git config user.name "macro-terminal-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f .tmp-test
+          git commit -m "tmp: hasil uji data asli (dihapus sebelum merge)"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

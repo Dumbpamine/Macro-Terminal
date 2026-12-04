@@ -280,6 +280,11 @@ def allocation(res: dict) -> dict | None:
     pts = []
     if held:
         pts.append("Pilihan: " + ", ".join(f"{a['name']} {_p(a['w'], 1)}" for a in held[:6]) + ".")
+    rated = sorted([a for a in Al["assets"] if a.get("sr") is not None], key=lambda a: -a["sr"])
+    if rated:
+        lose = sum(1 for a in rated if a["sr"] < 0)
+        pts.append("Rating teratas: " + ", ".join(f"{a['name']} {a['rating']}" for a in rated[:4])
+                   + (f"; {lose} dari {len(rated)} aset diperkirakan kalah dari kas (CCC ke bawah)." if lose else "."))
     sens = [a for a in Al["assets"] if abs(a.get("t_gli") or 0) >= 2]
     if sens:
         pos = [a["name"] for a in sens if a["beta_gli"] > 0]

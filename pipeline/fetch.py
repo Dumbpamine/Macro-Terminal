@@ -91,13 +91,19 @@ FALLBACK = {
 _DDP_CACHE: dict[str, pd.DataFrame] = {}
 
 
-def _ddp_package(rel: str, lastobs: int = 5000) -> pd.DataFrame:
+DDP_LASTOBS = {"H41": 1000, "H15": 5000, "H10": 5000}  # ±19 tahun; nilai lebih besar dibalas kosong
+
+
+def _ddp_package(rel: str) -> pd.DataFrame:
     if rel not in _DDP_CACHE:
+        lastobs = DDP_LASTOBS[rel]
         r = _get(DDP, {"rel": rel, "series": DDP_PACKAGES[rel], "lastobs": lastobs, "from": "", "to": "",
                        "filetype": "csv", "label": "include", "layout": "seriescolumn", "type": "package"},
                  timeout=(10, 60))
-        lines = r.text.splitlines()
-        hdr = next(i for i, ln in enumerate(lines) if ln.startswith('"Time Period"'))
+        lines = r.text.lstrip("\ufeff").splitlines()
+        hdr = next((i for i, ln in enumerate(lines) if ln.startswith('"Time Period"')), None)
+        if hdr is None:
+            raise RuntimeError(f"Fed DDP {rel}: respons tanpa header data ({len(r.text)} byte)")
         df = pd.read_csv(io.StringIO("\n".join(lines[hdr:])), index_col=0, na_values=["ND", "NA", "NC"])
         df.index = pd.to_datetime(df.index)
         _DDP_CACHE[rel] = df

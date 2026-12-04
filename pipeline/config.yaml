@@ -18,6 +18,13 @@ narrative_refresh_hours: 3 # GDELT membatasi request; narasi cukup di-refresh ti
 # M3 otomatis diturunkan ke 0.1 kalau skill walk-forward-nya tidak positif.
 model_prior: {m0: 0.25, m1: 0.2, m2: 0.25, m3: 0.3}
 
+# Alokasi berbasis aliran likuiditas (tab Alokasi). Long-only, sisa = kas.
+allocation:
+  base_invested: 0.7     # porsi investasi saat likuiditas rata-rata (sisanya kas); naik/turun mengikuti likuiditas
+  max_weight: 0.25       # bobot maksimum per aset di keranjang (sebelum diskalakan porsi investasi)
+  max_invested: 1.0      # total porsi investasi maksimum (1.0 = tanpa leverage)
+  cost_bp: 10            # biaya transaksi per turnover (basis poin) di backtest
+
 # Indeks volatilitas tambahan (Yahoo)
 vol_tickers: ["^VIX9D", "^VIX3M", "^VIX6M", "^MOVE"]
 

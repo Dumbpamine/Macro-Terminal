@@ -360,6 +360,21 @@ def main():
         flog = pd.concat([flog, nl]).drop_duplicates(subset=["run_date", "asset", "h"], keep="first") if not flog.empty else nl
         flog.to_csv(log_path, index=False)
 
+    # ---------------- alokasi berbasis likuiditas (pilihan aset + porsi investasi vs kas)
+    log("Alokasi likuiditas...")
+    import allocation as AL
+
+    al_cfg = cfg.get("allocation", {})
+    result["allocation"] = None
+    if liq is not None and liq.get("_Z") is not None:
+        result["allocation"] = safe(
+            issues, "Alokasi likuiditas", AL.run,
+            {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["id"] in rows},
+            {a["id"]: {"name": a["name"], "class": a["class"]} for a in cfg["assets"]},
+            liq["_Z"], close["^IRX"].dropna() if "^IRX" in close else None,
+            base=al_cfg.get("base_invested", 0.7), cap=al_cfg.get("max_weight", 0.25),
+            gross=al_cfg.get("max_invested", 1.0), cost_bp=al_cfg.get("cost_bp", 10))
+
     # ---------------- Fase 3c: scenario tree
     log("Scenario tree...")
     import scenario as S

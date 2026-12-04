@@ -102,6 +102,7 @@ def liquidity(fred: dict[str, pd.Series], gcb: pd.Series | None = None) -> dict:
         "_nl_musd": float(nl.iloc[-1]),
         "_gli": gli,
         "_li": li,
+        "_Z": Z,
     }
 
 

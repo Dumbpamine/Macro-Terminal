@@ -27,7 +27,7 @@ h2{color:var(--amber);text-transform:uppercase;font-size:17px!important;letter-s
 h3{color:var(--slate)}
 h1{font-size:clamp(22px,2.8vw,32px)}h2{font-size:22px;margin-bottom:4px}h3{font-size:17px;margin:0 0 6px}
 a{color:var(--slate)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.wrap{max-width:1680px;margin:0 auto;padding:0 max(16px,3vw)}
 .tab{display:inline-block;background:var(--amber);color:#000;font-weight:700;font-size:13px;padding:3px 10px;margin-bottom:12px;text-transform:uppercase;letter-spacing:.08em}
 .tab:after{content:"_";animation:blink 1s steps(1) infinite;margin-left:2px}@keyframes blink{50%{opacity:0}}
 h1{color:#fff}
@@ -52,7 +52,7 @@ button,select,input{font:inherit;color:inherit}
 .kpi .d{font-size:12.5px;color:var(--mute)}
 .up{color:var(--pos)}.dn{color:var(--neg)}
 section{padding:26px 0;border-bottom:1px solid var(--rule)}
-.lede{color:var(--mute);margin:0 0 14px;max-width:75ch}
+.lede{color:var(--mute);margin:0 0 14px}
 .g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px}
 .g2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
@@ -120,12 +120,18 @@ dialog input{width:100%;padding:10px;border:1px solid var(--rule);border-radius:
 .modal input{background:var(--bg);border:1px solid var(--rule);padding:8px 10px;width:16em;font-size:15px}.modal input:focus{outline:2px solid var(--slate);border-color:var(--slate)}.modal span{color:var(--mute);font-size:12px}
 .abar{display:flex;height:26px;border:1px solid var(--rule);margin-top:6px}.abar i{display:block;height:100%;border-right:1px solid var(--bg)}
 tr.zero td{color:var(--grey)}
-.exec{border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0 16px;font-size:13.5px;max-width:110ch}.exec:empty{display:none}
+.exec{border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0 16px;font-size:13.5px}.exec:empty{display:none}
 .exec .exl{color:var(--amber);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .exec .exh{color:#fff;font-weight:600;margin:4px 0 6px}.exec ul{margin:0;padding-left:18px}.exec li{margin:2px 0}
-.exec .exs{margin:8px 0 0}.exec .exs b{color:var(--slate)}
+.exec .exs{margin:8px 0 0}
+@media(min-width:1100px){.exec ul{columns:2;column-gap:36px}.exec li{break-inside:avoid}}
+.col{display:flex;flex-direction:column}.fig.fill{flex:1 1 auto;min-height:220px;height:auto}.fig.fill.lg{min-height:300px}.fig.fill.sm{min-height:120px}
+.calrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:6px 0 18px}.calrow div{border:1px solid var(--rule);background:var(--panel);padding:8px 12px;font-size:13px}.calrow b{display:block;color:var(--amber);font-weight:500;font-size:12px}
+.list li span{overflow-wrap:anywhere}
+.datag{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))!important}.exec .exs b{color:var(--slate)}
 footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
-@media(max-width:900px){.g2,.g2e,.dtl,.g3{grid-template-columns:minmax(0,1fr)}.kpi{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
+@media(max-width:900px){.g2,.g2e,.dtl,.g3,.datag{grid-template-columns:minmax(0,1fr)!important}.kpi{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
 @media(max-width:600px){.hide-s{display:none}.cbar{display:none}table{font-size:13px}th,td{padding:7px 5px}th button:after{content:''}.kpi .v{font-size:22px}}
 </style>
 </head>
@@ -187,11 +193,11 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <p class="lede" style="font-size:12.5px;margin-top:14px">Metode: sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi dengan standard error Newey-West (1987), shrinkage James-Stein, komposisi mean-variance (Markowitz, 1952), dan porsi investasi yang mengikuti expected return kondisional ala Moreira &amp; Muir (2017, <i>Journal of Finance</i>). Semua estimasi walk-forward, tanpa data masa depan.</p>
 </section>
 <section class="g2" id="likuiditas" data-page="makro">
-  <div>
+  <div class="col">
     <h2 id="liqTitle">Likuiditas global</h2>
     <p class="lede" id="liqLede"></p>
     <div class="legend"><span><i style="background:var(--slate)"></i>Net Fed liquidity (triliun USD)</span></div>
-    <div class="fig" id="nlChart"></div>
+    <div class="fig fill" id="nlChart"></div>
     <div class="legend" style="margin-top:14px"><span><i style="background:var(--ink)"></i>Global Liquidity Index (z-score, bobot PCA)</span></div>
     <div class="fig sm" id="gliChart"></div>
   </div>
@@ -210,12 +216,12 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 <section id="global" data-page="makro">
   <h2>Makro global</h2>
   <div class="exec" data-ex="global"></div><p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
-  <div class="g2">
+  <div class="g2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
     <div class="scroll"><table id="glTbl"></table></div>
-    <div>
+    <div class="col">
       <h3>Likuiditas bank sentral global</h3>
       <div class="legend"><span><i style="background:var(--amber)"></i><span id="glBanks">Total aset Fed + ECB + BoJ + PBoC + BoE + SNB (triliun USD)</span></span></div>
-      <div class="fig" id="gcbChart"></div>
+      <div class="fig fill" id="gcbChart"></div>
       <p class="lede" id="gcbNote" style="margin-top:8px"></p>
     </div>
   </div>
@@ -272,10 +278,10 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="exec" data-ex="event"></div>
   <p class="lede" id="evLede"></p>
   <div class="scroll"><table id="scTbl"></table></div>
-  <div class="g2e" style="margin-top:20px">
-    <div><h3>Risiko event per aset</h3><p class="lede" style="font-size:13px">Std dampak lintas skenario FOMC dan ekspektasi gerak di hari rilis CPI.</p><div class="scroll"><table id="evRisk"></table></div></div>
-    <div><h3>Kalender</h3><ul class="list" id="cal"></ul></div>
-  </div>
+  <h3 style="margin-top:20px">Kalender</h3>
+  <div class="calrow" id="cal"></div>
+  <h3>Risiko event per aset</h3><p class="lede" style="font-size:13px">Std dampak lintas skenario FOMC dan ekspektasi gerak di hari rilis CPI.</p>
+  <div class="g2e"><div class="scroll"><table id="evRisk"></table></div><div class="scroll"><table id="evRisk2"></table></div></div>
 </section>
 
 <section id="aset" data-page="aset">
@@ -288,9 +294,9 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     <div class="exec" id="exAsset"></div>
     <p class="lede" id="dLede"></p>
     <div class="dtl">
-      <div>
+      <div class="col">
         <div class="legend"><span><i style="background:var(--ink)"></i>Harga 120 hari</span><span><i style="background:var(--slate)"></i>Median simulasi</span><span><i style="background:color-mix(in srgb,var(--slate) 30%,transparent)"></i>25–75%</span><span><i style="background:color-mix(in srgb,var(--slate) 12%,transparent)"></i>5–95%</span><span><i style="background:var(--red);opacity:.5"></i>Liquidity pool</span></div>
-        <div class="fig lg" id="fan"></div>
+        <div class="fig lg fill" id="fan"></div>
         <h3 style="margin-top:14px">Probabilitas per model</h3>
         <div class="scroll"><table id="hzn"></table></div>
       </div>
@@ -304,7 +310,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     <h3 style="margin-top:18px">Backtest sinyal ML untuk aset ini</h3>
     <div class="legend"><span><i style="background:var(--slate)"></i>Sinyal M3 (long/short mingguan)</span><span><i style="background:var(--grey)"></i>Buy & hold</span></div>
     <div class="fig" id="aCurve"></div>
-    <div id="aStats" class="kv" style="margin-top:8px"></div>
+    <div id="aStats" class="kpis" style="margin-top:8px;border-top:1px solid var(--rule)"></div>
   </div>
 </section>
 
@@ -356,9 +362,8 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 </section>
 
 <div class="exec" data-ex="data" data-page="data" style="margin-top:20px"></div>
-<section class="g3" id="data" data-page="data">
-  <div><h2>Status model</h2><ul class="list" id="models"></ul></div>
-  <div><h2>Alert</h2><ul class="list" id="alerts"></ul></div>
+<section class="datag" id="data" data-page="data">
+  <div><h2>Status model</h2><ul class="list" id="models"></ul><h2 style="margin-top:22px">Alert</h2><ul class="list" id="alerts"></ul></div>
   <div><h2>Kesehatan data</h2><ul class="list" id="issues"></ul></div>
 </section>
 </main>
@@ -572,8 +577,10 @@ function renderEvent(){
     $('#scTbl').innerHTML=`<thead><tr><th>Skenario</th><th>P</th><th class="hide-s">Surprise</th>${ids.map(i=>`<th>${esc(i)}</th>`).join('')}</tr></thead><tbody>`+F.rows.map(r=>`<tr><td>${r.bp===0?'Tahan':(r.bp<0?'Pangkas ':'Naik ')+Math.abs(r.bp)+' bp'}</td><td class="num"><b>${pc(r.p)}</b></td><td class="num hide-s">${sg(r.surprise_bp,0)} bp</td>${ids.map(i=>`<td class="num ${cls(r.impact[i])}">${r.impact[i]!=null?sg(r.impact[i],2)+'%':'—'}</td>`).join('')}</tr>`).join('')+'</tbody>';
   }else{$('#evTitle').textContent='Event & skenario';$('#evLede').textContent='Belum ada market Fed yang aktif di Polymarket untuk dibaca.';$('#scTbl').innerHTML=''}
   const all=D.assets.filter(a=>F?.event_risk_pct?.[a.id]!=null||cpi[a.id]);
-  $('#evRisk').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${F?.event_risk_pct?.[a.id]!=null?nf(F.event_risk_pct[a.id],2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr>';
-  $('#cal').innerHTML=(D.calendar||[]).length?D.calendar.map(c=>`<li><span>${esc(c.date)}</span><span>${esc(c.event)}</span></li>`).join(''):'<li><span>—</span><span>Tambah FRED_API_KEY untuk kalender CPI, NFP, FOMC</span></li>';
+  const half=Math.ceil(all.length/2);
+  $('#evRisk').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.slice(0,half).map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${F?.event_risk_pct?.[a.id]!=null?nf(F.event_risk_pct[a.id],2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr>';
+  $('#evRisk2').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.slice(half).map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${F?.event_risk_pct?.[a.id]!=null?nf(F.event_risk_pct[a.id],2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr>';
+  $('#cal').innerHTML=(D.calendar||[]).length?D.calendar.map(c=>`<div><b>${esc(c.date)}</b>${esc(c.event)}</div>`).join(''):'<div><b>—</b>Tambah FRED_API_KEY untuk kalender CPI, NFP, FOMC</div>';
 }
 
 /* ---------- table ---------- */
@@ -659,7 +666,7 @@ function renderDetail(){
   $('#narKv').innerHTML=n?`Skor <b class="${cls(n.score)}">${sg(n.score)}</b><div style="margin-top:6px">${n.top.map(t=>`<div class="frow" style="grid-template-columns:minmax(0,1fr) 70px 3.5em"><span>${esc(t.label)}</span>${hbar(t.contrib,1)}<span class="num ${cls(t.contrib)}">${sg(t.contrib)}</span></div>`).join('')}</div>${(n.flags||[]).map(x=>`<span class="flag">${esc(x)}</span>`).join('')}`:'<span class="empty">Belum ada data narasi.</span>';
   const st=D.ml?.horizons?.['5']?.strategy?.per_asset?.[a.id];
   if(st&&st.curve?.length>1){lineChart($('#aCurve'),{xs:st.curve.map(x=>x.d),series:[{name:'Sinyal M3',values:st.curve.map(x=>x.s),color:css('--slate')},{name:'Buy & hold',values:st.curve.map(x=>x.b),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
-    $('#aStats').innerHTML=[['CAGR sinyal',nf(st.cagr,1)+'%'],['Sharpe',nf(st.sharpe,2)],['Max drawdown',nf(st.maxdd,1)+'%'],['Hit rate',pc(st.hit)],['Exposure',pc(st.exposure)]].map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}
+    $('#aStats').innerHTML=[['CAGR sinyal',nf(st.cagr,1)+'%'],['Sharpe',nf(st.sharpe,2)],['Max drawdown',nf(st.maxdd,1)+'%'],['Hit rate',pc(st.hit)],['Exposure',pc(st.exposure)]].map(([k,v])=>`<div class="kpi"><div class="l">${k}</div><div class="v">${v}</div></div>`).join('')}
   else{$('#aCurve').innerHTML='<p class="empty">Backtest ML belum tersedia untuk aset ini.</p>';$('#aStats').innerHTML=''}
 }
 

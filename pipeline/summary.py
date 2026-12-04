@@ -192,7 +192,9 @@ def event(res: dict) -> dict | None:
         top = max(F["outcomes"], key=lambda o: o["p"])
         lab = "tahan" if top["bp"] == 0 else f"{'naik' if top['bp'] > 0 else 'pangkas'} {abs(top['bp'])}bp"
         head = f"Skenario FOMC paling mungkin: {lab} ({_p(top['p'])}), ekspektasi {_s(F.get('expected_bp'), 1, 'bp')}."
-        er = F.get("event_risk_pct") or {}
+        er = {k: v for k, v in (F.get("event_risk_pct") or {}).items() if v}
+        if not er and top["p"] >= 0.95:
+            pts.append("Pasar menganggap keputusan FOMC hampir pasti; risiko kejutan suku bunga kecil.")
         if er:
             names = {a["id"]: a["name"] for a in res.get("assets", [])}
             t3 = sorted(er.items(), key=lambda x: -(x[1] or 0))[:3]
@@ -268,7 +270,12 @@ def asset(a: dict, res: dict) -> dict | None:
     if not f:
         return None
     edge = f["pstar"] - f["p0"]
-    lean = "condong naik" if f["pstar"] >= 0.53 and edge > 0 else "condong turun" if f["pstar"] <= 0.47 or edge < -0.03 else "netral"
+    if f["pstar"] >= 0.55:
+        lean = "condong naik" if edge >= -0.02 else "condong naik, tapi lebih lemah dari rata-rata historisnya"
+    elif f["pstar"] <= 0.45:
+        lean = "condong turun"
+    else:
+        lean = "netral" if abs(edge) < 0.03 else ("netral, di bawah rata-rata historisnya" if edge < 0 else "netral, di atas rata-rata historisnya")
     head = (f"{a['name']}: peluang naik 21 hari {_p(f['pstar'])} vs base rate {_p(f['p0'])} "
             f"(edge {_s(edge * 100, 1)} poin), {lean}.")
     pts = [f"Rentang 90% dalam 21 hari: {_s(f['q_pct'][0], 1, '%')} s/d {_s(f['q_pct'][4], 1, '%')}"

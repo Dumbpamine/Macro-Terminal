@@ -328,8 +328,10 @@ def main():
               {aid: close[a["yahoo"]].dropna() for a in cfg["assets"] if (aid := a["id"]) in rows}, H)
     use_fhs = {}
     for h in H:
-        sk = (((qv or {}).get("horizons") or {}).get(str(h)) or {}).get("skill_pinball")
-        use_fhs[h] = sk is not None and sk > 0     # FHS dipakai hanya kalau terbukti lebih baik out-of-sample
+        qh = ((qv or {}).get("horizons") or {}).get(str(h)) or {}
+        sp, si = qh.get("skill_pinball"), qh.get("skill_is90")
+        # FHS dipakai hanya kalau out-of-sample tidak kalah di pinball loss DAN lebih baik di interval score
+        use_fhs[h] = sp is not None and si is not None and sp >= 0 and si > 0
     if qv:
         qv["use_fhs"] = {str(h): v for h, v in use_fhs.items()}
     result["quant"] = qv

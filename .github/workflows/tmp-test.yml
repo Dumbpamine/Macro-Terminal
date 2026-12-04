@@ -31,6 +31,8 @@ jobs:
           print('ISSUES',json.dumps(d['meta']['issues'],ensure_ascii=False))
           print('TRACK',d['track'].get('n_matured'),d['track'].get('bss_ci'),d['track'].get('coverage'),d['track'].get('weights_by_h'))
           print('EXEC',json.dumps(d.get('exec'),ensure_ascii=False,indent=1))
+          raw=open('/tmp/o/latest.json').read()
+          for i in range(0,len(raw),3000): print('JS%05d '%(i//3000)+raw[i:i+3000])
           for a in d['assets']:
               if a['id'] in ('IHSG','XAUUSD','NAS100'): print('AEXEC',json.dumps(a.get('exec'),ensure_ascii=False))
           PY

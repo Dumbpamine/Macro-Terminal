@@ -19,6 +19,7 @@ import requests
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import globalmacro as G  # noqa: E402
 import layers as L  # noqa: E402
 import validate as V  # noqa: E402
 
@@ -101,7 +102,10 @@ CORE_FRED = ("WALCL", "WDTGAL", "RRPONTSYD", "CPIAUCSL", "INDPRO")
 # =================================================================== DATA
 def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     issues: list[dict] = []
+    gm = cfg.get("global_macro", {})
+    gm_tk = [t for c in gm.get("countries", []) for t in (c.get("equity"), c.get("fx")) if t]
     tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"]
+    tickers = list(dict.fromkeys(tickers + gm_tk))
     if demo:
         from demo import make_demo, make_demo_extras
 
@@ -109,7 +113,8 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
         prices["close"]["^FVX"] = prices["close"]["^TNX"] * 0.9
         ex = make_demo_extras(cfg, prices)
         return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": ex["options"],
-                "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {}}
+                "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {},
+                "global": G.demo_raw(gm.get("countries", []))}
 
     import fetch as F
 
@@ -127,7 +132,10 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
         prices = F.fetch_prices(tickers, cfg.get("history_years", 12))
     except Exception as e:
         raise SystemExit(f"Harga gagal diambil, pipeline berhenti: {e}")
-    log("Harga OK. Ambil opsi...")
+    log("Harga OK. Makro global (BIS)...")
+    areas = [c["bis"] for c in gm.get("countries", [])]
+    graw = safe(issues, "Makro global BIS", G.fetch, areas, F._get) if areas else None
+    log("Ambil opsi...")
     opts = {}
     for a in cfg["assets"]:
         etf = a.get("etf")
@@ -141,7 +149,7 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     fomc = safe(issues, "Tanggal FOMC", F.fetch_release_dates, "FOMC Press Release") or []
     cpi = safe(issues, "Tanggal CPI", F.fetch_release_dates, "Consumer Price Index") or []
     return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": opts,
-            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src}
+            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src, "global": graw}
 
 
 def weekly_calendar(now: pd.Timestamp) -> list[dict]:
@@ -212,7 +220,17 @@ def main():
 
     # ---------------- Layer 1 & 4
     log("Layer 1, 4...")
-    liq = safe(issues, "Layer 1 likuiditas", L.liquidity, fred, level="error") if fred else None
+    gm = cfg.get("global_macro", {})
+    graw = D.get("global") or {}
+    gcb = safe(issues, "Likuiditas global", G.global_cb_assets, graw, fred.get("WALCL"), gm.get("liquidity_banks", [])) if graw else None
+    liq = safe(issues, "Layer 1 likuiditas", L.liquidity, fred, gcb, level="error") if fred else None
+    gtab = safe(issues, "Tabel makro global", G.table, graw, gm.get("countries", []), close) if graw else None
+    result["global"] = {
+        "countries": gtab or [],
+        "gcb": None if gcb is None else [{"d": str(i.date()), "v": round(float(v), 3)} for i, v in gcb.iloc[-260:].items()],
+        "gcb_chg13w": None if gcb is None or len(gcb) < 14 else round(float(gcb.iloc[-1] / gcb.iloc[-14] - 1) * 100, 2),
+        "banks": gm.get("liquidity_banks", []),
+    }
     if liq:
         issues += V.check_units(liq["_nl_musd"])
     result["liquidity"] = liq
@@ -310,7 +328,8 @@ def main():
             continue
         extra = {h: {"m1": (m1.get(a["id"]) or {}).get(h), "m3": ((ml or {}).get("current", {}).get(a["id"]) or {}).get(h)} for h in H}
         fc = safe(issues, f"{a['id']} forecast", L.forecast_asset, close[a["yahoo"]].dropna(), rg["_states"], rg["_A"], rg["_pi"],
-                  H, cfg["mc_paths"], w_by_h, cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra)
+                  H, cfg["mc_paths"], w_by_h, cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra,
+                  kelly_cap=cfg.get("kelly_cap", 1.0))
         if fc:
             row["forecast"], row["fan"] = fc["horizons"], fc["fan"]
             for hk, v in fc["horizons"].items():

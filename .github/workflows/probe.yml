@@ -5,20 +5,22 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
-      - shell: bash
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Uji pipeline (tanpa deploy)
+        env: {PYTHONUNBUFFERED: "1"}
         run: |
-          set +e
-          t(){ echo "== $1"; curl -sgL -m 60 -o /tmp/o -w "%{http_code} %{size_download}B\n" "$1"; head -c ${2:-500} /tmp/o; echo; }
-          t "https://stats.bis.org/api/v1/data/WS_CBTA/M..../all?startPeriod=2026-06&format=csv" 300
-          python3 - <<'PY'
-          import csv,collections
-          rows=list(csv.DictReader(open('/tmp/o')))
-          print(len(rows)); print(rows[0] if rows else None)
-          keys=collections.Counter(tuple((k,r[k]) for k in r if k not in('TIME_PERIOD','OBS_VALUE','OBS_STATUS','OBS_CONF','OBS_PRE_BREAK','TITLE','TITLE_TS','COMPILATION','SOURCE_REF','SUPP_INFO_BREAKS')) for r in rows)
-          for k,v in list(keys.items())[:80]: print(v, k)
-          last={}
-          for r in rows: last[(r.get('REF_AREA'),r.get('UNIT_MEASURE'))]=(r['TIME_PERIOD'],r['OBS_VALUE'])
-          for k,v in sorted(last.items()): print(k,v)
+          time python pipeline/run.py
+          python - <<'PY'
+          import json; d=json.load(open('docs/data/latest.json')); m=d['meta']
+          for i in m['issues']: print('ISSUE', i)
+          g=d.get('global') or {}
+          for c in g.get('countries',[]): print('GL', c)
+          print('GCB', (g.get('gcb') or [])[-3:], g.get('gcb_chg13w'))
+          L=d.get('liquidity') or {}; print('LIQ', L.get('gli'), L.get('state'), [(f['name'],f['z'],f['weight']) for f in L.get('factors',[])])
+          for a in d['assets']: print('ASSET', a['id'], a['last_date'], a['last'], {h:(v['p_shrunk'],v['kelly'],v['kelly_full']) for h,v in (a.get('forecast') or {}).items()})
           PY

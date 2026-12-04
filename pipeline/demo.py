@@ -44,6 +44,12 @@ def make_demo(cfg: dict, seed: int = 42):
     }
     for t, (b, v, d, s0) in specs.items():
         tick[t] = asset(b, v, d, s0)
+    # ticker tambahan (aset global & kurs di config) tanpa spesifikasi khusus
+    extra = [a["yahoo"] for a in cfg["assets"]] + [x for c in cfg.get("global_macro", {}).get("countries", [])
+                                                   for x in (c.get("equity"), c.get("fx")) if x]
+    for t in dict.fromkeys(extra):
+        if t not in tick:
+            tick[t] = asset(rng.uniform(0.2, 1.1), rng.uniform(0.004, 0.012), 0.0001, rng.uniform(1, 5000))
     # yield 10Y & VIX (level)
     tnx = np.clip(2.0 + np.cumsum(rng.normal(0, 0.04, n)) + 0.0003 * np.arange(n) * 0.5, 0.5, 5.5)
     tick["^TNX"] = tnx

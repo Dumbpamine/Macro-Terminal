@@ -20,11 +20,26 @@ Belum: M1 options-implied & GEX, M3 ML classifier (Fase 3), Narrative Engine (Fa
    - Repo **private**: GitHub Pages butuh paket berbayar, dan menit Actions dibatasi 2.000/bulan.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. (Opsional) **Settings → Secrets and variables → Actions → New repository secret**:
-   - `FRED_API_KEY` — gratis di fredaccount.stlouisfed.org; dipakai untuk kalender rilis (CPI, NFP, FOMC…).
+   - `FRED_API_KEY` — gratis di fredaccount.stlouisfed.org. Dipakai untuk kalender rilis (CPI, NFP, FOMC…), HY spread, dan IORB. Tanpa key, situs FRED memblokir runner GitHub, jadi seri lain diambil langsung dari sumber resminya (lihat di bawah).
    - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` — notifikasi alert.
 4. **Actions → Update Macro Terminal → Run workflow** untuk run pertama.
 5. Buka `https://<username>.github.io/macro-terminal/`.
 6. Harga live: klik **Harga live** di dashboard, isi API key Twelve Data (tersimpan hanya di browser kamu).
+
+## Sumber data makro
+Urutan per seri: **FRED** → **sumber resmi cadangan** → **cache run sebelumnya** (`.state/fred`, disimpan lewat actions/cache).
+
+| Seri | Cadangan tanpa key |
+|---|---|
+| WALCL, WDTGAL | Fed Data Download Program, H.4.1 Tabel 5 |
+| DGS10, DGS2 | Fed DDP, H.15 |
+| DTWEXBGS | Fed DDP, H.10 |
+| RRPONTSYD, SOFR | API NY Fed |
+| CPIAUCSL | API BLS v1 |
+| DFII10, INDPRO | DBnomics (mirror Fed, telat ±2–4 minggu) |
+| BAMLH0A0HYM2, IORB | hanya FRED (butuh `FRED_API_KEY`) |
+
+Seri bulanan cukup diambil ulang ±1x sehari; run lain memakai cache.
 
 ## Jadwal otomatis (WIB)
 - Tiap jam menit :10, Senin–Jumat → harga, yield, VIX, RRP, TGA

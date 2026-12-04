@@ -256,4 +256,19 @@ def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]
             f = f.to_frame(tickers[0])
         f.index = pd.to_datetime(f.index).tz_localize(None)
         out[field.lower()] = f.sort_index()
+    # Yahoo kadang mengembalikan kolom kosong untuk 1-2 ticker; coba ulang satu per satu
+    empty = [t for t in tickers if t not in out["close"] or out["close"][t].dropna().empty]
+    for t in empty:
+        try:
+            d = yf.download(t, period=f"{years}y", interval="1d", auto_adjust=False, progress=False, timeout=30)
+            if d.empty:
+                continue
+            d.index = pd.to_datetime(d.index).tz_localize(None)
+            for field in ("Close", "High", "Low"):
+                col = d[field]
+                col = col.iloc[:, 0] if isinstance(col, pd.DataFrame) else col
+                out[field.lower()] = out[field.lower()].combine_first(col.rename(t).to_frame())
+            print(f"  ulang {t}: OK", flush=True)
+        except Exception as e:
+            print(f"  ulang {t} gagal: {e}", flush=True)
     return out

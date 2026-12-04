@@ -40,6 +40,8 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-top:1px solid va
 nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;color:var(--mute);text-decoration:none;font-size:13px;padding:10px 10px;border-bottom:2px solid transparent;text-transform:uppercase}
 nav a:hover{border-bottom-color:var(--amber);color:var(--amber)}
+nav a[aria-current=page]{color:var(--amber);border-bottom-color:var(--amber);background:var(--panel);font-weight:700}
+[hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit}
 .btn{border:1px solid var(--slate);color:var(--slate);background:var(--bg);padding:8px 12px;border-radius:0;cursor:pointer;min-height:40px;text-transform:uppercase;font-size:13px}
 .btn:hover{background:var(--slate);color:#000}
@@ -132,18 +134,17 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#fokus">Fokus</a><a href="#likuiditas">Likuiditas</a><a href="#global">Global</a><a href="#regime">Regime</a><a href="#vol">Vol & opsi</a><a href="#narasi">Narasi</a><a href="#event">Event</a><a href="#aset">Aset</a><a href="#backtest">Backtest</a><a href="#data">Data</a>
+  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Backtest</a><a href="#p-data" data-p="data">Data</a>
 </div></nav>
-<div class="wrap"><div class="kpis" id="kpis"></div><div id="brief"></div></div>
-
 <main class="wrap">
-<section id="fokus">
+<div id="ringkas" data-page="ringkasan"><div class="kpis" id="kpis"></div><div id="brief"></div></div>
+<section id="fokus" data-page="ringkasan">
   <h2>Fokus</h2>
   <p class="lede">Watchlist kamu. Tambah atau hapus dengan ☆ di tabel aset; tersimpan di browser ini.</p>
   <div class="cards" id="cards"></div>
 </section>
 
-<section class="g2" id="likuiditas">
+<section class="g2" id="likuiditas" data-page="makro">
   <div>
     <h2 id="liqTitle">Likuiditas global</h2>
     <p class="lede" id="liqLede"></p>
@@ -164,7 +165,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
-<section id="global">
+<section id="global" data-page="makro">
   <h2>Makro global</h2>
   <p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
   <div class="g2">
@@ -178,7 +179,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
-<section id="regime">
+<section id="regime" data-page="makro">
   <h2 id="regTitle">Regime risk-on / risk-off</h2>
   <p class="lede" id="regLede"></p>
   <div class="legend" id="regLegend"></div>
@@ -190,7 +191,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
-<section id="vol">
+<section id="vol" data-page="vol">
   <h2 id="volTitle">Volatilitas & opsi</h2>
   <p class="lede" id="volLede"></p>
   <div class="g2e">
@@ -210,7 +211,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="scroll"><table id="optTbl"></table></div>
 </section>
 
-<section id="narasi">
+<section id="narasi" data-page="narasi">
   <h2 id="narTitle">Narasi pasar</h2>
   <p class="lede" id="narLede"></p>
   <div class="g2">
@@ -221,7 +222,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="g2e" id="heads"></div>
 </section>
 
-<section id="event">
+<section id="event" data-page="event">
   <h2 id="evTitle">Event & skenario</h2>
   <p class="lede" id="evLede"></p>
   <div class="scroll"><table id="scTbl"></table></div>
@@ -231,7 +232,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
-<section id="aset">
+<section id="aset" data-page="aset">
   <h2>Cross-asset</h2>
   <p class="lede">Klik baris untuk detail. Crowding −1 short penuh, +1 long penuh. P(naik) = forecast gabungan M0–M3, 21 hari bursa.</p>
   <div class="tabs" id="chips" role="tablist" aria-label="Kategori aset"></div>
@@ -260,7 +261,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
-<section id="backtest">
+<section id="backtest" data-page="backtest">
   <h2 id="btTitle">Backtest walk-forward</h2>
   <p class="lede" id="btLede"></p>
   <div class="kpis" id="btKpis" style="border-top:1px solid var(--rule)"></div>
@@ -285,7 +286,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div id="track" style="font-size:13.5px"></div>
 </section>
 
-<section class="g3" id="data">
+<section class="g3" id="data" data-page="data">
   <div><h2>Status model</h2><ul class="list" id="models"></ul></div>
   <div><h2>Alert</h2><ul class="list" id="alerts"></ul></div>
   <div><h2>Kesehatan data</h2><ul class="list" id="issues"></ul></div>
@@ -628,7 +629,16 @@ function renderLists(){
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
   for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
-function route(){const m=location.hash.match(/^#aset-([A-Za-z0-9]+)$/);if(m&&D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);if(cls_f!=='Semua'&&!(cls_f==='Fokus'&&getFocus().includes(sel)))cls_f=grp(A(sel));renderChips();renderTable();renderDetail();$('#detail').scrollIntoView()}}
+const PAGES=['ringkasan','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
+function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
+  document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
+  document.querySelectorAll('nav [data-p]').forEach(a=>{if(a.dataset.p===p){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
+  const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView();else if(ch||anchor===''){const n=$('nav');if(scrollY>n.offsetTop)scrollTo(0,n.offsetTop)}}
+function route(){const h=decodeURIComponent(location.hash.slice(1));let m;
+  if((m=h.match(/^aset-([A-Za-z0-9]+)$/))){showPage('aset',null);if(D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);if(cls_f!=='Semua'&&!(cls_f==='Fokus'&&getFocus().includes(sel)))cls_f=grp(A(sel));renderChips();renderTable();renderDetail();$('#detail').scrollIntoView()}}
+  else if((m=h.match(/^p-(\w+)$/)))showPage(m[1],'');
+  else{const sec=document.getElementById(h)?.closest('[data-page]');if(sec)showPage(sec.dataset.page,h)}}
+showPage(page,null);
 addEventListener('hashchange',route);
 async function getJSON(u){const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 async function load(force){

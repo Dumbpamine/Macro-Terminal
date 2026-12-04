@@ -10,24 +10,15 @@ jobs:
       - shell: bash
         run: |
           set +e
-          t(){ echo "== $1"; curl -sgL -m 40 -o /tmp/o -w "%{http_code} %{size_download}B\n" "$1"; head -c ${2:-500} /tmp/o; echo; tail -c 300 /tmp/o; echo; }
-          t "https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM+GB+JP+CN+ID+IN+BR+KR+AU/all?startPeriod=2026-11-20&format=csv" 800
-          t "https://stats.bis.org/api/v1/data/WS_LONG_CPI/M.ID+CN+XM.771/all?startPeriod=2026-06&format=csv" 800
-          t "https://stats.bis.org/api/v1/dataflow/BIS/all/latest" 200
-          curl -sg -m 40 "https://stats.bis.org/api/v1/dataflow/BIS/all/latest" | grep -o 'id="WS_[A-Z_0-9]*"[^>]*' | head -40
-          curl -sg -m 40 "https://stats.bis.org/api/v1/dataflow/BIS/all/latest" | grep -io '<common:Name xml:lang="en">[^<]*' | head -60
-          t "https://data-api.ecb.europa.eu/service/data/ILM/W.U2.C.T000000.Z5.Z01?lastNObservations=3&format=csvdata" 600
-          t "https://api.db.nomics.world/v22/providers?limit=200" 100
-          curl -sg -m 40 "https://api.db.nomics.world/v22/providers?limit=300" | jq -r '.providers.docs[].code' | tr '\n' ' '; echo
-          curl -sg -m 40 "https://api.db.nomics.world/v22/series/BOJ?q=total%20assets&limit=10&observations=false" | jq -r '.series.docs[]? | [.dataset_code,.series_code,.series_name[0:100]]|@tsv'
-          curl -sg -m 40 "https://api.db.nomics.world/v22/datasets/BOJ?limit=100" | jq -r '.datasets.docs[]? | [.code,.name[0:60]]|@tsv' | head -40
-          python3 -m pip -q install yfinance >/dev/null 2>&1
+          t(){ echo "== $1"; curl -sgL -m 60 -o /tmp/o -w "%{http_code} %{size_download}B\n" "$1"; head -c ${2:-500} /tmp/o; echo; }
+          t "https://stats.bis.org/api/v1/data/WS_CBTA/M..../all?startPeriod=2026-06&format=csv" 300
           python3 - <<'PY'
-          import yfinance as yf
-          t=["^FTSE","^STOXX50E","^FCHI","000001.SS","^NSEI","^KS11","^AXJO","^JKSE","IDR=X","CNY=X","^BVSP","EEM","BZ=F","^TWII","INR=X","EWU","INDA","EIDO","EWZ","EWY","FEZ","ASHR"]
-          d=yf.download(t,period="1mo",progress=False,group_by="column",threads=False)["Close"]
-          print(d.tail(2).T)
-          for e in ["EIDO","INDA","EWZ","EWY","FEZ","EWU","EEM","ASHR","EWA"]:
-              try: print(e, len(yf.Ticker(e).options))
-              except Exception as x: print(e, x)
+          import csv,collections
+          rows=list(csv.DictReader(open('/tmp/o')))
+          print(len(rows)); print(rows[0] if rows else None)
+          keys=collections.Counter(tuple((k,r[k]) for k in r if k not in('TIME_PERIOD','OBS_VALUE','OBS_STATUS','OBS_CONF','OBS_PRE_BREAK','TITLE','TITLE_TS','COMPILATION','SOURCE_REF','SUPP_INFO_BREAKS')) for r in rows)
+          for k,v in list(keys.items())[:80]: print(v, k)
+          last={}
+          for r in rows: last[(r.get('REF_AREA'),r.get('UNIT_MEASURE'))]=(r['TIME_PERIOD'],r['OBS_VALUE'])
+          for k,v in sorted(last.items()): print(k,v)
           PY

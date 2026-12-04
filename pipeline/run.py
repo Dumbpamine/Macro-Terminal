@@ -224,7 +224,7 @@ def main():
     graw = D.get("global") or {}
     gcb = safe(issues, "Likuiditas global", G.global_cb_assets, graw, fred.get("WALCL"), gm.get("liquidity_banks", [])) if graw else None
     liq = safe(issues, "Layer 1 likuiditas", L.liquidity, fred, gcb, level="error") if fred else None
-    gtab = safe(issues, "Tabel makro global", G.table, graw, gm.get("countries", []), close) if graw else None
+    gtab = safe(issues, "Tabel makro global", G.table, graw, gm.get("countries", []), close, fred.get("WALCL")) if graw else None
     result["global"] = {
         "countries": gtab or [],
         "gcb": None if gcb is None else [{"d": str(i.date()), "v": round(float(v), 3)} for i, v in gcb.iloc[-260:].items()],

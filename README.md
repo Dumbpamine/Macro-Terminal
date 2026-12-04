@@ -10,11 +10,17 @@ Dashboard makro cross-asset yang **update sendiri**: GitHub Actions menarik data
 | L3 Narasi | 10 tema makro dari GDELT (intensitas & tone liputan global, z-score 90 hari), momentum, skor narasi per aset, priced-in & divergence, headline |
 | L4 Regime | HMM 3-state (probabilitas *filtered*, tanpa data masa depan), transisi, kuadran growth × inflasi |
 | Vol & opsi | Kurva VIX, VIX/VIX3M, MOVE; per ETF: P(naik) risk-neutral dari smile IV, expected move, skew, GEX + gamma flip + call/put wall |
-| L5 Forecast | M0 base rate · M1 options-implied · M2 regime-switching MC · M3 ML (HistGradientBoosting + isotonic) → log opinion pool → shrink → Kelly ¼ |
+| L5 Forecast | M0 base rate · M1 options-implied · M2 regime-switching MC · M3 ML (HistGradientBoosting + isotonic) → log opinion pool → shrink → **fractional Kelly** (¼ × argmax E[log(1+f·R)] dari distribusi Monte Carlo, dibatasi `kelly_cap`) |
 | Backtest | Walk-forward M3 dengan purge: Brier skill per horizon & per aset, kalibrasi, strategi sinyal vs buy & hold, feature importance |
 | Event | Scenario tree FOMC (probabilitas Polymarket × β aset terhadap yield 2Y di hari FOMC), risiko event CPI |
 | Track record | Semua forecast dicatat di `data/forecast_log.csv`, dinilai otomatis; bobot model adaptif setelah 30 forecast jatuh tempo |
 | Dashboard | Watchlist fokus (★), harga live Twelve Data, link langsung `#aset-XAUUSD`, alert Telegram, ringkasan pagi AI (opsional) |
+
+## Cakupan global
+- **Aset (26)**: Amerika (Nasdaq 100, S&P 500, Bovespa), Eropa (DAX, Euro Stoxx 50, FTSE 100), Asia & EM (Nikkei, Hang Seng, Shanghai, Nifty 50, KOSPI, ASX 200, IHSG, MSCI EM), forex (EUR, JPY, GBP, AUD, CNY, IDR), logam, minyak WTI & Brent, tembaga, Bitcoin.
+- **Makro global** (BIS, tanpa key): suku bunga kebijakan, inflasi y/y, suku bunga riil, dan neraca bank sentral untuk AS, Kawasan Euro, Inggris, Jepang, Tiongkok, India, Indonesia, Korea, Australia, Brasil, Swiss.
+- **Likuiditas bank sentral global**: total aset Fed + ECB + BoJ + PBoC + BoE + SNB dalam USD; ikut jadi faktor di Global Liquidity Index.
+- Negara/aset baru cukup ditambah di `pipeline/config.yaml` (`assets` dan `global_macro.countries`).
 
 ## Setup (±10 menit)
 1. Buat repo GitHub baru, misalnya `macro-terminal`, lalu upload seluruh isi folder ini (termasuk folder `.github`).

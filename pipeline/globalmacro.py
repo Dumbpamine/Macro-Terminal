@@ -50,16 +50,23 @@ def global_cb_assets(raw: dict, walcl: pd.Series | None, banks: list[str]) -> pd
     m.index = m.index + pd.offsets.MonthEnd(0)
     idx = pd.date_range(m.index.min(), pd.Timestamp.utcnow().tz_localize(None), freq="W-WED")
     w = m.reindex(m.index.union(idx)).ffill().reindex(idx)
-    if walcl is not None and len(walcl) and "US" in w:
-        fed = walcl.resample("W-WED").last().reindex(idx).ffill() / 1e3  # juta -> miliar USD
-        w["US"] = fed.combine_first(w["US"])
-    tot = w.sum(axis=1, min_count=max(1, len(cols) - 1)) / 1e3  # miliar -> triliun
+    if walcl is not None and len(walcl) and "US" in banks:
+        # BIS WS_CBTA tidak memuat Fed: pakai H.4.1 mingguan (juta -> miliar USD)
+        fed = walcl.resample("W-WED").last().reindex(idx).ffill() / 1e3
+        w["US"] = fed.combine_first(w["US"]) if "US" in w else fed
+    tot = w.sum(axis=1, min_count=max(1, w.shape[1] - 1)) / 1e3  # miliar -> triliun
     return tot.dropna()
 
 
-def table(raw: dict, countries: list[dict], close: pd.DataFrame) -> list[dict]:
+def table(raw: dict, countries: list[dict], close: pd.DataFrame, walcl: pd.Series | None = None) -> list[dict]:
     """Ringkasan per negara: suku bunga, inflasi, suku bunga riil, neraca BS, saham & mata uang 1 bulan."""
     rate, cpi, cbta = raw.get("rate"), raw.get("cpi"), raw.get("cbta")
+    if cbta is not None and walcl is not None and len(walcl) and "US" not in cbta:
+        cbta = cbta.copy()
+        fed = walcl.resample("ME").last() / 1e3  # juta -> miliar USD, akhir bulan
+        fed.index = fed.index.to_period("M").to_timestamp()
+        cbta = cbta.reindex(cbta.index.union(fed.index))
+        cbta["US"] = fed
 
     def last(df, c):
         if df is None or c not in df:

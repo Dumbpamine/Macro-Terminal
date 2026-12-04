@@ -488,6 +488,9 @@ def main():
         },
     }
 
+    import summary as X
+
+    result["exec"] = safe(issues, "Ringkasan eksekutif", X.build, result) or {}
     payload = json.dumps(clean(result), ensure_ascii=False, separators=(",", ":"))
     fname = "demo.json" if args.demo else "latest.json"
     (out_dir / fname).write_text(payload)

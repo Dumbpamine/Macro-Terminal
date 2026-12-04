@@ -116,6 +116,10 @@ tbody tr:hover td{color:#fff}
 dialog{border:1px solid var(--amber);background:var(--bg);color:var(--ink);border-radius:0;max-width:440px;width:calc(100% - 32px)}
 dialog input{width:100%;padding:10px;border:1px solid var(--rule);border-radius:0;font-size:16px;background:var(--bg);margin:8px 0}
 .empty{color:var(--mute);font-size:13.5px}
+.exec{border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0 16px;font-size:13.5px;max-width:110ch}.exec:empty{display:none}
+.exec .exl{color:var(--amber);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.exec .exh{color:#fff;font-weight:600;margin:4px 0 6px}.exec ul{margin:0;padding-left:18px}.exec li{margin:2px 0}
+.exec .exs{margin:8px 0 0}.exec .exs b{color:var(--slate)}
 footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 @media(max-width:900px){.g2,.g2e,.dtl,.g3{grid-template-columns:minmax(0,1fr)}.kpi{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
 @media(max-width:600px){.hide-s{display:none}.cbar{display:none}table{font-size:13px}th,td{padding:7px 5px}th button:after{content:''}.kpi .v{font-size:22px}}
@@ -137,13 +141,14 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
 </div></nav>
 <main class="wrap">
-<div id="ringkas" data-page="ringkasan"><div class="kpis" id="kpis"></div><div id="brief"></div></div>
+<div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
 <section id="fokus" data-page="ringkasan">
   <h2>Fokus</h2>
   <p class="lede">Watchlist kamu. Tambah atau hapus dengan ☆ di tabel aset; tersimpan di browser ini.</p>
   <div class="cards" id="cards"></div>
 </section>
 
+<div class="exec" data-ex="likuiditas" data-page="makro" style="margin-top:20px"></div>
 <section class="g2" id="likuiditas" data-page="makro">
   <div>
     <h2 id="liqTitle">Likuiditas global</h2>
@@ -167,7 +172,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="global" data-page="makro">
   <h2>Makro global</h2>
-  <p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
+  <div class="exec" data-ex="global"></div><p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
   <div class="g2">
     <div class="scroll"><table id="glTbl"></table></div>
     <div>
@@ -181,6 +186,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="regime" data-page="makro">
   <h2 id="regTitle">Regime risk-on / risk-off</h2>
+  <div class="exec" data-ex="regime"></div>
   <p class="lede" id="regLede"></p>
   <div class="legend" id="regLegend"></div>
   <div class="fig" id="regChart"></div>
@@ -193,6 +199,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="vol" data-page="vol">
   <h2 id="volTitle">Volatilitas & opsi</h2>
+  <div class="exec" data-ex="vol"></div>
   <p class="lede" id="volLede"></p>
   <div class="g2e">
     <div>
@@ -213,6 +220,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="narasi" data-page="narasi">
   <h2 id="narTitle">Narasi pasar</h2>
+  <div class="exec" data-ex="narasi"></div>
   <p class="lede" id="narLede"></p>
   <div class="g2">
     <div class="scroll"><table id="themeTbl"></table></div>
@@ -224,6 +232,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="event" data-page="event">
   <h2 id="evTitle">Event & skenario</h2>
+  <div class="exec" data-ex="event"></div>
   <p class="lede" id="evLede"></p>
   <div class="scroll"><table id="scTbl"></table></div>
   <div class="g2e" style="margin-top:20px">
@@ -239,6 +248,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="scroll"><table id="tbl"></table></div>
   <div id="detail" style="margin-top:26px">
     <h2 id="dTitle">Detail aset</h2>
+    <div class="exec" id="exAsset"></div>
     <p class="lede" id="dLede"></p>
     <div class="dtl">
       <div>
@@ -263,6 +273,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <section id="kualitas" data-page="backtest">
   <h2 id="qTitle">Kualitas forecast distribusi</h2>
+  <div class="exec" data-ex="kualitas"></div>
   <p class="lede" id="qLede"></p>
   <div class="tabs" id="qH" role="tablist" aria-label="Horizon"></div>
   <div class="kpis" id="qKpis"></div>
@@ -283,6 +294,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 </section>
 <section id="backtest" data-page="backtest">
   <h2 id="btTitle">Backtest walk-forward</h2>
+  <div class="exec" data-ex="backtest"></div>
   <p class="lede" id="btLede"></p>
   <div class="kpis" id="btKpis" style="border-top:1px solid var(--rule)"></div>
   <div class="g2" style="margin-top:20px">
@@ -306,6 +318,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div id="track" style="font-size:13.5px"></div>
 </section>
 
+<div class="exec" data-ex="data" data-page="data" style="margin-top:20px"></div>
 <section class="g3" id="data" data-page="data">
   <div><h2>Status model</h2><ul class="list" id="models"></ul></div>
   <div><h2>Alert</h2><ul class="list" id="alerts"></ul></div>
@@ -593,6 +606,7 @@ function renderDetail(){
     g+=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;s.innerHTML=g;
     const r=s.querySelector('rect');r.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(N-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(N-1))));
       if(i<nH)showTip(e,`Hari ${i-o}: ${esc(fp(hist[i]))}`);else{const j=i-o;showTip(e,`<b>+${j} hari bursa</b><br>95%: ${esc(fp(fan.q95[j]))}<br>75%: ${esc(fp(fan.q75[j]))}<br>Median: ${esc(fp(fan.q50[j]))}<br>25%: ${esc(fp(fan.q25[j]))}<br>5%: ${esc(fp(fan.q05[j]))}`)}};r.onmouseleave=hideTip});
+  $('#exAsset').innerHTML=exBox(a.exec);
   const fc=a.forecast||{};
   $('#hzn').innerHTML=`<thead><tr><th>Horizon</th><th>M0 base</th><th>M1 opsi</th><th>M2 regime</th><th>M3 ML</th><th>Gabungan</th><th class="hide-s">Rentang 5–95%</th><th title="Fractional Kelly dari distribusi simulasi: fraksi × argmax E[log(1+f·R)]. Angka kecil = full Kelly.">Kelly ${kfl(Object.values(fc)[0]?.kelly_frac)}</th></tr></thead><tbody>`+Object.entries(fc).map(([h,v])=>`<tr><td>${h.replace('d',' hari')}</td><td class="num">${pc(v.p0,1)}</td><td class="num">${pc(v.p1,1)}</td><td class="num">${pc(v.p2,1)}</td><td class="num">${pc(v.p3,1)}</td><td class="num" title="bobot ${esc(Object.entries(v.w||{}).map(([k,x])=>k+' '+x).join(', '))}"><b>${pc(v.pstar,1)}</b></td><td class="num hide-s">${sg(v.q_pct[0],1)}% / ${sg(v.q_pct[4],1)}%</td><td class="num ${cls(v.kelly)}">${v.kelly>0?'Long ':v.kelly<0?'Short ':''}${pc(Math.abs(v.kelly),1)}${v.kelly_full!=null?`<span style="display:block;font-size:11px;color:var(--mute)">full ${pc(Math.abs(v.kelly_full),0)}</span>`:''}</td></tr>`).join('')+'</tbody>';
   const lm=a.liqmap;
@@ -668,6 +682,10 @@ function renderQuant(){
   $('#qAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
 }
 
+/* ---------- ringkasan eksekutif ---------- */
+const exBox=e=>e?`<div class="exl">Ringkasan eksekutif</div><p class="exh">${esc(e.head)}</p>${e.points?.length?`<ul>${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${e.so?`<p class="exs"><b>Artinya:</b> ${esc(e.so)}</p>`:''}`:'';
+function renderExec(){const E=D.exec||{};document.querySelectorAll('[data-ex]').forEach(el=>{el.innerHTML=exBox(E[el.dataset.ex])})}
+
 /* ---------- lists ---------- */
 function renderLists(){
   const m=D.meta;
@@ -678,7 +696,7 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderQuant,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderQuant,renderBacktest,renderLists,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
 const PAGES=['ringkasan','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);

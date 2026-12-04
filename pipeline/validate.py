@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 # Batas basi (hari kalender) per frekuensi
-STALE_DAYS = {"daily": 6, "weekly": 12, "monthly": 50}
+STALE_DAYS = {"daily": 6, "weekly": 12, "monthly": 80}  # seri bulanan bertanggal awal bulan + jeda rilis ±6 minggu
 
 FRED_FREQ = {
     "WALCL": "weekly", "WDTGAL": "weekly", "RRPONTSYD": "daily", "DFII10": "daily",

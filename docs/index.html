@@ -116,6 +116,10 @@ tbody tr:hover td{color:#fff}
 dialog{border:1px solid var(--amber);background:var(--bg);color:var(--ink);border-radius:0;max-width:440px;width:calc(100% - 32px)}
 dialog input{width:100%;padding:10px;border:1px solid var(--rule);border-radius:0;font-size:16px;background:var(--bg);margin:8px 0}
 .empty{color:var(--mute);font-size:13.5px}
+.modal{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px;font-size:13px}.modal label{color:var(--amber);text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+.modal input{background:var(--bg);border:1px solid var(--rule);padding:8px 10px;width:16em;font-size:15px}.modal input:focus{outline:2px solid var(--slate);border-color:var(--slate)}.modal span{color:var(--mute);font-size:12px}
+.abar{display:flex;height:26px;border:1px solid var(--rule);margin-top:6px}.abar i{display:block;height:100%;border-right:1px solid var(--bg)}
+tr.zero td{color:var(--grey)}
 .exec{border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0 16px;font-size:13.5px;max-width:110ch}.exec:empty{display:none}
 .exec .exl{color:var(--amber);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 .exec .exh{color:#fff;font-weight:600;margin:4px 0 6px}.exec ul{margin:0;padding-left:18px}.exec li{margin:2px 0}
@@ -138,7 +142,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
+  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-alokasi" data-p="alokasi">Alokasi</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
 </div></nav>
 <main class="wrap">
 <div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
@@ -149,6 +153,39 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 </section>
 
 <div class="exec" data-ex="likuiditas" data-page="makro" style="margin-top:20px"></div>
+<section id="alokasi" data-page="alokasi">
+  <h2 id="alTitle">Alokasi berbasis likuiditas</h2>
+  <div class="exec" data-ex="alokasi"></div>
+  <p class="lede" id="alLede"></p>
+  <div id="alBody">
+  <div class="modal"><label for="modalIn">Modal kamu (Rp)</label><input id="modalIn" inputmode="numeric" autocomplete="off" placeholder="mis. 100.000.000"><span id="modalNote">Tersimpan di browser ini saja.</span></div>
+  <div class="kpis" id="alKpis" style="border-top:1px solid var(--rule)"></div>
+  <h3 style="margin-top:20px">Komposisi</h3>
+  <div class="abar" id="alBar"></div>
+  <div class="legend" id="alLegend"></div>
+  <h3 style="margin-top:20px">Pilihan aset dan sensitivitas likuiditas</h3>
+  <p class="lede" style="font-size:12.5px">Beta = perubahan return 1 bulan ke depan saat Global Liquidity Index naik 1σ (t-stat Newey-West; |t| ≥ 2 kira-kira signifikan). Kolom "Likuiditas ↑ / ↓" = rata-rata return 1 bulan historis saat GLI &gt; +0,5 vs &lt; −0,5.</p>
+  <div class="scroll"><table id="alTbl"></table></div>
+  <button class="chip" type="button" id="alAll" style="margin-top:8px"></button>
+  <div class="g2e" style="margin-top:24px">
+    <div>
+      <h3>Backtest walk-forward</h3>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Dengan likuiditas</span><span><i style="background:var(--amber)"></i>Tanpa likuiditas</span><span><i style="background:var(--grey)"></i>Equal-weight</span></div>
+      <div class="fig" id="alCurve"></div>
+      <div class="scroll" style="margin-top:10px"><table id="alStats"></table></div>
+    </div>
+    <div>
+      <h3>Porsi investasi vs likuiditas</h3>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Porsi investasi (%)</span></div>
+      <div class="fig sm" id="alExp"></div>
+      <div class="legend"><span><i style="background:var(--amber)"></i>Global Liquidity Index (point-in-time)</span></div>
+      <div class="fig sm" id="alGli"></div>
+      <p class="lede" style="font-size:12.5px;margin-top:8px" id="alRule"></p>
+    </div>
+  </div>
+  </div>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode: sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi dengan standard error Newey-West (1987), shrinkage James-Stein, komposisi mean-variance (Markowitz, 1952), dan porsi investasi yang mengikuti expected return kondisional ala Moreira &amp; Muir (2017, <i>Journal of Finance</i>). Semua estimasi walk-forward, tanpa data masa depan.</p>
+</section>
 <section class="g2" id="likuiditas" data-page="makro">
   <div>
     <h2 id="liqTitle">Likuiditas global</h2>
@@ -682,6 +719,47 @@ function renderQuant(){
   $('#qAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
 }
 
+/* ---------- alokasi ---------- */
+const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1','#c3e88d','#f78c6c','#89ddff','#bb86fc','#ff5370'];
+const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
+const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
+function renderAlloc(){
+  const Al=D.allocation;
+  $('#alBody').hidden=!Al;
+  if(!Al){$('#alLede').textContent='Alokasi belum bisa dihitung di run ini (butuh data likuiditas).';return}
+  const M=getModal(),bt=Al.backtest,sz=Al.sizing||{},L=D.liquidity||{};
+  const inp=$('#modalIn');if(document.activeElement!==inp)inp.value=M?M.toLocaleString('id-ID'):'';
+  $('#alTitle').textContent=`Alokasi: investasikan ${pc(Al.invested)} modal, ${pc(Al.cash)} kas`;
+  $('#alLede').textContent=`Komposisi dipilih dari expected return yang bergantung pada likuiditas, volatilitas, dan korelasi. Besaran investasi = porsi dasar ${pc(sz.base)} × expected return keranjang saat ini ÷ rata-rata historisnya, jadi naik saat likuiditas mendukung dan turun saat menekan. Data per ${Al.as_of}.`;
+  const held=Al.assets.filter(a=>a.w>0);
+  $('#alKpis').innerHTML=[
+    ['Porsi investasi',pc(Al.invested),`kas ${pc(Al.cash)} · porsi dasar ${pc(sz.base)}`+(M?`<br>${rp(M*Al.invested)} diinvestasikan`:'')],
+    ['Sinyal likuiditas',sg(Al.signal.gli,2),`GLI point-in-time · momentum 4 mgg ${sg(Al.signal.mom,2)} · ${esc(L.state||'')}`],
+    ['Bukti likuiditas → keranjang',sz.t_gli!=null?'t '+sg(sz.t_gli,1):'—',sz.beta_gli!=null?`+1σ GLI → ${sg(sz.beta_gli,1)}%/thn · momentum t ${sg(sz.t_mom,1)}`:'belum cukup data'],
+    ['Ekspektasi portofolio',sg(Al.exp_ret,1)+'%',`per tahun · vol ${nf(Al.exp_vol,1)}% · kas ${nf(Al.rf_ann,2)}%`],
+    ...(bt?[['Sharpe backtest',nf(bt.liq.sharpe,2),`tanpa likuiditas ${nf(bt.static.sharpe,2)} · EW ${nf(bt.ew.sharpe,2)}<br>P(lebih baik dari tanpa likuiditas) <b class="${bt.p_beats_static>=.9?'up':bt.p_beats_static<.5?'dn':''}">${pc(bt.p_beats_static)}</b>`]]:[]),
+  ].map(([l,v,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  const segs=[...held.map((a,i)=>({n:a.name,w:a.w,c:PAL[i%PAL.length]})),{n:'Kas',w:Al.cash,c:'#2a2a2a'}].filter(x=>x.w>0.0005);
+  $('#alBar').innerHTML=segs.map(x=>`<i style="width:${x.w*100}%;background:${x.c}" title="${esc(x.n)} ${pc(x.w,1)}"></i>`).join('');
+  $('#alLegend').innerHTML=segs.map(x=>`<span><i style="background:${x.c}"></i>${esc(x.n)} ${pc(x.w,1)}${M?' · '+rp(M*x.w):''}</span>`).join('');
+  const why=a=>{const r=[];r.push(Math.abs(a.t_gli)>=2?(a.beta_gli>0?'pro-likuiditas':'anti-likuiditas'):'netral likuiditas');
+    if(Math.abs(a.mu_liq_ann)>=0.5)r.push(`efek sekarang ${sg(a.mu_liq_ann,1)}%/thn`);
+    if(a.w>0&&a.w_static===0)r.push('masuk karena likuiditas');else if(a.w===0&&a.w_static>0)r.push('keluar karena likuiditas');else if(a.w>0)r.push('return/risiko tinggi');return r.join(' · ')};
+  const rows=alAll?Al.assets:Al.assets.filter(a=>a.w>0||a.w_static>0);
+  $('#alTbl').innerHTML=`<thead><tr><th>Aset</th><th>Bobot</th>${M?'<th>Nominal</th>':''}<th class="hide-s" title="Tanpa sinyal likuiditas">Bobot statis</th><th title="Expected return per tahun = drift + efek likuiditas">E[return]/thn</th><th class="hide-s">Efek likuiditas</th><th class="hide-s">Vol</th><th title="Perubahan return 1 bulan per +1σ GLI">Beta GLI /bln</th><th class="hide-s">Likuiditas ↑ / ↓</th><th class="l hide-s">Catatan</th></tr></thead><tbody>`+
+    rows.map(a=>`<tr class="click ${a.w>0?'':'zero'}" data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td class="num"><b>${a.w>0?pc(a.w,1):'—'}</b></td>${M?`<td class="num">${a.w>0?rp(M*a.w):'—'}</td>`:''}<td class="num hide-s">${a.w_static>0?pc(a.w_static,1):'—'}</td><td class="num ${cls(a.mu_ann)}">${sg(a.mu_ann,1)}%</td><td class="num hide-s ${cls(a.mu_liq_ann)}">${sg(a.mu_liq_ann,1)}%</td><td class="num hide-s">${nf(a.vol_ann,0)}%</td><td class="num ${Math.abs(a.t_gli)>=2?cls(a.beta_gli):''}">${sg(a.beta_gli,1)}%<span style="display:block;font-size:11px;color:var(--mute)">t ${sg(a.t_gli,1)}</span></td><td class="num hide-s">${sg(a.ret_exp,1)}% / ${sg(a.ret_con,1)}%</td><td class="l hide-s" style="font-size:12.5px">${esc(why(a))}</td></tr>`).join('')+'</tbody>';
+  $('#alAll').textContent=alAll?'Tampilkan yang dipilih saja':`Tampilkan semua ${Al.assets.length} aset`;
+  $('#alTbl').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
+  if(bt){lineChart($('#alCurve'),{xs:bt.curve.map(x=>x.d),series:[{name:'Dengan likuiditas',values:bt.curve.map(x=>x.liq),color:css('--slate')},{name:'Tanpa likuiditas',values:bt.curve.map(x=>x.static),color:css('--amber')},{name:'Equal-weight',values:bt.curve.map(x=>x.ew),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
+    $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Sharpe</th><th>Max DD</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas (porsi tetap)',bt.static],['Equal-weight 100%',bt.ew]].map(([n,x])=>`<tr><td>${n}</td><td class="num">${nf(x.cagr,1)}%</td><td class="num">${nf(x.vol,1)}%</td><td class="num"><b>${nf(x.sharpe,2)}</b></td><td class="num">${nf(x.maxdd,1)}%</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
+    const E=bt.exposure||[];lineChart($('#alExp'),{xs:E.map(x=>x.d),series:[{name:'Porsi investasi',values:E.map(x=>x.exp*100),color:css('--slate')}],yfmt:v=>v==null?'—':nf(v,0)+'%',area:true});
+    lineChart($('#alGli'),{xs:E.map(x=>x.d),series:[{name:'GLI',values:E.map(x=>x.gli),color:css('--amber')}],yfmt:v=>v==null?'—':nf(v,1),zero:true});
+    $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`}
+  else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent='Histori belum cukup untuk backtest.'}
+}
+let alAll=false;$('#alAll').onclick=()=>{alAll=!alAll;renderAlloc()};
+$('#modalIn').addEventListener('change',e=>{const v=+String(e.target.value).replace(/[^0-9]/g,'');ls.set('mt_modal',v>0?String(v):null);if(D)renderAlloc()});
+
 /* ---------- ringkasan eksekutif ---------- */
 const exBox=e=>e?`<div class="exl">Ringkasan eksekutif</div><p class="exh">${esc(e.head)}</p>${e.points?.length?`<ul>${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${e.so?`<p class="exs"><b>Artinya:</b> ${esc(e.so)}</p>`:''}`:'';
 function renderExec(){const E=D.exec||{};document.querySelectorAll('[data-ex]').forEach(el=>{el.innerHTML=exBox(E[el.dataset.ex])})}
@@ -696,8 +774,8 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderQuant,renderBacktest,renderLists,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
-const PAGES=['ringkasan','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderQuant,renderBacktest,renderLists,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
+const PAGES=['ringkasan','alokasi','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
   document.querySelectorAll('nav [data-p]').forEach(a=>{if(a.dataset.p===p){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});

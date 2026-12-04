@@ -10,21 +10,19 @@ jobs:
       - shell: bash
         run: |
           set +e
-          q(){ echo "== $1 / $2"; curl -sg -m 40 "https://api.db.nomics.world/v22/series/$1?q=$2&limit=15&observations=false" | jq -r '.series.docs[]? | [.series_code, .series_name] | @tsv' | cut -c1-200; }
-          q FED/H41 "total+assets"
-          q FED/H41 "treasury+general+account"
-          q FED/H41 "reverse+repurchase"
-          q FED/H15 "10-year"
-          q FED/H15 "2-year"
-          q FED/H15 "inflation-indexed"
-          q FED/H10 "broad"
-          q FED/G17 "total+index"
-          q BLS/cu "CUSR0000SA0"
-          echo "== obs sample"
-          curl -sg -m 40 "https://api.db.nomics.world/v22/series/BLS/cu/CUSR0000SA0?observations=1" | jq -c '.series.docs[0] | {p: .period[-3:], v: .value[-3:], n: (.period|length)}'
-          echo "== fiscaldata"
-          curl -sg -m 40 "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance?page[size]=6&sort=-record_date&fields=record_date,account_type,open_today_bal,close_today_bal" | head -c 1500; echo
-          curl -sg -m 40 "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance?page[size]=4&filter=record_date:eq:2019-06-05&fields=record_date,account_type,open_today_bal,close_today_bal" | head -c 1500; echo
-          echo "== nyfed sofr"
-          curl -s -m 40 "https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=2026-11-25" | head -c 400; echo
-          curl -s -m 40 "https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json?startDate=2014-01-01" | jq '.repo.operations | length, .[-1]'
+          q(){ echo "== $1 / $2"; curl -sg -m 40 "https://api.db.nomics.world/v22/series/$1?q=$2&limit=12&observations=false" | jq -r '.series.docs[]? | [.series_code, .series_name] | @tsv' | cut -c1-160; }
+          o(){ echo "== obs $1"; curl -sg -m 40 "https://api.db.nomics.world/v22/series/$1?observations=1" | jq -c '.series.docs[0] | {name: .series_name[0:90], p: .period[-2:], v: .value[-2:], first: .period[0], n: (.period|length)}'; }
+          q FED/H41 "total+assets+wednesday+level+eliminations"
+          q FED/H41 "RESPPANWW"
+          q FED/H15 "reserve+balances"
+          q FED/G17 "industrial+production+total+index"
+          q FED/G17 "B50001"
+          o FED/H41/RESPPANWW_N.WW
+          o FED/H41/RESPPLLDT_N.WW
+          o FED/H15/RIFLGFCY10_N.B
+          o FED/H15/RIFLGFCY10_XII_N.B
+          o FED/H10/JRXWTFB_N.B
+          o FED/G17/IP.B50001.S
+          echo "== bls"
+          curl -s -m 40 "https://api.bls.gov/publicAPI/v1/timeseries/data/CUSR0000SA0?startyear=2016&endyear=2026" | head -c 600; echo
+          curl -s -m 40 -X POST -H 'Content-Type: application/json' -d '{"seriesid":["CUSR0000SA0"],"startyear":"2008","endyear":"2017"}' "https://api.bls.gov/publicAPI/v1/timeseries/data/" | head -c 300; echo

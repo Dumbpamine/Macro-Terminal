@@ -55,6 +55,10 @@ def overview(res: dict) -> dict:
         pts.append("Terendah: " + ", ".join(f"{n} {_p(f['pstar'])}" for n, f in dn) + ".")
     if V.get("state"):
         pts.append(f"Volatilitas {V['state']}, VIX/VIX3M {V.get('ratio')}, VIX di persentil {_pct(V.get('vix_pct'))}.")
+    Al = res.get("allocation")
+    if Al:
+        top = [a["name"] for a in Al["assets"] if a["w"] > 0][:3]
+        pts.append(f"Alokasi likuiditas: {_p(Al['invested'])} investasi, {_p(Al['cash'])} kas" + (f"; terbesar {', '.join(top)}." if top else "."))
     th = ((res.get("narrative") or {}).get("themes") or [])
     if th:
         pts.append(f"Narasi terkuat: {th[0]['label']} (z {_s(th[0].get('zI'))}, {th[0].get('state', '').lower()}).")
@@ -263,6 +267,43 @@ def data(res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so}
 
 
+def allocation(res: dict) -> dict | None:
+    Al = res.get("allocation")
+    if not Al:
+        return None
+    sz, bt = Al.get("sizing") or {}, Al.get("backtest") or {}
+    L = res.get("liquidity") or {}
+    held = [a for a in Al["assets"] if a["w"] > 0]
+    st = LIQ.get(L.get("state"), L.get("state") or "—")
+    head = (f"Investasikan {_p(Al['invested'])} modal dan simpan {_p(Al['cash'])} sebagai kas; likuiditas {st} "
+            f"(GLI {_s(Al['signal'].get('gli'), 2)}, momentum {_s(Al['signal'].get('mom'), 2)}).")
+    pts = []
+    if held:
+        pts.append("Pilihan: " + ", ".join(f"{a['name']} {_p(a['w'], 1)}" for a in held[:6]) + ".")
+    sens = [a for a in Al["assets"] if abs(a.get("t_gli") or 0) >= 2]
+    if sens:
+        pos = [a["name"] for a in sens if a["beta_gli"] > 0]
+        neg = [a["name"] for a in sens if a["beta_gli"] < 0]
+        pts.append(f"Aset yang terbukti naik saat likuiditas deras: {', '.join(pos[:5]) or 'tidak ada'}; justru turun: {', '.join(neg[:5]) or 'tidak ada'}.")
+    if sz.get("t_gli") is not None:
+        pts.append(f"Keranjang pilihan: +1σ GLI → {_s(sz.get('beta_gli'), 1, '%')}/thn (t {_s(sz.get('t_gli'), 1)}). "
+                   f"Expected return sekarang {_s(sz.get('mu_p'), 1, '%')}/thn vs rata-rata {_s(sz.get('mu_p_avg'), 1, '%')}/thn.")
+    if bt.get("liq"):
+        pts.append(f"Backtest sejak {bt['start']}: Sharpe {bt['liq'].get('sharpe')} vs tanpa likuiditas {bt['static'].get('sharpe')} "
+                   f"vs equal-weight {bt['ew'].get('sharpe')}; max drawdown {bt['liq'].get('maxdd')}%.")
+    pb = bt.get("p_beats_static")
+    if pb is None:
+        so = "Histori belum cukup untuk membuktikan nilai tambah sinyal likuiditas."
+    elif pb >= 0.9:
+        so = f"Sinyal likuiditas terbukti menambah nilai di backtest (P {_p(pb)}); porsi investasi layak diikuti saat likuiditas berubah."
+    elif pb >= 0.6:
+        so = f"Sinyal likuiditas cenderung membantu (P {_p(pb)}) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat."
+    else:
+        so = (f"Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P {_p(pb)}). "
+              "Anggap komposisi sebagai diversifikasi berbasis risiko, dan jangan menaikkan porsi investasi hanya karena likuiditas.")
+    return {"head": head, "points": pts, "so": so}
+
+
 # ------------------------------------------------------------------ per aset
 def asset(a: dict, res: dict) -> dict | None:
     fc = a.get("forecast") or {}
@@ -309,7 +350,7 @@ def asset(a: dict, res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so.strip()}
 
 
-SECTIONS = {"ringkasan": overview, "likuiditas": liquidity, "global": global_macro, "regime": regime, "vol": vol,
+SECTIONS = {"ringkasan": overview, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "regime": regime, "vol": vol,
             "narasi": narrative, "event": event, "kualitas": quality, "backtest": backtest, "data": data}
 
 

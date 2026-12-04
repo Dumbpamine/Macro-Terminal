@@ -375,7 +375,7 @@ def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8
 
 
 # ---------------------------------------------------------------- Cadangan narasi: Wikipedia pageviews + Google News RSS
-WIKI_UA = {"User-Agent": "macro-terminal/0.2 (https://github.com/rifqitheintrovert/Macro-Terminal; personal research)"}
+WIKI_UA = {"User-Agent": "macro-terminal/0.2 (https://github.com/Dumbpamine/Macro-Terminal; personal research)"}
 
 
 def fetch_wiki_pageviews(article: str, days: int = 95) -> pd.Series:

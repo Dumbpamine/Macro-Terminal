@@ -410,11 +410,14 @@ def forecast_asset(
     seed: int = 11,
     kelly_cap: float = 1.0,
     extra: dict | None = None,
+    dist: dict | None = None,
 ) -> dict:
     """M0 base rate + M1 options-implied + M2 regime-switching MC + M3 ML
     -> log opinion pool (bobot dinormalisasi atas model yang tersedia) -> shrink -> Kelly.
     extra = {h: {"m1": p, "m3": p}} untuk model yang dihitung di modul lain."""
     extra = extra or {}
+    dist = dist or {}
+    use = dist.get("use") or {}
     rng = np.random.default_rng(seed)
     r = np.log(c).diff().dropna()
     # state harian = state minggu yang sudah selesai sebelum hari itu (hindari look-ahead)
@@ -460,8 +463,11 @@ def forecast_asset(
         tot = sum(ws.values()) or 1.0
         pstar = float(_sig(sum(ws[k] / tot * _logit(probs[k]) for k in probs)))
         pt = p0 + shrink * (pstar - p0)
-        q = np.percentile(cum[:, h - 1], [5, 25, 50, 75, 95])
-        kel = fractional_kelly(np.expm1(cum[:, h - 1]), pt, kelly_k, kelly_cap)
+        # distribusi magnitude: FHS (vol saat ini) kalau lolos validasi walk-forward, selain itu MC regime
+        fhs = use.get(h) and h in (dist.get("samples") or {})
+        R_h = dist["samples"][h] if fhs else cum[:, h - 1]
+        q = np.percentile(R_h, [5, 25, 50, 75, 95])
+        kel = fractional_kelly(np.expm1(R_h), pt, kelly_k, kelly_cap)
         kelly = kel["frac"]
         out[f"{h}d"] = {
             "p0": round(p0, 3),
@@ -478,8 +484,16 @@ def forecast_asset(
             "kelly_full": kel["full"],
             "kelly_frac": kelly_k,
             "kelly_g": kel["g_frac"],                 # ekspektasi log-growth per horizon di fraksi ini (%)
+            "dist": "fhs" if fhs else "mc",
+            "vol": (dist.get("vol") or {}).get(h),    # vol tahunan yang diharapkan sepanjang horizon (%)
         }
     qs = np.percentile(cum, [5, 25, 50, 75, 95], axis=0)
+    fan_src = "mc"
+    mid = sorted(horizons)[len(horizons) // 2]
+    ff = dist.get("fan") or {}
+    if use.get(mid) and all(d in ff for d in range(1, H + 1)):
+        qs = np.array([ff[d] for d in range(1, H + 1)]).T
+        fan_src = "fhs"
     step = 1
     fan = {
         "days": list(range(0, H + 1, step)),
@@ -488,6 +502,7 @@ def forecast_asset(
         "q50": [price] + [round(price * float(np.exp(x)), 6) for x in qs[2]],
         "q75": [price] + [round(price * float(np.exp(x)), 6) for x in qs[3]],
         "q95": [price] + [round(price * float(np.exp(x)), 6) for x in qs[4]],
+        "src": fan_src,
     }
     return {"horizons": out, "fan": fan}
 
@@ -511,7 +526,11 @@ def evaluate_track(log: pd.DataFrame, closes: dict[str, pd.Series], min_n: int =
         h = int(x["h"])
         if len(after) < h:
             continue
-        rec = {"o": float(after.iloc[h - 1] > x["price"]), "h": h, "star": x["pstar"]}
+        px_h = float(after.iloc[h - 1])
+        rec = {"o": float(px_h > x["price"]), "h": h, "star": x["pstar"], "date": x["run_date"]}
+        for k in ("q05", "q25", "q75", "q95"):
+            rec[k] = x[k] if k in x and pd.notna(x.get(k)) else np.nan
+        rec["px"] = px_h
         for m, col in (("m0", "p0"), ("m1", "p1"), ("m2", "p2"), ("m3", "p3")):
             rec[m] = x[col] if col in x and pd.notna(x.get(col)) else np.nan
         rows.append(rec)
@@ -535,4 +554,17 @@ def evaluate_track(log: pd.DataFrame, closes: dict[str, pd.Series], min_n: int =
         for b, g in ev.groupby("bin", observed=True)
     ]
     bss = round(1 - brier["star"] / brier["m0"], 3) if brier.get("m0") else None
-    return {"n_matured": int(len(ev)), "brier": brier, "bss_vs_base": bss, "weights": weights, "active": active, "calibration": calib}
+    ci = None
+    try:
+        from ml import bss_ci
+        ci = bss_ci(ev.rename(columns={"star": "p", "m0": "base", "o": "y"}), block_weeks=4, reps=500)
+    except Exception:
+        pass
+    cov = {}
+    iv = ev.dropna(subset=["q05", "q95"])
+    if len(iv):
+        cov = {"n": int(len(iv)),
+               "cov90": round(float(((iv["px"] >= iv["q05"]) & (iv["px"] <= iv["q95"])).mean()), 3),
+               "cov50": round(float(((iv["px"] >= iv["q25"]) & (iv["px"] <= iv["q75"])).mean()), 3)}
+    return {"n_matured": int(len(ev)), "brier": brier, "bss_vs_base": bss, "bss_ci": ci, "coverage": cov,
+            "weights": weights, "active": active, "calibration": calib}

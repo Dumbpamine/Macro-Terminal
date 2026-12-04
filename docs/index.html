@@ -134,7 +134,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Backtest</a><a href="#p-data" data-p="data">Data</a>
+  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
 </div></nav>
 <main class="wrap">
 <div id="ringkas" data-page="ringkasan"><div class="kpis" id="kpis"></div><div id="brief"></div></div>
@@ -261,6 +261,26 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
+<section id="kualitas" data-page="backtest">
+  <h2 id="qTitle">Kualitas forecast distribusi</h2>
+  <p class="lede" id="qLede"></p>
+  <div class="tabs" id="qH" role="tablist" aria-label="Horizon"></div>
+  <div class="kpis" id="qKpis"></div>
+  <div class="g2" style="margin-top:20px">
+    <div>
+      <h3>Coverage interval: model vol saat ini (FHS) vs return historis mentah</h3>
+      <p class="lede" style="font-size:12.5px">Interval 90% yang jujur memuat ±90% hasil, baik saat pasar tenang maupun panik. Model yang mengabaikan volatilitas terlalu lebar saat tenang dan terlalu sempit saat panik.</p>
+      <div class="scroll"><table id="qTbl"></table></div>
+    </div>
+    <div>
+      <h3>Histogram PIT</h3>
+      <div class="fig" id="pit" style="height:200px"></div>
+      <p class="lede" style="font-size:12.5px;margin-top:6px">Posisi hasil aktual di dalam distribusi forecast. Rata (semua ≈10%) = distribusi terkalibrasi. Bentuk U = terlalu sempit, bentuk ∩ = terlalu lebar, miring = bias arah.</p>
+    </div>
+  </div>
+  <h3 style="margin-top:20px">Per aset</h3>
+  <div class="scroll"><table id="qAsset"></table></div>
+</section>
 <section id="backtest" data-page="backtest">
   <h2 id="btTitle">Backtest walk-forward</h2>
   <p class="lede" id="btLede"></p>
@@ -280,7 +300,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
       <div id="imp"></div>
     </div>
   </div>
-  <h3 style="margin-top:20px">Skill per aset (Brier skill vs base rate, h 21 hari)</h3>
+  <h3 style="margin-top:20px">Skill per aset (Brier skill vs base rate, h 21 hari, interval kepercayaan 90%)</h3>
   <div class="scroll"><table id="btAsset"></table></div>
   <h3 style="margin-top:20px">Track record live</h3>
   <div id="track" style="font-size:13.5px"></div>
@@ -555,7 +575,7 @@ function renderDetail(){
   const a=A(sel)||D.assets[0];if(!a)return;sel=a.id;
   const f21=a.forecast?.['21d'];
   $('#dTitle').textContent=`${a.name}: P(naik 21 hari) ${pc(f21?.pstar)}, rentang 90% ${f21?sg(f21.q_pct[0],1)+'% s/d '+sg(f21.q_pct[4],1)+'%':'—'}`;
-  $('#dLede').textContent=`Harga ${fp(a.last)} (${a.last_date}). Vol HAR-RV ${nf(a.vol_har,1)}%/thn. Fan chart dari simulasi regime-switching; garis tipis = liquidity pool.`;
+  $('#dLede').textContent=`Harga ${fp(a.last)} (${a.last_date}). Vol HAR-RV ${nf(a.vol_har,1)}%/thn. ${a.fan?.src==='fhs'?'Fan chart dari distribusi FHS (return historis diskalakan ke volatilitas sekarang, tervalidasi walk-forward)':'Fan chart dari simulasi regime-switching'}${f21?.vol!=null?`, vol diharapkan 21 hari ${nf(f21.vol,1)}%/thn`:''}; garis tipis = liquidity pool.`;
   const el=$('#fan');el.innerHTML='<svg></svg>';const s=el.firstChild,hist=a.spark,fan=a.fan;
   observe(el,()=>{if(!fan)return;const W=el.clientWidth,H=el.clientHeight,m={l:62,r:46,t:8,b:22};if(!W)return;
     const nH=hist.length,nF=fan.days.length-1,N=nH+nF,X=i=>m.l+(W-m.l-m.r)*i/(N-1);
@@ -600,7 +620,7 @@ function renderBacktest(){
   const hs=M.horizons,h21=hs['21']||Object.values(hs)[0],st=hs['5']?.strategy;
   $('#btTitle').textContent=`Backtest walk-forward: skill M3 ${sg(h21.bss,3)} vs base rate (21 hari)`;
   $('#btLede').textContent=`HistGradientBoosting dangkal + kalibrasi isotonic, dilatih ulang tiap 26 minggu, data uji tidak pernah dilihat saat training (purge sesuai horizon). Out-of-sample sejak ${h21.start}. Skill > 0 berarti lebih baik dari menebak base rate; di pasar, +0.01 sudah berarti.`;
-  $('#btKpis').innerHTML=Object.entries(hs).map(([h,v])=>`<div class="kpi"><div class="l">Brier skill ${h} hari</div><div class="v ${cls(v.bss)}">${sg(v.bss,3)}</div><div class="d">Brier ${nf(v.brier,4)} vs ${nf(v.brier_base,4)} · ${v.n_oos} prediksi</div></div>`).join('')+(st?`<div class="kpi"><div class="l">Sharpe sinyal (5H)</div><div class="v">${nf(st.signal.sharpe,2)}</div><div class="d">buy & hold ${nf(st.buyhold.sharpe,2)} · hit ${pc(st.hit)}</div></div>`:'');
+  $('#btKpis').innerHTML=Object.entries(hs).map(([h,v])=>`<div class="kpi"><div class="l">Brier skill ${h} hari</div><div class="v ${cls(v.bss)}">${sg(v.bss,3)}</div><div class="d">${v.ci?`CI 90% ${sg(v.ci.lo,3)} s/d ${sg(v.ci.hi,3)} · <b class="${v.ci.p_pos>=.9?'up':v.ci.p_pos<.5?'dn':''}">P(skill&gt;0) ${pc(v.ci.p_pos)}</b><br>`:''}Brier ${nf(v.brier,4)} vs ${nf(v.brier_base,4)} · ${v.n_oos} prediksi${v.decomp?` · REL ${nf(v.decomp.reliability,1)} RES ${nf(v.decomp.resolution,1)}`:''}</div></div>`).join('')+(st?`<div class="kpi"><div class="l">Sharpe sinyal (5H)</div><div class="v">${nf(st.signal.sharpe,2)}</div><div class="d">buy & hold ${nf(st.buyhold.sharpe,2)} · hit ${pc(st.hit)}</div></div>`:'');
   if(st){lineChart($('#btCurve'),{xs:st.curve.map(x=>x.d),series:[{name:'Sinyal M3',values:st.curve.map(x=>x.s),color:css('--slate')},{name:'Buy & hold',values:st.curve.map(x=>x.b),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
     $('#btStats').innerHTML=`<tr><th></th><th>CAGR</th><th>Vol</th><th>Sharpe</th><th>Max DD</th></tr>`+[['Sinyal M3',st.signal],['Buy & hold',st.buyhold]].map(([n,x])=>`<tr><td>${n}</td><td class="num">${nf(x.cagr,1)}%</td><td class="num">${nf(x.vol,1)}%</td><td class="num">${nf(x.sharpe,2)}</td><td class="num">${nf(x.maxdd,1)}%</td></tr>`).join('');
     $('#btRule').textContent=st.rule+` Exposure ${pc(st.exposure)}.`}
@@ -612,10 +632,40 @@ function renderBacktest(){
   const imp=M.importance||[],mx=Math.max(...imp.map(x=>Math.abs(x.v)),1);
   $('#imp').innerHTML=imp.map(x=>`<div class="frow" style="grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.5em"><span>${esc(x.label)}</span><span class="track l"><i style="left:0;width:${Math.max(0,x.v)/mx*100}%;background:var(--slate)"></i></span><span class="num">${nf(x.v,1)}</span></div>`).join('')+'<p class="lede" style="font-size:12px;margin-top:6px">Kenaikan Brier (×10⁻⁴) kalau fitur diacak, fold terakhir.</p>';
   const pa=(h21.per_asset||[]).slice().sort((a,b)=>(b.bss??-9)-(a.bss??-9));
-  $('#btAsset').innerHTML=`<thead><tr><th>Aset</th><th>Brier skill</th><th>Hit rate</th><th class="hide-s">Brier</th><th class="hide-s">Base</th><th class="hide-s">n</th></tr></thead><tbody>`+pa.map(x=>`<tr class="click" data-go="${esc(x.asset)}"><td>${esc(A(x.asset)?.name||x.asset)}</td><td class="num ${cls(x.bss)}"><b>${sg(x.bss,3)}</b></td><td class="num">${pc(x.hit,1)}</td><td class="num hide-s">${nf(x.brier,4)}</td><td class="num hide-s">${nf(x.brier_base,4)}</td><td class="num hide-s">${x.n}</td></tr>`).join('')+'</tbody>';
+  $('#btAsset').innerHTML=`<thead><tr><th>Aset</th><th>Brier skill</th><th class="hide-s">CI 90%</th><th title="Porsi resample bootstrap dengan skill > 0">P(skill&gt;0)</th><th>Hit rate</th><th class="hide-s">Brier</th><th class="hide-s">Base</th><th class="hide-s">n</th></tr></thead><tbody>`+pa.map(x=>`<tr class="click" data-go="${esc(x.asset)}"><td>${esc(A(x.asset)?.name||x.asset)}</td><td class="num ${cls(x.bss)}"><b>${sg(x.bss,3)}</b></td><td class="num hide-s">${x.ci?sg(x.ci[0],3)+' / '+sg(x.ci[1],3):'—'}</td><td class="num ${x.p_pos>=.9?'up':''}">${pc(x.p_pos)}</td><td class="num">${pc(x.hit,1)}</td><td class="num hide-s">${nf(x.brier,4)}</td><td class="num hide-s">${nf(x.brier_base,4)}</td><td class="num hide-s">${x.n}</td></tr>`).join('')+'</tbody>';
   $('#btAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));}
   const T=D.track||{};
-  $('#track').innerHTML=(T.n_matured?`<p>${T.n_matured} forecast live sudah jatuh tempo. Brier: ${Object.entries(T.brier).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}. Skill vs base ${sg(T.bss_vs_base,3)}.</p>`:`<p class="empty">Belum ada forecast live yang jatuh tempo. Tiap run dicatat; skor muncul otomatis setelah horizon lewat.</p>`)+`<p style="font-size:13px">Bobot model sekarang: ${Object.entries(T.weights||{}).map(([k,v])=>`${esc(k.toUpperCase())} ${pc(v)}`).join(' · ')}${T.active?' (adaptif dari track record)':' (prior; jadi adaptif setelah 30 forecast jatuh tempo)'}.</p>`;
+  $('#track').innerHTML=(T.n_matured?`<p>${T.n_matured} forecast live sudah jatuh tempo. Brier: ${Object.entries(T.brier).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}. Skill vs base ${sg(T.bss_vs_base,3)}${T.bss_ci?` (CI 90% ${sg(T.bss_ci.lo,3)} s/d ${sg(T.bss_ci.hi,3)})`:''}.${T.coverage?.n?` Coverage interval live: 90% → ${pc(T.coverage.cov90)}, 50% → ${pc(T.coverage.cov50)} (${T.coverage.n} forecast).`:''}</p>`:`<p class="empty">Belum ada forecast live yang jatuh tempo. Tiap run dicatat; skor muncul otomatis setelah horizon lewat.</p>`)+`<p style="font-size:13px">Bobot model sekarang: ${Object.entries(T.weights||{}).map(([k,v])=>`${esc(k.toUpperCase())} ${pc(v)}`).join(' · ')}${T.active?' (adaptif dari track record)':' (prior; jadi adaptif setelah 30 forecast jatuh tempo)'}.</p>`;
+}
+
+/* ---------- kualitas forecast (validasi walk-forward distribusi) ---------- */
+let qh=ls.get('mt_qh')||'21';
+function renderQuant(){
+  const Qd=D.quant;
+  if(!Qd||!Qd.horizons||!Object.keys(Qd.horizons).length){$('#qLede').textContent='Validasi distribusi belum jalan di run ini.';['#qH','#qKpis','#qTbl','#pit','#qAsset'].forEach(s=>$(s).innerHTML='');return}
+  const hs=Object.keys(Qd.horizons);if(!hs.includes(qh))qh=hs.includes('21')?'21':hs[0];const v=Qd.horizons[qh],F=v.fhs,R=v.raw,used=Qd.use_fhs?.[qh];
+  $('#qTitle').textContent=`Kualitas forecast distribusi: interval 90% memuat ${pc(F.cov90)} hasil (target 90%), ${qh} hari`;
+  $('#qLede').textContent=`Walk-forward ${Qd.years} tahun terakhir, tiap ${Qd.step} hari bursa, ${v.n.toLocaleString('id-ID')} forecast di ${v.per_asset.length} aset. Di setiap tanggal model hanya melihat data sampai hari itu. FHS = return historis yang distandarkan dengan volatilitas EWMA (λ ${Qd.lambda}), lalu diskalakan ke volatilitas sekarang yang diproyeksikan kembali ke rata-rata jangka panjang. Model dipakai di dashboard hanya di horizon yang skornya lebih baik dari return historis mentah.`;
+  $('#qH').innerHTML=hs.map(h=>`<button class="atab" type="button" role="tab" aria-selected="${h===qh}" data-h="${esc(h)}">${esc(h)} hari<span>${Qd.use_fhs?.[h]?'FHS':'MC'}</span></button>`).join('');
+  $('#qH').querySelectorAll('.atab').forEach(b=>b.onclick=()=>{qh=b.dataset.h;ls.set('mt_qh',qh);renderQuant()});
+  const gap=x=>x==null?'':Math.abs(x-.9)<=.02?'up':Math.abs(x-.9)>.05?'dn':'';
+  $('#qKpis').innerHTML=[
+    ['Coverage 90% FHS',`<span class="${gap(F.cov90)}">${pc(F.cov90,1)}</span>`,`mentah ${pc(R.cov90,1)} · target 90%`],
+    ['Saat vol tinggi',`<span class="${gap(F.cov90_hi)}">${pc(F.cov90_hi,1)}</span>`,`mentah ${pc(R.cov90_hi,1)}`],
+    ['Saat vol rendah',`<span class="${gap(F.cov90_lo)}">${pc(F.cov90_lo,1)}</span>`,`mentah ${pc(R.cov90_lo,1)}`],
+    ['Skill kuantil vs mentah',`<span class="${cls(v.skill_pinball)}">${sg(v.skill_pinball*100,1)}%</span>`,`pinball loss · interval score ${sg(v.skill_is90*100,1)}%`],
+    ['Dipakai di dashboard',used?'FHS':'MC regime',used?'lolos validasi':'FHS belum lebih baik di horizon ini'],
+  ].map(([l,x,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${x}</div><div class="d">${d}</div></div>`).join('');
+  $('#qTbl').innerHTML=`<thead><tr><th>Model</th><th>Cov 90%</th><th>Vol tinggi</th><th>Vol rendah</th><th>Cov 50%</th><th class="hide-s">Lebar 90%</th><th class="hide-s" title="Rata-rata pinball loss 5 kuantil, ×10⁻⁴. Lebih kecil lebih baik.">Pinball</th></tr></thead><tbody>`+
+    [['FHS (vol saat ini)',F],['Return historis mentah',R]].map(([n,x])=>`<tr><td>${n}</td><td class="num ${gap(x.cov90)}">${pc(x.cov90,1)}</td><td class="num ${gap(x.cov90_hi)}">${pc(x.cov90_hi,1)}</td><td class="num ${gap(x.cov90_lo)}">${pc(x.cov90_lo,1)}</td><td class="num">${pc(x.cov50,1)}</td><td class="num hide-s">${nf(x.width90,1)}%</td><td class="num hide-s">${nf(x.pinball,1)}</td></tr>`).join('')+'</tbody>';
+  const el=$('#pit'),pit=v.pit||[];el.innerHTML='<svg></svg>';const s=el.firstChild;
+  observe(el,()=>{const W=el.clientWidth,H=el.clientHeight,m={l:40,r:8,t:8,b:22};if(!W||!pit.length)return;const mx=Math.max(.15,...pit)*1.05,bw=(W-m.l-m.r)/pit.length,Y=x=>m.t+(H-m.t-m.b)*(1-x/mx);let g='';
+    for(const t of [0,.05,.1,.15].filter(t=>t<=mx))g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t*100}%</text>`;
+    pit.forEach((x,i)=>{g+=`<rect x="${m.l+i*bw+2}" y="${Y(x)}" width="${bw-4}" height="${Y(0)-Y(x)}" fill="var(--slate)" opacity=".85"><title>PIT ${i*10}–${i*10+10}%: ${pc(x,1)}</title></rect>`});
+    g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(.1)}" y2="${Y(.1)}" stroke="var(--amber)" stroke-dasharray="4 4"/><text x="${m.l}" y="${H-4}">0</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">1</text><text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">ideal = garis 10%</text>`;s.innerHTML=g});
+  const pa=v.per_asset.slice().sort((a,b)=>Math.abs(a.fhs.cov90-.9)-Math.abs(b.fhs.cov90-.9));
+  $('#qAsset').innerHTML=`<thead><tr><th>Aset</th><th>Cov 90% FHS</th><th>Mentah</th><th class="hide-s">Vol tinggi FHS / mentah</th><th class="hide-s">Cov 50% FHS</th><th>Skill kuantil</th><th class="hide-s">n</th></tr></thead><tbody>`+pa.map(x=>`<tr class="click" data-go="${esc(x.asset)}"><td>${esc(A(x.asset)?.name||x.asset)}</td><td class="num ${gap(x.fhs.cov90)}"><b>${pc(x.fhs.cov90,1)}</b></td><td class="num ${gap(x.raw.cov90)}">${pc(x.raw.cov90,1)}</td><td class="num hide-s">${pc(x.fhs.cov90_hi,0)} / ${pc(x.raw.cov90_hi,0)}</td><td class="num hide-s">${pc(x.fhs.cov50,1)}</td><td class="num ${cls(x.skill_pinball)}">${sg(x.skill_pinball*100,1)}%</td><td class="num hide-s">${x.n}</td></tr>`).join('')+'</tbody>';
+  $('#qAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
 }
 
 /* ---------- lists ---------- */
@@ -628,7 +678,7 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderQuant,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
 const PAGES=['ringkasan','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);

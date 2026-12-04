@@ -150,18 +150,23 @@ def run_ml(daily: dict[str, pd.DataFrame], horizons: list[int], start_weeks: int
         oos = pd.concat(preds)
         bs_m = float(((oos["p"] - oos["y"]) ** 2).mean())
         bs_b = float(((oos["base"] - oos["y"]) ** 2).mean())
+        blk = max(4, int(np.ceil(h / 5)) * 2)
         per = []
         for aid, g in oos.groupby("asset"):
             bm, bb = ((g["p"] - g["y"]) ** 2).mean(), ((g["base"] - g["y"]) ** 2).mean()
+            ci = bss_ci(g, block_weeks=blk, reps=400)
             per.append({"asset": aid, "n": int(len(g)), "brier": round(float(bm), 4), "brier_base": round(float(bb), 4),
                         "bss": round(float(1 - bm / bb), 3) if bb > 0 else None,
+                        "ci": None if ci is None else [ci["lo"], ci["hi"]], "p_pos": None if ci is None else ci["p_pos"],
+                        "logloss": round(float(-np.mean(g["y"] * np.log(np.clip(g["p"], 1e-4, 1)) + (1 - g["y"]) * np.log(np.clip(1 - g["p"], 1e-4, 1)))), 4),
                         "hit": round(float(((g["p"] > 0.5) == (g["y"] > 0.5)).mean()), 3)})
         bins = pd.cut(oos["p"], [0, 0.35, 0.45, 0.5, 0.55, 0.65, 1], include_lowest=True)
         calib = [{"bin": str(b), "pred": round(float(g["p"].mean()), 3), "obs": round(float(g["y"].mean()), 3), "n": int(len(g))}
                  for b, g in oos.groupby(bins, observed=True)]
         res = {"n_oos": int(len(oos)), "start": str(pd.Timestamp(oos["date"].min()).date()),
                "brier": round(bs_m, 4), "brier_base": round(bs_b, 4), "bss": round(1 - bs_m / bs_b, 4) if bs_b else None,
-               "per_asset": per, "calibration": calib}
+               "per_asset": per, "calibration": calib, "ci": bss_ci(oos, block_weeks=blk),
+               "decomp": brier_decomp(oos["p"].values, oos["y"].values)}
         if h == min(horizons):
             res["strategy"] = _strategy(oos)
         out["horizons"][str(h)] = res
@@ -189,6 +194,48 @@ def run_ml(daily: dict[str, pd.DataFrame], horizons: list[int], start_weeks: int
             row = d[FEATURES].iloc[[-1]]
             out["current"].setdefault(aid, {})[h] = round(float(m.predict(row.values)[0]), 3)
     return out
+
+
+def brier_decomp(p: np.ndarray, y: np.ndarray, bins: int = 10) -> dict:
+    """Dekomposisi Murphy: Brier = reliability − resolution + uncertainty.
+    reliability kecil = probabilitas jujur (terkalibrasi); resolution besar = model bisa membedakan kondisi."""
+    p, y = np.asarray(p, float), np.asarray(y, float)
+    edges = np.quantile(p, np.linspace(0, 1, bins + 1))
+    k = np.clip(np.searchsorted(edges, p, side="right") - 1, 0, bins - 1)
+    ybar = y.mean()
+    rel = res = 0.0
+    for b in range(bins):
+        m = k == b
+        if m.any():
+            w = m.mean()
+            rel += w * (p[m].mean() - y[m].mean()) ** 2
+            res += w * (y[m].mean() - ybar) ** 2
+    return {"reliability": round(float(rel) * 1e4, 2), "resolution": round(float(res) * 1e4, 2),
+            "uncertainty": round(float(ybar * (1 - ybar)) * 1e4, 1)}
+
+
+def bss_ci(oos: pd.DataFrame, pcol: str = "p", block_weeks: int = 13, reps: int = 1000, seed: int = 0) -> dict | None:
+    """Brier skill score + interval kepercayaan 90% via block bootstrap per tanggal.
+
+    Forecast di horizon panjang saling tumpang tindih (autokorelasi), jadi yang di-resample adalah blok
+    tanggal berurutan (default 13 minggu), bukan observasi satu per satu. p_pos = porsi resample dengan BSS > 0."""
+    o = oos[[pcol, "base", "y", "date"]].dropna()
+    if len(o) < 50:
+        return None
+    o = o.assign(em=(o[pcol] - o["y"]) ** 2, eb=(o["base"] - o["y"]) ** 2)
+    g = o.groupby("date")[["em", "eb"]].sum().sort_index()
+    em, eb = g["em"].values, g["eb"].values
+    nd = len(g)
+    L = max(1, min(block_weeks, nd // 4))
+    nb = int(np.ceil(nd / L))
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, nd - L + 1, size=(reps, nb))
+    idx = (starts[:, :, None] + np.arange(L)[None, None, :]).reshape(reps, -1)[:, :nd]
+    bss = 1 - em[idx].sum(1) / eb[idx].sum(1)
+    point = 1 - em.sum() / eb.sum()
+    lo, hi = np.percentile(bss, [5, 95])
+    return {"bss": round(float(point), 4), "lo": round(float(lo), 4), "hi": round(float(hi), 4),
+            "p_pos": round(float((bss > 0).mean()), 3), "n_dates": int(nd)}
 
 
 def _strategy(oos: pd.DataFrame, band: float = 0.03) -> dict:

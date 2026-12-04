@@ -1,0 +1,18 @@
+name: tmp-test
+on:
+  push:
+    branches: [claude/project-thread-xzhzek]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: timeout 30m python pipeline/run.py --out /tmp/o
+      - uses: actions/upload-artifact@v4
+        with: {name: latest, path: /tmp/o/latest.json}

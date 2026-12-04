@@ -5,24 +5,24 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - shell: bash
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Uji pipeline (tanpa deploy)
+        env: {PYTHONUNBUFFERED: "1"}
         run: |
-          set +e
-          q(){ echo "== $1 / $2"; curl -sg -m 40 "https://api.db.nomics.world/v22/series/$1?q=$2&limit=12&observations=false" | jq -r '.series.docs[]? | [.series_code, .series_name] | @tsv' | cut -c1-160; }
-          o(){ echo "== obs $1"; curl -sg -m 40 "https://api.db.nomics.world/v22/series/$1?observations=1" | jq -c '.series.docs[0] | {name: .series_name[0:90], p: .period[-2:], v: .value[-2:], first: .period[0], n: (.period|length)}'; }
-          q FED/H41 "total+assets+wednesday+level+eliminations"
-          q FED/H41 "RESPPANWW"
-          q FED/H15 "reserve+balances"
-          q FED/G17 "industrial+production+total+index"
-          q FED/G17 "B50001"
-          o FED/H41/RESPPANWW_N.WW
-          o FED/H41/RESPPLLDT_N.WW
-          o FED/H15/RIFLGFCY10_N.B
-          o FED/H15/RIFLGFCY10_XII_N.B
-          o FED/H10/JRXWTFB_N.B
-          o FED/G17/IP.B50001.S
-          echo "== bls"
-          curl -s -m 40 "https://api.bls.gov/publicAPI/v1/timeseries/data/CUSR0000SA0?startyear=2016&endyear=2026" | head -c 600; echo
-          curl -s -m 40 -X POST -H 'Content-Type: application/json' -d '{"seriesid":["CUSR0000SA0"],"startyear":"2008","endyear":"2017"}' "https://api.bls.gov/publicAPI/v1/timeseries/data/" | head -c 300; echo
+          time python pipeline/run.py
+          python - <<'PY'
+          import json; d=json.load(open('docs/data/latest.json')); m=d['meta']
+          print('SRC', m.get('fred_source')); print('LAST', m['last_obs'])
+          for i in m['issues']: print('ISSUE', i)
+          print('SUMMARY', d['summary']); L=d.get('liquidity') or {}
+          print('LIQ', {k: L.get(k) for k in ('as_of','net_liq_tn','net_liq_chg13w_pct','gli','state')})
+          print('QUAD', (d.get('quadrant') or {}).get('probs'), (d.get('quadrant') or {}).get('as_of_inflation'))
+          print('CAL', d['calendar'])
+          PY
+          echo "--- run kedua (cache bulanan)"; time python pipeline/run.py | tail -3
+          git status --short

@@ -28,13 +28,67 @@ def load_cfg() -> dict:
     return yaml.safe_load((ROOT / "pipeline" / "config.yaml").read_text())
 
 
-def get_data(cfg: dict, demo: bool):
+MONTHLY_TTL_H = 20  # seri bulanan cukup diambil ulang ~1x sehari (hemat kuota BLS/DBnomics)
+
+
+def load_fred(cfg: dict, state_dir: Path, issues: list[dict]) -> tuple[dict, dict]:
+    """Seri makro: FRED -> sumber resmi cadangan -> cache run sebelumnya (.state/fred)."""
+    import fetch as F
+
+    cache_dir = state_dir / "fred"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = cache_dir / "_meta.json"
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    now = pd.Timestamp.utcnow().tz_localize(None)
+    fred, src = {}, {}
+    for sid in cfg["fred"]:
+        path = cache_dir / f"{sid}.csv"
+        cached = None
+        if path.exists():
+            try:
+                cached = pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0].rename(sid)
+            except Exception:
+                cached = None
+        fetched_at = pd.Timestamp(meta[sid]["t"]) if sid in meta else None
+        if (cached is not None and fetched_at is not None and V.FRED_FREQ.get(sid) == "monthly"
+                and now - fetched_at < pd.Timedelta(hours=MONTHLY_TTL_H)):
+            fred[sid], src[sid] = cached, meta[sid].get("src", "cache")
+            continue
+        errs, s, used = [], None, None
+        for name, fn in (("FRED", F.fetch_fred), ("cadangan", F.fetch_fallback)):
+            if name == "cadangan" and sid not in F.FALLBACK:
+                continue
+            try:
+                s, used = fn(sid), name
+                break
+            except Exception as e:
+                errs.append(f"{name}: {str(e)[:160]}")
+        if s is not None and not s.empty:
+            fred[sid], src[sid] = s, used
+            s.to_frame(sid).to_csv(path)
+            meta[sid] = {"t": now.isoformat(), "src": used}
+        elif cached is not None:
+            fred[sid], src[sid] = cached, "cache"
+            issues.append({"level": "warn", "source": sid,
+                           "msg": f"semua sumber gagal, pakai data run sebelumnya ({'; '.join(errs)})"})
+        else:
+            hint = "" if os.getenv("FRED_API_KEY") else " — seri ini hanya ada di FRED, isi secret FRED_API_KEY"
+            issues.append({"level": "warn" if sid not in CORE_FRED else "error", "source": sid,
+                           "msg": f"gagal ambil ({'; '.join(errs)}){hint if sid not in F.FALLBACK else ''}"})
+    meta_path.write_text(json.dumps(meta))
+    return fred, src
+
+
+CORE_FRED = ("WALCL", "WDTGAL", "RRPONTSYD", "CPIAUCSL", "INDPRO")
+
+
+def get_data(cfg: dict, demo: bool, state_dir: Path):
     issues: list[dict] = []
     if demo:
         from demo import make_demo
 
         fred, cot, prices, cal = make_demo(cfg)
-        return fred, cot, prices, cal, issues
+        return fred, cot, prices, cal, issues, {}
 
     import fetch as F
 
@@ -42,13 +96,8 @@ def get_data(cfg: dict, demo: bool):
 
     t0 = time.time()
     print("Ambil FRED...", flush=True)
-    fred = {}
-    for sid in cfg["fred"]:
-        try:
-            fred[sid] = F.fetch_fred(sid)
-        except Exception as e:
-            issues.append({"level": "error", "source": sid, "msg": f"gagal ambil FRED: {e}"})
-    print(f"FRED: {len(fred)}/{len(cfg['fred'])} seri ({time.time() - t0:.0f}s). Ambil COT...", flush=True)
+    fred, fred_src = load_fred(cfg, state_dir, issues)
+    print(f"FRED: {len(fred)}/{len(cfg['fred'])} seri ({time.time() - t0:.0f}s) {fred_src}. Ambil COT...", flush=True)
     cot = {}
     for a in cfg["assets"]:
         code = a.get("cot")
@@ -70,14 +119,15 @@ def get_data(cfg: dict, demo: bool):
     except Exception as e:
         cal = []
         issues.append({"level": "warn", "source": "calendar", "msg": f"kalender gagal: {e}"})
-    return fred, cot, prices, cal, issues
+    return fred, cot, prices, cal, issues, fred_src
 
 
 def weekly_calendar(now: pd.Timestamp) -> list[dict]:
-    """Rilis mingguan yang jadwalnya tetap (tidak butuh API key)."""
+    """Rilis mingguan yang jadwalnya tetap (tidak butuh API key). Tanggal dalam WIB."""
+    wib = (now + pd.Timedelta(hours=7)).normalize()
     out = []
-    for wd, label in ((3, "Fed balance sheet H.4.1 (Jumat ~04:30 WIB)"), (4, "COT CFTC (Sabtu ~03:30 WIB)")):
-        d = now + pd.Timedelta(days=(wd - now.weekday()) % 7)
+    for wd, label in ((4, "Fed balance sheet H.4.1 (Jumat ~04:30 WIB)"), (5, "COT CFTC (Sabtu ~03:30 WIB)")):
+        d = wib + pd.Timedelta(days=(wd - wib.weekday()) % 7)
         out.append({"date": str(d.date()), "event": label})
     return out
 
@@ -124,7 +174,7 @@ def main():
 
     cfg = load_cfg()
     now = pd.Timestamp.utcnow().tz_localize(None)
-    fred, cot, prices, cal, issues = get_data(cfg, args.demo)
+    fred, cot, prices, cal, issues, fred_src = get_data(cfg, args.demo, state_dir)
 
     # ---------------- validasi
     for sid, s in fred.items():
@@ -143,7 +193,8 @@ def main():
         result["liquidity"] = liq
     except Exception as e:
         traceback.print_exc()
-        issues.append({"level": "error", "source": "Layer 1", "msg": str(e)})
+        msg = f"seri {e} tidak tersedia" if isinstance(e, KeyError) else str(e)
+        issues.append({"level": "error", "source": "Layer 1", "msg": msg})
         result["liquidity"] = None
 
     # ---------------- Layer 4
@@ -159,7 +210,8 @@ def main():
         result["quadrant"] = L.quadrant(fred)
     except Exception as e:
         traceback.print_exc()
-        issues.append({"level": "error", "source": "Layer 4 kuadran", "msg": str(e)})
+        msg = f"seri {e} tidak tersedia" if isinstance(e, KeyError) else str(e)
+        issues.append({"level": "error", "source": "Layer 4 kuadran", "msg": msg})
         result["quadrant"] = None
 
     # ---------------- track record -> bobot model
@@ -261,6 +313,7 @@ def main():
         "generated_at_utc": now.strftime("%Y-%m-%d %H:%M"),
         "mode": "demo" if args.demo else "live",
         "last_obs": {k: str(s.dropna().index[-1].date()) for k, s in fred.items() if len(s.dropna())},
+        "fred_source": fred_src,
         "price_last": str(close.dropna(how="all").index[-1].date()),
         "issues": issues,
         "models": {

@@ -26,7 +26,7 @@ def _wk(s: pd.Series, how: str = "last") -> pd.Series:
 
 
 # =================================================================== LAYER 1
-def liquidity(fred: dict[str, pd.Series]) -> dict:
+def liquidity(fred: dict[str, pd.Series], gcb: pd.Series | None = None) -> dict:
     """Net Fed Liquidity, Liquidity Impulse, dan Global Liquidity Index (bobot PCA)."""
     walcl = _wk(fred["WALCL"])
     tga = _wk(fred["WDTGAL"])
@@ -48,7 +48,12 @@ def liquidity(fred: dict[str, pd.Series]) -> dict:
             else pd.Series(np.nan, index=nl.index),
         }
     )
-    sign = pd.Series([1, -1, -1, -1, -1], index=raw.columns)
+    sign = [1, -1, -1, -1, -1]
+    if gcb is not None and len(gcb) > 60:
+        # neraca bank sentral utama dunia (Fed, ECB, BoJ, PBoC, BoE, SNB) dalam USD
+        raw.insert(1, "Global CB assets USD (Δ13w)", gcb.reindex(nl.index, method="ffill").pct_change(13))
+        sign.insert(1, 1)
+    sign = pd.Series(sign, index=raw.columns)
     Z = raw.apply(lambda c: rolling_z(c, 156, 52)) * sign
     Zfit = Z.iloc[-520:].dropna(how="all").fillna(0.0)
 
@@ -357,6 +362,41 @@ def _sig(x):
     return 1 / (1 + np.exp(-x))
 
 
+def fractional_kelly(R: np.ndarray, p_up: float, frac: float, cap: float = 1.0) -> dict:
+    """Fractional Kelly dari distribusi return simulasi (bukan rumus taruhan biner).
+
+    R      : return sederhana per path di horizon h (hasil Monte Carlo)
+    p_up   : probabilitas naik versi gabungan model; path di-reweight supaya P(R>0) = p_up
+    frac   : fraksi Kelly (mis. 0.25); full Kelly = argmax E[log(1 + f·R)]
+    cap    : batas |full Kelly| yang boleh dipakai untuk posisi (1.0 = tanpa leverage);
+             full Kelly tetap dilaporkan apa adanya (dicari s/d ±500%)
+    """
+    R = np.asarray(R, dtype=float)
+    R = R[np.isfinite(R)]
+    # buang drift historis: arah & edge datang dari p_up (yang sudah memuat base rate M0),
+    # jadi drift simulasi tidak dihitung dua kali. Bentuk distribusi (vol, ekor) tetap.
+    R = R - np.median(R)
+    up = R > 0
+    q = up.mean() if len(R) else 0.0
+    if len(R) < 50 or q in (0.0, 1.0):
+        return {"full": 0.0, "frac": 0.0, "g_full": 0.0, "g_frac": 0.0}
+    pu = float(np.clip(p_up, 0.01, 0.99))
+    w = np.where(up, pu / q, (1 - pu) / (1 - q))
+    w = w / w.sum()
+    # batas agar 1 + f·R > 0 di semua path (tidak bangkrut)
+    lim = 5.0                                    # ruang pencarian full Kelly
+    lo = -lim if R.max() <= 0 else max(-lim, -0.999 / R.max())
+    hi = lim if R.min() >= 0 else min(lim, 0.999 / -R.min())
+    fs = np.linspace(lo, hi, 1001)
+    G = np.log1p(np.outer(fs, R)) @ w           # E[log(1+fR)] per f
+    i = int(np.argmax(G))
+    f_full = float(fs[i]) if G[i] > 0 else 0.0
+    f_frac = float(np.clip(frac * f_full, -frac * cap, frac * cap))  # posisi dibatasi fraksi × cap
+    g_frac = float(np.log1p(f_frac * R) @ w)
+    return {"full": round(f_full, 3), "frac": round(f_frac, 3),
+            "g_full": round(float(max(G[i], 0.0)) * 100, 3), "g_frac": round(g_frac * 100, 3)}
+
+
 def forecast_asset(
     c: pd.Series,
     states_w: pd.Series,
@@ -368,6 +408,7 @@ def forecast_asset(
     shrink: float,
     kelly_k: float,
     seed: int = 11,
+    kelly_cap: float = 1.0,
     extra: dict | None = None,
 ) -> dict:
     """M0 base rate + M1 options-implied + M2 regime-switching MC + M3 ML
@@ -420,10 +461,8 @@ def forecast_asset(
         pstar = float(_sig(sum(ws[k] / tot * _logit(probs[k]) for k in probs)))
         pt = p0 + shrink * (pstar - p0)
         q = np.percentile(cum[:, h - 1], [5, 25, 50, 75, 95])
-        if pt >= 0.5:
-            kelly = kelly_k * (2 * pt - 1)
-        else:
-            kelly = -kelly_k * (1 - 2 * pt)
+        kel = fractional_kelly(np.expm1(cum[:, h - 1]), pt, kelly_k, kelly_cap)
+        kelly = kel["frac"]
         out[f"{h}d"] = {
             "p0": round(p0, 3),
             "p2": round(p2, 3),
@@ -435,7 +474,10 @@ def forecast_asset(
             "edge": round(pstar - p0, 3),
             "q": [round(price * float(np.exp(x)), 6) for x in q],
             "q_pct": [round(float(np.expm1(x)) * 100, 2) for x in q],
-            "kelly": round(float(kelly), 3),
+            "kelly": round(float(kelly), 3),          # fractional Kelly (porsi modal, + long / − short)
+            "kelly_full": kel["full"],
+            "kelly_frac": kelly_k,
+            "kelly_g": kel["g_frac"],                 # ekspektasi log-growth per horizon di fraksi ini (%)
         }
     qs = np.percentile(cum, [5, 25, 50, 75, 95], axis=0)
     step = 1

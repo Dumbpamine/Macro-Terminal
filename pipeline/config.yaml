@@ -7,9 +7,10 @@
 history_years: 12          # panjang data harga untuk model
 horizons: [5, 21, 63]      # horizon forecast (hari bursa): 1 minggu, 1 bulan, 3 bulan
 mc_paths: 3000             # jumlah path Monte Carlo
-kelly_fraction: 0.25       # Kelly fraksional
+kelly_fraction: 0.25       # fractional Kelly: porsi dari full Kelly (0.25 = ¼ Kelly)
+kelly_cap: 1.0             # batas full Kelly |f| (1.0 = tanpa leverage)
 shrink_lambda: 0.5         # shrinkage probabilitas ke base rate (naik kalau track record bagus)
-focus: [XAUUSD, NAS100]    # aset fokus default di dashboard (watchlist bisa diubah di browser)
+focus: [XAUUSD, NAS100, IHSG]    # aset fokus default di dashboard (watchlist bisa diubah di browser)
 fed_pass_through: 0.6      # asumsi: 1bp surprise suku bunga Fed -> 0.6bp gerak yield 2Y di hari FOMC
 narrative_refresh_hours: 3 # GDELT membatasi request; narasi cukup di-refresh tiap 3 jam
 
@@ -22,20 +23,55 @@ vol_tickers: ["^VIX9D", "^VIX3M", "^VIX6M", "^MOVE"]
 
 
 assets:
-  - {id: XAUUSD, name: Gold,        class: Logam,        yahoo: "GC=F",      twelve: "XAU/USD", cot: "088691", etf: GLD}
-  - {id: XAGUSD, name: Silver,      class: Logam,        yahoo: "SI=F",      twelve: "XAG/USD", cot: "084691", etf: SLV}
-  - {id: NAS100, name: Nasdaq 100,  class: Indeks US,    yahoo: "^NDX",      twelve: "NDX",     cot: "209742", etf: QQQ}
-  - {id: SPX,    name: S&P 500,     class: Indeks US,    yahoo: "^GSPC",     twelve: "SPX",     cot: "13874A", etf: SPY}
-  - {id: DAX,    name: DAX,         class: Indeks global,yahoo: "^GDAXI",    twelve: "",        cot: null, etf: EWG}
-  - {id: NIKKEI, name: Nikkei 225,  class: Indeks global,yahoo: "^N225",     twelve: "",        cot: null, etf: EWJ}
-  - {id: HSI,    name: Hang Seng,   class: Indeks global,yahoo: "^HSI",      twelve: "",        cot: null, etf: FXI}
+  # --- Amerika
+  - {id: NAS100, name: Nasdaq 100,  class: Indeks Amerika, yahoo: "^NDX",      twelve: "NDX",     cot: "209742", etf: QQQ}
+  - {id: SPX,    name: S&P 500,     class: Indeks Amerika, yahoo: "^GSPC",     twelve: "SPX",     cot: "13874A", etf: SPY}
+  - {id: BOVESPA,name: Bovespa,     class: Indeks Amerika, yahoo: "^BVSP",     twelve: "",        cot: null, etf: EWZ}
+  # --- Eropa
+  - {id: DAX,    name: DAX,         class: Indeks Eropa,   yahoo: "^GDAXI",    twelve: "",        cot: null, etf: EWG}
+  - {id: STOXX50,name: Euro Stoxx 50,class: Indeks Eropa,  yahoo: "^STOXX50E", twelve: "",        cot: null, etf: FEZ}
+  - {id: FTSE,   name: FTSE 100,    class: Indeks Eropa,   yahoo: "^FTSE",     twelve: "",        cot: null, etf: EWU}
+  # --- Asia-Pasifik & EM
+  - {id: NIKKEI, name: Nikkei 225,  class: Indeks Asia,    yahoo: "^N225",     twelve: "",        cot: null, etf: EWJ}
+  - {id: HSI,    name: Hang Seng,   class: Indeks Asia,    yahoo: "^HSI",      twelve: "",        cot: null, etf: FXI}
+  - {id: SHCOMP, name: Shanghai Composite, class: Indeks Asia, yahoo: "000001.SS", twelve: "",     cot: null, etf: ASHR}
+  - {id: NIFTY,  name: Nifty 50,    class: Indeks Asia,    yahoo: "^NSEI",     twelve: "",        cot: null, etf: INDA}
+  - {id: KOSPI,  name: KOSPI,       class: Indeks Asia,    yahoo: "^KS11",     twelve: "",        cot: null, etf: EWY}
+  - {id: ASX200, name: ASX 200,     class: Indeks Asia,    yahoo: "^AXJO",     twelve: "",        cot: null, etf: EWA}
+  - {id: IHSG,   name: IHSG (Jakarta), class: Indeks Asia, yahoo: "^JKSE",     twelve: "",        cot: null, etf: EIDO}
+  - {id: EEM,    name: MSCI Emerging Markets, class: Indeks Asia, yahoo: "EEM", twelve: "EEM",    cot: null, etf: EEM}
+  # --- Forex
   - {id: EURUSD, name: EUR/USD,     class: Forex,        yahoo: "EURUSD=X",  twelve: "EUR/USD", cot: "099741", etf: FXE}
   - {id: USDJPY, name: USD/JPY,     class: Forex,        yahoo: "JPY=X",     twelve: "USD/JPY", cot: "097741", cot_invert: true, etf: FXY, etf_invert: true}
   - {id: GBPUSD, name: GBP/USD,     class: Forex,        yahoo: "GBPUSD=X",  twelve: "GBP/USD", cot: "096742"}
   - {id: AUDUSD, name: AUD/USD,     class: Forex,        yahoo: "AUDUSD=X",  twelve: "AUD/USD", cot: "232741"}
+  - {id: USDCNY, name: USD/CNY,     class: Forex,        yahoo: "CNY=X",     twelve: "USD/CNY", cot: null}
+  - {id: USDIDR, name: USD/IDR,     class: Forex,        yahoo: "IDR=X",     twelve: "USD/IDR", cot: null}
+  # --- Komoditas & crypto
+  - {id: XAUUSD, name: Gold,        class: Logam,        yahoo: "GC=F",      twelve: "XAU/USD", cot: "088691", etf: GLD}
+  - {id: XAGUSD, name: Silver,      class: Logam,        yahoo: "SI=F",      twelve: "XAG/USD", cot: "084691", etf: SLV}
   - {id: WTI,    name: WTI Crude,   class: Komoditas,    yahoo: "CL=F",      twelve: "WTI/USD", cot: "067651", etf: USO}
+  - {id: BRENT,  name: Brent Crude, class: Komoditas,    yahoo: "BZ=F",      twelve: "",        cot: null, etf: BNO}
   - {id: COPPER, name: Copper,      class: Komoditas,    yahoo: "HG=F",      twelve: "",        cot: "085692"}
   - {id: BTC,    name: Bitcoin,     class: Crypto,       yahoo: "BTC-USD",   twelve: "BTC/USD", cot: "133741", etf: IBIT}
+
+# ------------------------------------------------------------------ Makro global (BIS, tanpa key)
+# bis = kode negara BIS. equity/fx = ticker Yahoo untuk perubahan 1 bulan.
+# fx_invert: true kalau kurs dikutip per USD (USD/xxx), supaya angka + = mata uang lokal menguat.
+global_macro:
+  liquidity_banks: [US, XM, JP, CN, GB, CH]   # bank sentral untuk likuiditas global (USD)
+  countries:
+    - {bis: US, name: Amerika Serikat, equity: "^GSPC",     fx: "DX-Y.NYB"}
+    - {bis: XM, name: Kawasan Euro,    equity: "^STOXX50E", fx: "EURUSD=X"}
+    - {bis: GB, name: Inggris,         equity: "^FTSE",     fx: "GBPUSD=X"}
+    - {bis: JP, name: Jepang,          equity: "^N225",     fx: "JPY=X",  fx_invert: true}
+    - {bis: CN, name: Tiongkok,        equity: "000001.SS", fx: "CNY=X",  fx_invert: true}
+    - {bis: IN, name: India,           equity: "^NSEI",     fx: "INR=X",  fx_invert: true}
+    - {bis: ID, name: Indonesia,       equity: "^JKSE",     fx: "IDR=X",  fx_invert: true}
+    - {bis: KR, name: Korea Selatan,   equity: "^KS11",     fx: "KRW=X",  fx_invert: true}
+    - {bis: AU, name: Australia,       equity: "^AXJO",     fx: "AUDUSD=X"}
+    - {bis: BR, name: Brasil,          equity: "^BVSP",     fx: "BRL=X",  fx_invert: true}
+    - {bis: CH, name: Swiss,           equity: "^SSMI",     fx: "CHF=X",  fx_invert: true}
 
 # Input regime HMM (cross-asset, mingguan)
 regime_inputs:

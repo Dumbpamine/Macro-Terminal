@@ -127,7 +127,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#fokus">Fokus</a><a href="#likuiditas">Likuiditas</a><a href="#regime">Regime</a><a href="#vol">Vol & opsi</a><a href="#narasi">Narasi</a><a href="#event">Event</a><a href="#aset">Aset</a><a href="#backtest">Backtest</a><a href="#data">Data</a>
+  <a href="#fokus">Fokus</a><a href="#likuiditas">Likuiditas</a><a href="#global">Global</a><a href="#regime">Regime</a><a href="#vol">Vol & opsi</a><a href="#narasi">Narasi</a><a href="#event">Event</a><a href="#aset">Aset</a><a href="#backtest">Backtest</a><a href="#data">Data</a>
 </div></nav>
 <div class="wrap"><div class="kpis" id="kpis"></div><div id="brief"></div></div>
 
@@ -155,6 +155,20 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
       <h3>Kuadran makro</h3>
       <div style="font-size:13px;color:var(--mute)" id="quadMeta"></div>
       <div class="quad" id="quad"></div>
+    </div>
+  </div>
+</section>
+
+<section id="global">
+  <h2>Makro global</h2>
+  <p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
+  <div class="g2">
+    <div class="scroll"><table id="glTbl"></table></div>
+    <div>
+      <h3>Likuiditas bank sentral global</h3>
+      <div class="legend"><span><i style="background:var(--amber)"></i><span id="glBanks">Total aset Fed + ECB + BoJ + PBoC + BoE + SNB (triliun USD)</span></span></div>
+      <div class="fig" id="gcbChart"></div>
+      <p class="lede" id="gcbNote" style="margin-top:8px"></p>
     </div>
   </div>
 </section>
@@ -303,6 +317,7 @@ const sg=(v,d=2)=>v==null||isNaN(v)?'—':(v>0?'+':'')+Number(v).toFixed(d);
 const cls=v=>v==null?'':v>0?'up':v<0?'dn':'';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const wib=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');if(isNaN(d))return s;return d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' WIB'}catch(e){return s}};
+const kfl=f=>f==null?'1/4':({0.25:'1/4',0.5:'1/2',0.33:'1/3',0.2:'1/5',0.1:'1/10'}[f]||Math.round(f*100)+'%');
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 let D=null,sel=ls.get('mt_sel')||'XAUUSD',cls_f='Semua',sortK=null,sortDir=-1,live={},stamp=null,focus=null;
@@ -383,6 +398,22 @@ function renderCards(){
 }
 
 /* ---------- Layer 1 ---------- */
+function renderGlobal(){
+  const G=D.global;if(!G||!(G.countries||[]).length){$('#glTbl').innerHTML='<tbody><tr><td class="empty">Data makro global belum tersedia di run ini.</td></tr></tbody>';return}
+  const pct2=v=>v==null?'—':sg(v,1)+'%';
+  $('#glTbl').innerHTML=`<thead><tr><th>Negara</th><th>Suku bunga</th><th class="hide-s">Δ3 bln</th><th>Inflasi y/y</th><th>Riil</th><th class="hide-s">Neraca BS (USD)</th><th class="hide-s">Δ12 bln</th><th>Saham 1b</th><th>Mata uang 1b</th></tr></thead><tbody>`+
+    G.countries.map(c=>`<tr${c.code==='ID'?' class="sel"':''}><td class="nm"><b>${esc(c.name)}</b><span>${esc(c.code)}</span></td>`+
+    `<td class="num" title="${esc(c.rate_date||'')}">${c.rate==null?'—':nf(c.rate,2)+'%'}</td>`+
+    `<td class="num hide-s ${cls(-(c.rate_chg_3m||0))}">${c.rate_chg_3m==null?'—':sg(c.rate_chg_3m,2)}</td>`+
+    `<td class="num" title="${esc(c.cpi_date||'')}">${c.cpi==null?'—':nf(c.cpi,1)+'%'}</td>`+
+    `<td class="num ${c.real==null?'':c.real>2?'dn':c.real<0?'up':''}">${c.real==null?'—':sg(c.real,1)}</td>`+
+    `<td class="num hide-s" title="${esc(c.cb_date||'')}">${c.cb_assets_bn==null?'—':'$'+nf(c.cb_assets_bn/1000,2)+'T'}</td>`+
+    `<td class="num hide-s ${cls(c.cb_chg_12m)}">${pct2(c.cb_chg_12m)}</td>`+
+    `<td class="num ${cls(c.eq_1m)}">${pct2(c.eq_1m)}</td><td class="num ${cls(c.fx_1m)}">${pct2(c.fx_1m)}</td></tr>`).join('')+'</tbody>';
+  const H=G.gcb||[];
+  if(H.length>1){lineChart($('#gcbChart'),{xs:H.map(x=>x.d),series:[{name:'Global CB',values:H.map(x=>x.v),color:css('--amber')}],yfmt:v=>v==null?'—':'$'+v.toFixed(1)+'T',area:true});
+    $('#gcbNote').innerHTML=`Terakhir $${nf(H[H.length-1].v,2)} T · <span class="${cls(G.gcb_chg13w)}">${sg(G.gcb_chg13w,2)}%</span> dalam 13 minggu. Bank selain Fed pakai data bulanan BIS (telat ±1–2 bulan). Ikut jadi faktor di Global Liquidity Index.`}
+  else $('#gcbNote').textContent='Data neraca bank sentral global belum tersedia.'}
 function renderLiquidity(){
   const L=D.liquidity;
   if(!L){$('#liqTitle').textContent='Likuiditas global';$('#liqLede').innerHTML='Layer likuiditas belum terhitung: data FRED tidak masuk. Tambahkan secret <b>FRED_API_KEY</b> di repo (gratis).';['#nlChart','#gliChart','#factors'].forEach(s=>$(s).innerHTML='');}
@@ -526,7 +557,7 @@ function renderDetail(){
     const r=s.querySelector('rect');r.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(N-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(N-1))));
       if(i<nH)showTip(e,`Hari ${i-o}: ${esc(fp(hist[i]))}`);else{const j=i-o;showTip(e,`<b>+${j} hari bursa</b><br>95%: ${esc(fp(fan.q95[j]))}<br>75%: ${esc(fp(fan.q75[j]))}<br>Median: ${esc(fp(fan.q50[j]))}<br>25%: ${esc(fp(fan.q25[j]))}<br>5%: ${esc(fp(fan.q05[j]))}`)}};r.onmouseleave=hideTip});
   const fc=a.forecast||{};
-  $('#hzn').innerHTML=`<thead><tr><th>Horizon</th><th>M0 base</th><th>M1 opsi</th><th>M2 regime</th><th>M3 ML</th><th>Gabungan</th><th class="hide-s">Rentang 5–95%</th><th>Kelly ¼</th></tr></thead><tbody>`+Object.entries(fc).map(([h,v])=>`<tr><td>${h.replace('d',' hari')}</td><td class="num">${pc(v.p0,1)}</td><td class="num">${pc(v.p1,1)}</td><td class="num">${pc(v.p2,1)}</td><td class="num">${pc(v.p3,1)}</td><td class="num" title="bobot ${esc(Object.entries(v.w||{}).map(([k,x])=>k+' '+x).join(', '))}"><b>${pc(v.pstar,1)}</b></td><td class="num hide-s">${sg(v.q_pct[0],1)}% / ${sg(v.q_pct[4],1)}%</td><td class="num ${cls(v.kelly)}">${v.kelly>0?'Long ':v.kelly<0?'Short ':''}${pc(Math.abs(v.kelly),1)}</td></tr>`).join('')+'</tbody>';
+  $('#hzn').innerHTML=`<thead><tr><th>Horizon</th><th>M0 base</th><th>M1 opsi</th><th>M2 regime</th><th>M3 ML</th><th>Gabungan</th><th class="hide-s">Rentang 5–95%</th><th title="Fractional Kelly dari distribusi simulasi: fraksi × argmax E[log(1+f·R)]. Angka kecil = full Kelly.">Kelly ${kfl(Object.values(fc)[0]?.kelly_frac)}</th></tr></thead><tbody>`+Object.entries(fc).map(([h,v])=>`<tr><td>${h.replace('d',' hari')}</td><td class="num">${pc(v.p0,1)}</td><td class="num">${pc(v.p1,1)}</td><td class="num">${pc(v.p2,1)}</td><td class="num">${pc(v.p3,1)}</td><td class="num" title="bobot ${esc(Object.entries(v.w||{}).map(([k,x])=>k+' '+x).join(', '))}"><b>${pc(v.pstar,1)}</b></td><td class="num hide-s">${sg(v.q_pct[0],1)}% / ${sg(v.q_pct[4],1)}%</td><td class="num ${cls(v.kelly)}">${v.kelly>0?'Long ':v.kelly<0?'Short ':''}${pc(Math.abs(v.kelly),1)}${v.kelly_full!=null?`<span style="display:block;font-size:11px;color:var(--mute)">full ${pc(Math.abs(v.kelly_full),0)}</span>`:''}</td></tr>`).join('')+'</tbody>';
   const lm=a.liqmap;
   $('#lmMeta').textContent=lm?`Bias ${sg(lm.bias)} (${lm.bias>0.2?'tarikan ke atas':lm.bias<-0.2?'tarikan ke bawah':'seimbang'}) · ATR ${fp(lm.atr)}`:'—';
   $('#lm').innerHTML=lm?[...lm.above.slice().reverse().map(p=>['↑',p]),['•',{level:a.last,dist_atr:0,strength:null}],...lm.below.map(p=>['↓',p])].map(([s_,p])=>`<span>${s_}</span><span class="num" style="text-align:left">${esc(fp(p.level))}</span><span class="num">${p.strength==null?'harga sekarang':sg(p.dist_atr,1)+' ATR · kuat '+p.strength}</span>`).join(''):'';
@@ -580,7 +611,7 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderBacktest,renderLists]){try{f()}catch(e){console.error(f.name,e)}}}
 function route(){const m=location.hash.match(/^#aset-([A-Za-z0-9]+)$/);if(m&&D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);renderTable();renderDetail();$('#detail').scrollIntoView()}}
 addEventListener('hashchange',route);
 async function getJSON(u){const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}

@@ -21,6 +21,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).parent))
 import globalmacro as G  # noqa: E402
 import layers as L  # noqa: E402
+import quant as Q  # noqa: E402
 import validate as V  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -311,13 +312,29 @@ def main():
     w_by_h = {}
     for h in H:
         w = dict(track["weights"])
-        bss_h = (((ml or {}).get("horizons") or {}).get(str(h)) or {}).get("bss")
-        if not track.get("active") and (bss_h is None or bss_h <= 0.002):
+        mh = ((ml or {}).get("horizons") or {}).get(str(h)) or {}
+        bss_h, ppos_h = mh.get("bss"), (mh.get("ci") or {}).get("p_pos")
+        # M3 hanya ikut kalau skill walk-forward positif DAN cukup meyakinkan (≥75% resample bootstrap > 0)
+        if not track.get("active") and (bss_h is None or bss_h <= 0.002 or (ppos_h is not None and ppos_h < 0.75)):
             w["m3"] = 0.0
         elif not track.get("active"):
             w["m3"] = max(w.get("m3", 0), cfg.get("model_prior", {}).get("m3", 0.3))
         w_by_h[h] = w
     result["track"]["weights_by_h"] = {str(h): w for h, w in w_by_h.items()}
+
+    # ---------------- validasi walk-forward distribusi (FHS vs return historis mentah)
+    log("Validasi walk-forward distribusi...")
+    qv = safe(issues, "Validasi distribusi", Q.validate_all,
+              {aid: close[a["yahoo"]].dropna() for a in cfg["assets"] if (aid := a["id"]) in rows}, H)
+    use_fhs = {}
+    for h in H:
+        qh = ((qv or {}).get("horizons") or {}).get(str(h)) or {}
+        sp, si = qh.get("skill_pinball"), qh.get("skill_is90")
+        # FHS dipakai hanya kalau out-of-sample tidak kalah di pinball loss DAN lebih baik di interval score
+        use_fhs[h] = sp is not None and si is not None and sp >= 0 and si > 0
+    if qv:
+        qv["use_fhs"] = {str(h): v for h, v in use_fhs.items()}
+    result["quant"] = qv
 
     # ---------------- Layer 5: forecast gabungan
     log("Forecast gabungan...")
@@ -327,14 +344,17 @@ def main():
         if not row or rg is None:
             continue
         extra = {h: {"m1": (m1.get(a["id"]) or {}).get(h), "m3": ((ml or {}).get("current", {}).get(a["id"]) or {}).get(h)} for h in H}
+        dist = safe(issues, f"{a['id']} distribusi FHS", Q.fhs_dist, close[a["yahoo"]].dropna(), H) or {}
+        dist["use"] = use_fhs
         fc = safe(issues, f"{a['id']} forecast", L.forecast_asset, close[a["yahoo"]].dropna(), rg["_states"], rg["_A"], rg["_pi"],
                   H, cfg["mc_paths"], w_by_h, cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra,
-                  kelly_cap=cfg.get("kelly_cap", 1.0))
+                  kelly_cap=cfg.get("kelly_cap", 1.0), dist=dist)
         if fc:
             row["forecast"], row["fan"] = fc["horizons"], fc["fan"]
             for hk, v in fc["horizons"].items():
                 new_log.append({"run_date": row["last_date"], "asset": a["id"], "h": int(hk[:-1]), "price": row["last"],
-                                "p0": v["p0"], "p1": v["p1"], "p2": v["p2"], "p3": v["p3"], "pstar": v["pstar"]})
+                                "p0": v["p0"], "p1": v["p1"], "p2": v["p2"], "p3": v["p3"], "pstar": v["pstar"],
+                                "q05": v["q"][0], "q25": v["q"][1], "q75": v["q"][3], "q95": v["q"][4]})
     if new_log and not args.demo:
         nl = pd.DataFrame(new_log)
         flog = pd.concat([flog, nl]).drop_duplicates(subset=["run_date", "asset", "h"], keep="first") if not flog.empty else nl
@@ -458,13 +478,21 @@ def main():
             "M1 options-implied": f"aktif untuk {len(m1)} aset" if m1 else "tidak ada data opsi di run ini",
             "M2 regime-switching MC": "aktif" if rg else "gagal",
             "M3 ML classifier": ("skill walk-forward " + ", ".join(f"{h}H {v['bss']:+.3f}" for h, v in ml["horizons"].items())
-                                 + "; bobot 0 di horizon dengan skill ≤ 0" if ml_ok else "gagal / dilewati"),
+                                 + "; bobot 0 di horizon yang skill-nya tidak signifikan" if ml_ok else "gagal / dilewati"),
             "Narrative (GDELT)": f"aktif, {len(nar['themes'])} tema" if nar else "gagal / tidak ada data",
             "Scenario tree": "aktif" if result["scenario"]["fomc"] else "menunggu data Polymarket",
+            "Distribusi FHS": ("dipakai di horizon " + ", ".join(f"{h}H" for h in H if use_fhs.get(h)) if any(use_fhs.values())
+                               else "belum lebih baik dari return historis, pakai MC regime") if qv else "validasi gagal",
+            "FRED API": (f"key terpasang, {sum(1 for v in D.get('fred_src', {}).values() if v == 'FRED')} seri dari FRED"
+                         if os.getenv("FRED_API_KEY") else "secret FRED_API_KEY belum diisi (pakai sumber cadangan)")
+                        if not args.demo else "demo",
             "AI brief": "aktif" if brief else "opsional: tambah secret ANTHROPIC_API_KEY",
         },
     }
 
+    import summary as X
+
+    result["exec"] = safe(issues, "Ringkasan eksekutif", X.build, result) or {}
     payload = json.dumps(clean(result), ensure_ascii=False, separators=(",", ":"))
     fname = "demo.json" if args.demo else "latest.json"
     (out_dir / fname).write_text(payload)

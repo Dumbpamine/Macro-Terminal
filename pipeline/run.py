@@ -44,8 +44,62 @@ def safe(issues: list, source: str, fn, *a, level: str = "warn", **k):
         return None
 
 
+MONTHLY_TTL_H = 20  # seri bulanan cukup diambil ulang ~1x sehari (hemat kuota BLS/DBnomics)
+
+
+def load_fred(cfg: dict, state_dir: Path, issues: list[dict]) -> tuple[dict, dict]:
+    """Seri makro: FRED -> sumber resmi cadangan -> cache run sebelumnya (.state/fred)."""
+    import fetch as F
+
+    cache_dir = state_dir / "fred"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = cache_dir / "_meta.json"
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    now = pd.Timestamp.utcnow().tz_localize(None)
+    fred, src = {}, {}
+    for sid in cfg["fred"]:
+        path = cache_dir / f"{sid}.csv"
+        cached = None
+        if path.exists():
+            try:
+                cached = pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0].rename(sid)
+            except Exception:
+                cached = None
+        fetched_at = pd.Timestamp(meta[sid]["t"]) if sid in meta else None
+        if (cached is not None and fetched_at is not None and V.FRED_FREQ.get(sid) == "monthly"
+                and now - fetched_at < pd.Timedelta(hours=MONTHLY_TTL_H)):
+            fred[sid], src[sid] = cached, meta[sid].get("src", "cache")
+            continue
+        errs, s, used = [], None, None
+        for name, fn in (("FRED", F.fetch_fred), ("cadangan", F.fetch_fallback)):
+            if name == "cadangan" and sid not in F.FALLBACK:
+                continue
+            try:
+                s, used = fn(sid), name
+                break
+            except Exception as e:
+                errs.append(f"{name}: {str(e)[:160]}")
+        if s is not None and not s.empty:
+            fred[sid], src[sid] = s, used
+            s.to_frame(sid).to_csv(path)
+            meta[sid] = {"t": now.isoformat(), "src": used}
+        elif cached is not None:
+            fred[sid], src[sid] = cached, "cache"
+            issues.append({"level": "warn", "source": sid,
+                           "msg": f"semua sumber gagal, pakai data run sebelumnya ({'; '.join(errs)})"})
+        else:
+            hint = "" if os.getenv("FRED_API_KEY") else " — seri ini hanya ada di FRED, isi secret FRED_API_KEY"
+            issues.append({"level": "warn" if sid not in CORE_FRED else "error", "source": sid,
+                           "msg": f"gagal ambil ({'; '.join(errs)}){hint if sid not in F.FALLBACK else ''}"})
+    meta_path.write_text(json.dumps(meta))
+    return fred, src
+
+
+CORE_FRED = ("WALCL", "WDTGAL", "RRPONTSYD", "CPIAUCSL", "INDPRO")
+
+
 # =================================================================== DATA
-def get_data(cfg: dict, demo: bool) -> dict:
+def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     issues: list[dict] = []
     tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"]
     if demo:
@@ -55,19 +109,13 @@ def get_data(cfg: dict, demo: bool) -> dict:
         prices["close"]["^FVX"] = prices["close"]["^TNX"] * 0.9
         ex = make_demo_extras(cfg, prices)
         return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": ex["options"],
-                "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None}
+                "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {}}
 
     import fetch as F
 
     log("Ambil FRED...")
-    fred = {}
-    for sid in cfg["fred"]:
-        s = safe(issues, sid, F.fetch_fred, sid, level="error")
-        if s is not None:
-            fred[sid] = s
-    if len(fred) < len(cfg["fred"]) and not os.getenv("FRED_API_KEY"):
-        issues.append({"level": "error", "source": "FRED", "msg": "Tambahkan secret FRED_API_KEY (gratis). Jalur CSV publik FRED sering timeout dari server GitHub."})
-    log(f"FRED {len(fred)}/{len(cfg['fred'])}. Ambil COT...")
+    fred, fred_src = load_fred(cfg, state_dir, issues)
+    log(f"FRED {len(fred)}/{len(cfg['fred'])} {fred_src}. Ambil COT...")
     cot = {}
     for a in cfg["assets"]:
         if a.get("cot"):
@@ -93,13 +141,15 @@ def get_data(cfg: dict, demo: bool) -> dict:
     fomc = safe(issues, "Tanggal FOMC", F.fetch_release_dates, "FOMC Press Release") or []
     cpi = safe(issues, "Tanggal CPI", F.fetch_release_dates, "Consumer Price Index") or []
     return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": opts,
-            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F}
+            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src}
 
 
 def weekly_calendar(now: pd.Timestamp) -> list[dict]:
+    """Rilis mingguan yang jadwalnya tetap (tidak butuh API key). Tanggal dalam WIB."""
+    wib = (now + pd.Timedelta(hours=7)).normalize()
     out = []
-    for wd, label in ((3, "Fed balance sheet H.4.1 (Jumat ~04:30 WIB)"), (4, "COT CFTC (Sabtu ~03:30 WIB)")):
-        d = now + pd.Timedelta(days=(wd - now.weekday()) % 7)
+    for wd, label in ((4, "Fed balance sheet H.4.1 (Jumat ~04:30 WIB)"), (5, "COT CFTC (Sabtu ~03:30 WIB)")):
+        d = wib + pd.Timedelta(days=(wd - wib.weekday()) % 7)
         out.append({"date": str(d.date()), "event": label})
     return out
 
@@ -150,7 +200,7 @@ def main():
     cfg = load_cfg()
     H = cfg["horizons"]
     now = pd.Timestamp.utcnow().tz_localize(None)
-    D = get_data(cfg, args.demo)
+    D = get_data(cfg, args.demo, state_dir)
     fred, cot, prices, issues = D["fred"], D["cot"], D["prices"], D["issues"]
 
     for sid, s in fred.items():
@@ -380,6 +430,7 @@ def main():
         "generated_at_utc": now.strftime("%Y-%m-%d %H:%M"),
         "mode": "demo" if args.demo else "live",
         "last_obs": {k: str(s.dropna().index[-1].date()) for k, s in fred.items() if len(s.dropna())},
+        "fred_source": D.get("fred_src", {}),
         "price_last": str(close.dropna(how="all").index[-1].date()),
         "issues": issues,
         "runtime_s": round(time.time() - T0, 1),

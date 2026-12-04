@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -22,10 +23,25 @@ import layers as L  # noqa: E402
 import validate as V  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+T0 = time.time()
+
+
+def log(msg: str):
+    print(f"[{time.time() - T0:5.0f}s] {msg}", flush=True)
 
 
 def load_cfg() -> dict:
     return yaml.safe_load((ROOT / "pipeline" / "config.yaml").read_text())
+
+
+def safe(issues: list, source: str, fn, *a, level: str = "warn", **k):
+    """Jalankan fn; kalau gagal catat isu dan return None (satu modul gagal tidak menjatuhkan run)."""
+    try:
+        return fn(*a, **k)
+    except Exception as e:
+        traceback.print_exc()
+        issues.append({"level": level, "source": source, "msg": f"{type(e).__name__}: {str(e)[:160]}"})
+        return None
 
 
 MONTHLY_TTL_H = 20  # seri bulanan cukup diambil ulang ~1x sehari (hemat kuota BLS/DBnomics)
@@ -82,44 +98,50 @@ def load_fred(cfg: dict, state_dir: Path, issues: list[dict]) -> tuple[dict, dic
 CORE_FRED = ("WALCL", "WDTGAL", "RRPONTSYD", "CPIAUCSL", "INDPRO")
 
 
-def get_data(cfg: dict, demo: bool, state_dir: Path):
+# =================================================================== DATA
+def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     issues: list[dict] = []
+    tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"]
     if demo:
-        from demo import make_demo
+        from demo import make_demo, make_demo_extras
 
         fred, cot, prices, cal = make_demo(cfg)
-        return fred, cot, prices, cal, issues, {}
+        prices["close"]["^FVX"] = prices["close"]["^TNX"] * 0.9
+        ex = make_demo_extras(cfg, prices)
+        return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": ex["options"],
+                "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {}}
 
     import fetch as F
 
-    import time
-
-    t0 = time.time()
-    print("Ambil FRED...", flush=True)
+    log("Ambil FRED...")
     fred, fred_src = load_fred(cfg, state_dir, issues)
-    print(f"FRED: {len(fred)}/{len(cfg['fred'])} seri ({time.time() - t0:.0f}s) {fred_src}. Ambil COT...", flush=True)
+    log(f"FRED {len(fred)}/{len(cfg['fred'])} {fred_src}. Ambil COT...")
     cot = {}
     for a in cfg["assets"]:
-        code = a.get("cot")
-        if not code:
-            continue
-        try:
-            cot[code] = F.fetch_cot(code)
-        except Exception as e:
-            issues.append({"level": "warn", "source": f"COT {a['id']}", "msg": f"gagal ambil COT: {e}"})
-    print(f"COT: {len(cot)} kontrak ({time.time() - t0:.0f}s). Ambil harga Yahoo...", flush=True)
-    tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values())
+        if a.get("cot"):
+            d = safe(issues, f"COT {a['id']}", F.fetch_cot, a["cot"])
+            if d is not None and not d.empty:
+                cot[a["cot"]] = d
+    log(f"COT {len(cot)} kontrak. Ambil harga Yahoo...")
     try:
         prices = F.fetch_prices(tickers, cfg.get("history_years", 12))
     except Exception as e:
         raise SystemExit(f"Harga gagal diambil, pipeline berhenti: {e}")
-    print(f"Harga OK ({time.time() - t0:.0f}s).", flush=True)
-    try:
-        cal = F.fetch_fred_calendar()
-    except Exception as e:
-        cal = []
-        issues.append({"level": "warn", "source": "calendar", "msg": f"kalender gagal: {e}"})
-    return fred, cot, prices, cal, issues, fred_src
+    log("Harga OK. Ambil opsi...")
+    opts = {}
+    for a in cfg["assets"]:
+        etf = a.get("etf")
+        if etf and etf not in opts:
+            raw = safe(issues, f"Opsi {etf}", F.fetch_options, etf, [7, 30, 91])
+            if raw:
+                opts[etf] = raw
+    log(f"Opsi {len(opts)} ETF. Kalender, Polymarket, tanggal rilis...")
+    cal = safe(issues, "Kalender FRED", F.fetch_fred_calendar) or []
+    fed = safe(issues, "Polymarket", F.fetch_polymarket_fed) or []
+    fomc = safe(issues, "Tanggal FOMC", F.fetch_release_dates, "FOMC Press Release") or []
+    cpi = safe(issues, "Tanggal CPI", F.fetch_release_dates, "Consumer Price Index") or []
+    return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": opts,
+            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src}
 
 
 def weekly_calendar(now: pd.Timestamp) -> list[dict]:
@@ -149,23 +171,26 @@ def telegram(msg: str):
 
 
 def clean(o):
-    """Ubah NaN/inf/numpy jadi JSON-safe."""
     if isinstance(o, dict):
-        return {k: clean(v) for k, v in o.items() if not str(k).startswith("_")}
+        return {str(k): clean(v) for k, v in o.items() if not str(k).startswith("_")}
     if isinstance(o, (list, tuple)):
         return [clean(v) for v in o]
     if isinstance(o, (np.floating, float)):
         return None if not np.isfinite(o) else float(o)
-    if isinstance(o, np.integer):
+    if isinstance(o, (np.integer,)):
         return int(o)
+    if isinstance(o, np.bool_):
+        return bool(o)
     return o
 
 
+# =================================================================== MAIN
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "docs" / "data"))      # output dashboard (di-deploy, tidak di-commit)
-    ap.add_argument("--state", default=str(ROOT / ".state"))           # snapshot run sebelumnya (actions/cache)
+    ap.add_argument("--out", default=str(ROOT / "docs" / "data"))
+    ap.add_argument("--state", default=str(ROOT / ".state"))
+    ap.add_argument("--no-ml", action="store_true", help="lewati backtest ML (lebih cepat)")
     args = ap.parse_args()
     out_dir, state_dir = Path(args.out), Path(args.state)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -173,155 +198,251 @@ def main():
     (ROOT / "data").mkdir(exist_ok=True)
 
     cfg = load_cfg()
+    H = cfg["horizons"]
     now = pd.Timestamp.utcnow().tz_localize(None)
-    fred, cot, prices, cal, issues, fred_src = get_data(cfg, args.demo, state_dir)
+    D = get_data(cfg, args.demo, state_dir)
+    fred, cot, prices, issues = D["fred"], D["cot"], D["prices"], D["issues"]
 
-    # ---------------- validasi
     for sid, s in fred.items():
         issues += V.check_series(s, sid, V.FRED_FREQ.get(sid, "daily"), now)
     close, pv = V.check_prices(prices["close"], now)
     issues += pv
-    high = prices["high"].reindex(close.index)
-    low = prices["low"].reindex(close.index)
-
+    high, low = prices["high"].reindex(close.index), prices["low"].reindex(close.index)
     result: dict = {"meta": {}, "alerts": []}
 
-    # ---------------- Layer 1
-    try:
-        liq = L.liquidity(fred)
+    # ---------------- Layer 1 & 4
+    log("Layer 1, 4...")
+    liq = safe(issues, "Layer 1 likuiditas", L.liquidity, fred, level="error") if fred else None
+    if liq:
         issues += V.check_units(liq["_nl_musd"])
-        result["liquidity"] = liq
-    except Exception as e:
-        traceback.print_exc()
-        msg = f"seri {e} tidak tersedia" if isinstance(e, KeyError) else str(e)
-        issues.append({"level": "error", "source": "Layer 1", "msg": msg})
-        result["liquidity"] = None
+    result["liquidity"] = liq
+    rg = safe(issues, "Layer 4 HMM", L.regime_hmm, close, cfg["regime_inputs"], level="error")
+    result["regime"] = rg
+    qd = safe(issues, "Layer 4 kuadran", L.quadrant, fred) if fred else None
+    result["quadrant"] = qd
 
-    # ---------------- Layer 4
-    rg = None
-    try:
-        rg = L.regime_hmm(close, cfg["regime_inputs"])
-        result["regime"] = rg
-    except Exception as e:
-        traceback.print_exc()
-        issues.append({"level": "error", "source": "Layer 4 HMM", "msg": str(e)})
-        result["regime"] = None
-    try:
-        result["quadrant"] = L.quadrant(fred)
-    except Exception as e:
-        traceback.print_exc()
-        msg = f"seri {e} tidak tersedia" if isinstance(e, KeyError) else str(e)
-        issues.append({"level": "error", "source": "Layer 4 kuadran", "msg": msg})
-        result["quadrant"] = None
-
-    # ---------------- track record -> bobot model
-    log_path = ROOT / "data" / "forecast_log.csv"   # track record, di-commit ke repo
-    log = pd.read_csv(log_path) if log_path.exists() else pd.DataFrame()
-    closes_by_id = {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["yahoo"] in close}
-    track = L.evaluate_track(log, closes_by_id)
-    result["track"] = track
-
-    # ---------------- per aset: Layer 2 + Layer 5
-    assets_out, new_log = [], []
+    # ---------------- Layer 2 per aset
+    log("Layer 2...")
+    rows, pos_series = {}, {}
     for a in cfg["assets"]:
         t = a["yahoo"]
         if t not in close or close[t].dropna().shape[0] < 500:
             issues.append({"level": "warn", "source": a["id"], "msg": "histori harga kurang, dilewati"})
             continue
         c = close[t].dropna()
-        h, l_ = high[t].reindex(c.index).fillna(c), low[t].reindex(c.index).fillna(c)
-        row = {
-            "id": a["id"], "name": a["name"], "class": a["class"], "twelve": a.get("twelve") or "",
-            "last": round(float(c.iloc[-1]), 6), "last_date": str(c.index[-1].date()),
-            "chg": {"1d": pct(c, 1), "1w": pct(c, 5), "1m": pct(c, 21), "3m": pct(c, 63)},
-            "spark": [round(float(x), 6) for x in c.iloc[-120:].values],
-        }
-        try:
-            row["pos"] = L.positioning(c, cot.get(a.get("cot")), a.get("cot_invert", False))
-        except Exception as e:
-            traceback.print_exc()
-            row["pos"] = None
-            issues.append({"level": "warn", "source": a["id"], "msg": f"Layer 2: {e}"})
-        try:
-            row["liqmap"] = L.liquidity_map(h, l_, c)
-        except Exception as e:
-            row["liqmap"] = None
-            issues.append({"level": "warn", "source": a["id"], "msg": f"liq map: {e}"})
-        try:
-            row["vol_har"] = round(L.har_vol(c) * 100, 1)
-        except Exception:
-            row["vol_har"] = None
-        if rg is not None:
-            try:
-                fc = L.forecast_asset(
-                    c, rg["_states"], rg["_A"], rg["_pi"], cfg["horizons"], cfg["mc_paths"],
-                    track["weights"], cfg["shrink_lambda"], cfg["kelly_fraction"],
-                )
-                row["forecast"] = fc["horizons"]
-                row["fan"] = fc["fan"]
-                for hk, v in fc["horizons"].items():
-                    new_log.append({"run_date": row["last_date"], "asset": a["id"], "h": int(hk[:-1]),
-                                    "price": row["last"], "p0": v["p0"], "p2": v["p2"], "pstar": v["pstar"]})
-            except Exception as e:
-                traceback.print_exc()
-                issues.append({"level": "warn", "source": a["id"], "msg": f"forecast: {e}"})
-        assets_out.append(row)
-    result["assets"] = assets_out
+        h_, l_ = high[t].reindex(c.index).fillna(c), low[t].reindex(c.index).fillna(c)
+        row = {"id": a["id"], "name": a["name"], "class": a["class"], "twelve": a.get("twelve") or "",
+               "last": round(float(c.iloc[-1]), 6), "last_date": str(c.index[-1].date()),
+               "chg": {"1d": pct(c, 1), "1w": pct(c, 5), "1m": pct(c, 21), "3m": pct(c, 63)},
+               "spark": [round(float(x), 6) for x in c.iloc[-120:].values]}
+        row["pos"] = safe(issues, f"{a['id']} Layer 2", L.positioning, c, cot.get(a.get("cot")), a.get("cot_invert", False))
+        if row["pos"]:
+            pos_series[a["id"]] = row["pos"]["_series"]
+        row["liqmap"] = safe(issues, f"{a['id']} liq map", L.liquidity_map, h_, l_, c)
+        hv = safe(issues, f"{a['id']} HAR", L.har_vol, c)
+        row["vol_har"] = None if hv is None else round(hv * 100, 1)
+        rows[a["id"]] = row
 
-    # ---------------- simpan log forecast (sekali per tanggal harga)
+    # ---------------- Fase 3a: opsi & vol
+    log("Opsi & volatilitas...")
+    import options as O
+
+    r_free = float(close["^IRX"].dropna().iloc[-1]) / 100 if "^IRX" in close and close["^IRX"].notna().any() else 0.04
+    if "DGS2" in fred:
+        r_free = float(fred["DGS2"].iloc[-1]) / 100
+    opt_out, m1 = {}, {}
+    for a in cfg["assets"]:
+        etf = a.get("etf")
+        if etf and etf in D["options"] and a["id"] in rows:
+            res = safe(issues, f"Opsi {etf}", O.analyze_options, D["options"][etf], H, r_free, a.get("etf_invert", False))
+            if res:
+                opt_out[a["id"]] = res
+                m1[a["id"]] = {h: v["p"] for h, v in res["horizons"].items()}
+                rows[a["id"]]["options"] = res
+    result["vol"] = safe(issues, "Struktur vol", O.vol_structure, close)
+
+    # ---------------- Fase 3b: ML (M3) + backtest walk-forward
+    ml = None
+    if not args.no_ml:
+        log("ML walk-forward...")
+        import ml as M
+
+        macro = {"gli": (liq or {}).get("_gli"), "li": (liq or {}).get("_li"), "post": (rg or {}).get("_post"),
+                 "G": (qd or {}).get("_G"), "P": (qd or {}).get("_P")}
+        cls_map = {c_: i for i, c_ in enumerate(sorted({a["class"] for a in cfg["assets"]}))}
+        daily = {}
+        for a in cfg["assets"]:
+            if a["id"] in rows:
+                daily[a["id"]] = M.build_daily(a["id"], cls_map[a["class"]], close[a["yahoo"]].dropna(),
+                                               pos_series.get(a["id"]), macro, close)
+        ml = safe(issues, "ML (M3)", M.run_ml, daily, H)
+    result["ml"] = ml
+    prior = dict(cfg.get("model_prior", {"m0": 0.25, "m1": 0.2, "m2": 0.25, "m3": 0.3}))
+    mid = str(sorted(H)[len(H) // 2])
+    if not ml or not ml.get("current"):
+        prior["m3"] = 0.0
+
+    # ---------------- track record -> bobot
+    log_path = ROOT / "data" / "forecast_log.csv"
+    flog = pd.read_csv(log_path) if log_path.exists() else pd.DataFrame()
+    closes_by_id = {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["yahoo"] in close}
+    track = L.evaluate_track(flog, closes_by_id, prior=prior)
+    result["track"] = {**track, "prior": prior}
+
+    # ---------------- bobot per horizon: M3 nol di horizon yang skill walk-forward-nya tidak positif
+    w_by_h = {}
+    for h in H:
+        w = dict(track["weights"])
+        bss_h = (((ml or {}).get("horizons") or {}).get(str(h)) or {}).get("bss")
+        if not track.get("active") and (bss_h is None or bss_h <= 0.002):
+            w["m3"] = 0.0
+        elif not track.get("active"):
+            w["m3"] = max(w.get("m3", 0), cfg.get("model_prior", {}).get("m3", 0.3))
+        w_by_h[h] = w
+    result["track"]["weights_by_h"] = {str(h): w for h, w in w_by_h.items()}
+
+    # ---------------- Layer 5: forecast gabungan
+    log("Forecast gabungan...")
+    new_log = []
+    for a in cfg["assets"]:
+        row = rows.get(a["id"])
+        if not row or rg is None:
+            continue
+        extra = {h: {"m1": (m1.get(a["id"]) or {}).get(h), "m3": ((ml or {}).get("current", {}).get(a["id"]) or {}).get(h)} for h in H}
+        fc = safe(issues, f"{a['id']} forecast", L.forecast_asset, close[a["yahoo"]].dropna(), rg["_states"], rg["_A"], rg["_pi"],
+                  H, cfg["mc_paths"], w_by_h, cfg["shrink_lambda"], cfg["kelly_fraction"], extra=extra)
+        if fc:
+            row["forecast"], row["fan"] = fc["horizons"], fc["fan"]
+            for hk, v in fc["horizons"].items():
+                new_log.append({"run_date": row["last_date"], "asset": a["id"], "h": int(hk[:-1]), "price": row["last"],
+                                "p0": v["p0"], "p1": v["p1"], "p2": v["p2"], "p3": v["p3"], "pstar": v["pstar"]})
     if new_log and not args.demo:
         nl = pd.DataFrame(new_log)
-        log = pd.concat([log, nl]).drop_duplicates(subset=["run_date", "asset", "h"], keep="first") if not log.empty else nl
-        log.to_csv(log_path, index=False)
+        flog = pd.concat([flog, nl]).drop_duplicates(subset=["run_date", "asset", "h"], keep="first") if not flog.empty else nl
+        flog.to_csv(log_path, index=False)
+
+    # ---------------- Fase 3c: scenario tree
+    log("Scenario tree...")
+    import scenario as S
+
+    y2 = fred.get("DGS2")
+    if y2 is None and "^FVX" in close:
+        y2 = close["^FVX"]
+    betas = safe(issues, "Event betas", S.event_betas, close, cfg["assets"], y2, D["fomc"]) if y2 is not None else {}
+    sc = S.fed_scenarios(D["fed"]) if D["fed"] else None
+    result["scenario"] = {
+        "fomc": S.scenario_table(sc, betas or {}, cfg.get("fed_pass_through", 0.6), list(rows)),
+        "betas": betas, "fomc_dates_known": len(D["fomc"]),
+        "cpi": safe(issues, "Event vol CPI", S.event_vol, close, cfg["assets"], D["cpi"], "CPI"),
+    }
+
+    # ---------------- Fase 4: narasi (GDELT di-refresh maks. tiap 3 jam; gagal -> pakai data terakhir)
+    log("Narrative Engine...")
+    import narrative as N
+
+    prev_path = state_dir / "prev.json"
+    prev = json.loads(prev_path.read_text()) if prev_path.exists() and not args.demo else {}
+    prev_nar = (prev or {}).get("narrative") if not args.demo else None
+    age_h = None
+    if prev_nar and prev_nar.get("fetched_at"):
+        age_h = (now - pd.Timestamp(prev_nar["fetched_at"])).total_seconds() / 3600
+    if prev_nar and age_h is not None and age_h < cfg.get("narrative_refresh_hours", 3):
+        nar = prev_nar
+        log(f"Narasi: pakai hasil {age_h:.1f} jam lalu")
+    else:
+        nar = safe(issues, "Narrative", N.run_narrative, cfg, close, D["gdelt"], D["fetch"], issues)
+        if nar:
+            nar["fetched_at"] = now.strftime("%Y-%m-%d %H:%M")
+        elif prev_nar:
+            nar = {**prev_nar, "stale": True}
+            issues.append({"level": "warn", "source": "Narrative", "msg": f"GDELT gagal, memakai data narasi {prev_nar.get('fetched_at')} UTC"})
+    result["narrative"] = nar
+    if nar:
+        for aid, v in nar["assets"].items():
+            if aid in rows:
+                rows[aid]["narr"] = v
+
+    result["assets"] = list(rows.values())
+    result["focus"] = cfg.get("focus", [])
 
     # ---------------- kalender
-    result["calendar"] = sorted(cal + weekly_calendar(now), key=lambda x: x["date"])[:14]
+    nxt = []
+    if sc and sc.get("end"):
+        nxt.append({"date": str(sc["end"])[:10], "event": f"FOMC (Polymarket: {sc['title']})"})
+    result["calendar"] = sorted(D["cal"] + weekly_calendar(now) + nxt, key=lambda x: x["date"])[:16]
 
-    # ---------------- alert (bandingkan dengan run sebelumnya)
-    prev_path = state_dir / "prev.json"
-    prev = json.loads(prev_path.read_text()) if prev_path.exists() else {}
+    # ---------------- alert
     alerts = []
     if prev:
         pr, pl = (prev.get("regime") or {}), (prev.get("liquidity") or {})
         if rg and pr.get("current") and pr["current"] != rg["current"]:
             alerts.append(f"Regime berubah: {pr['current']} → {rg['current']} (P={max(rg['probs']):.0%})")
-        if result["liquidity"] and pl.get("state") and pl["state"] != result["liquidity"]["state"]:
-            alerts.append(f"Likuiditas: {pl['state']} → {result['liquidity']['state']} (GLI {result['liquidity']['gli']})")
-        if result["liquidity"] and pl.get("as_of") and pl["as_of"] != result["liquidity"]["as_of"]:
-            alerts.append(f"Data Fed balance sheet baru ({result['liquidity']['as_of']}), Net liq {result['liquidity']['net_liq_tn']} T")
-        prev_pu = {x["id"]: (x.get("pos") or {}).get("p_unwind") for x in prev.get("assets", [])}
-        for x in assets_out:
-            pu = (x.get("pos") or {}).get("p_unwind")
-            if pu is not None and pu >= 0.4 and (prev_pu.get(x["id"]) or 0) < 0.4:
+        if liq and pl.get("state") and pl["state"] != liq["state"]:
+            alerts.append(f"Likuiditas: {pl['state']} → {liq['state']} (GLI {liq['gli']})")
+        if liq and pl.get("as_of") and pl["as_of"] != liq["as_of"]:
+            alerts.append(f"Data Fed balance sheet baru ({liq['as_of']}), Net liq {liq['net_liq_tn']} T")
+        pa = {x["id"]: x for x in prev.get("assets", [])}
+        for x in result["assets"]:
+            p0 = pa.get(x["id"], {})
+            pu, ppu = (x.get("pos") or {}).get("p_unwind"), (p0.get("pos") or {}).get("p_unwind")
+            if pu is not None and pu >= 0.4 and (ppu or 0) < 0.4:
                 alerts.append(f"{x['id']}: P(unwind) naik ke {pu:.0%} (crowded {x['pos']['crowd_dir']})")
-        prev_cot = {x["id"]: ((x.get("pos") or {}).get("cot") or {}).get("date") for x in prev.get("assets", [])}
-        new_cot = [x["id"] for x in assets_out if ((x.get("pos") or {}).get("cot") or {}).get("date") not in (None, prev_cot.get(x["id"]))]
+            g, pg = ((x.get("options") or {}).get("gex") or {}), ((p0.get("options") or {}).get("gex") or {})
+            if g.get("total_bn") is not None and pg.get("total_bn") is not None and np.sign(g["total_bn"]) != np.sign(pg["total_bn"]):
+                alerts.append(f"{x['id']}: GEX berbalik {'positif' if g['total_bn'] > 0 else 'negatif'} ({g['total_bn']} bn/1%)")
+        new_cot = [x["id"] for x in result["assets"] if ((x.get("pos") or {}).get("cot") or {}).get("date")
+                   not in (None, (((pa.get(x["id"]) or {}).get("pos") or {}).get("cot") or {}).get("date"))]
         if new_cot:
             alerts.append("COT baru: " + ", ".join(new_cot))
-    result["alerts"] = [{"t": now.strftime("%Y-%m-%d %H:%M"), "msg": m} for m in alerts] + (prev.get("alerts", []) if prev else [])
-    result["alerts"] = result["alerts"][:30]
+        pv_ = (prev.get("vol") or {}).get("ratio")
+        v_ = (result["vol"] or {}).get("ratio")
+        if pv_ is not None and v_ is not None and (pv_ <= 1) != (v_ <= 1):
+            alerts.append(f"VIX term structure {'backwardation' if v_ > 1 else 'kembali contango'} (VIX/VIX3M {v_})")
+        if nar and prev.get("narrative"):
+            was = {t["key"]: t["state"] for t in prev["narrative"].get("themes", [])}
+            for t in ([] if nar is prev_nar else nar["themes"]):
+                if t["state"] == "Memanas" and was.get(t["key"]) != "Memanas":
+                    alerts.append(f"Narasi memanas: {t['label']} (z {t['zI']})")
+    result["alerts"] = ([{"t": now.strftime("%Y-%m-%d %H:%M"), "msg": m} for m in alerts] + (prev.get("alerts", []) if prev else []))[:40]
 
-    # ---------------- ringkasan + meta
+    # ---------------- ringkasan + AI brief
     result["summary"] = {
-        "liquidity_state": (result["liquidity"] or {}).get("state"),
-        "gli": (result["liquidity"] or {}).get("gli"),
-        "regime": (rg or {}).get("current"),
-        "regime_p": max(rg["probs"]) if rg else None,
-        "quadrant": (result["quadrant"] or {}).get("top"),
+        "liquidity_state": (liq or {}).get("state"), "gli": (liq or {}).get("gli"),
+        "regime": (rg or {}).get("current"), "regime_p": max(rg["probs"]) if rg else None,
+        "quadrant": (qd or {}).get("top"),
     }
+    brief = None
+    if not args.demo and D["fetch"] is not None and os.getenv("ANTHROPIC_API_KEY"):
+        compact = {
+            "summary": result["summary"],
+            "liquidity": {k: (liq or {}).get(k) for k in ("state", "gli", "gli_mom4w", "net_liq_chg13w_pct")},
+            "themes": [{k: t[k] for k in ("label", "zI", "mom", "state")} for t in (nar or {}).get("themes", [])[:5]],
+            "assets": [{"id": x["id"], "p21": (x.get("forecast") or {}).get("21d", {}).get("pstar"),
+                        "crowding": (x.get("pos") or {}).get("crowding"), "p_unwind": (x.get("pos") or {}).get("p_unwind"),
+                        "narr": (x.get("narr") or {}).get("score"), "flags": (x.get("narr") or {}).get("flags")} for x in result["assets"]],
+            "fomc": (result["scenario"]["fomc"] or {}).get("outcomes"), "vol": {k: (result["vol"] or {}).get(k) for k in ("ratio", "state")},
+        }
+        brief = safe(issues, "AI brief", N.ai_brief, clean(compact), D["fetch"])
+    result["brief"] = brief or (prev.get("brief") if prev and not args.demo else None)
+
+    ml_ok = bool(ml and ml.get("current"))
     result["meta"] = {
         "generated_at_utc": now.strftime("%Y-%m-%d %H:%M"),
         "mode": "demo" if args.demo else "live",
         "last_obs": {k: str(s.dropna().index[-1].date()) for k, s in fred.items() if len(s.dropna())},
-        "fred_source": fred_src,
+        "fred_source": D.get("fred_src", {}),
         "price_last": str(close.dropna(how="all").index[-1].date()),
         "issues": issues,
+        "runtime_s": round(time.time() - T0, 1),
         "models": {
             "M0 base rate": "aktif",
-            "M1 market-implied (options)": "nonaktif — butuh data options (Fase 3)",
-            "M2 regime-switching MC": "aktif",
-            "M3 ML classifier": "Fase 3",
-            "Narrative (Layer 3)": "Fase 4",
+            "M1 options-implied": f"aktif untuk {len(m1)} aset" if m1 else "tidak ada data opsi di run ini",
+            "M2 regime-switching MC": "aktif" if rg else "gagal",
+            "M3 ML classifier": ("skill walk-forward " + ", ".join(f"{h}H {v['bss']:+.3f}" for h, v in ml["horizons"].items())
+                                 + "; bobot 0 di horizon dengan skill ≤ 0" if ml_ok else "gagal / dilewati"),
+            "Narrative (GDELT)": f"aktif, {len(nar['themes'])} tema" if nar else "gagal / tidak ada data",
+            "Scenario tree": "aktif" if result["scenario"]["fomc"] else "menunggu data Polymarket",
+            "AI brief": "aktif" if brief else "opsional: tambah secret ANTHROPIC_API_KEY",
         },
     }
 
@@ -330,7 +451,18 @@ def main():
     (out_dir / fname).write_text(payload)
     if not args.demo:
         prev_path.write_text(payload)
-    print(f"OK -> {out_dir/fname} | aset {len(assets_out)} | isu {len(issues)} | alert baru {len(alerts)}")
+    log(f"OK -> {out_dir / fname} ({len(payload) / 1e3:.0f} KB) | aset {len(rows)} | isu {len(issues)} | alert baru {len(alerts)}")
+    # ringkasan untuk log Actions
+    mlh = (ml or {}).get("horizons", {})
+    log("Ringkasan: " + " | ".join([
+        f"regime {(rg or {}).get('current')}",
+        f"likuiditas {(liq or {}).get('state')}",
+        f"opsi {len(m1)} aset",
+        "M3 BSS " + ", ".join(f"{h}H {v.get('bss')}" for h, v in mlh.items()),
+        f"narasi {(nar or {}).get('mode')} {len((nar or {}).get('themes', []))} tema, top {((nar or {}).get('themes') or [{}])[0].get('label')}",
+        f"FOMC {'ada' if result['scenario']['fomc'] else 'tidak ada'} ({len(D['fed'])} event Polymarket)",
+        f"vol {(result['vol'] or {}).get('state')}",
+    ]))
     if alerts and not args.demo:
         telegram("Macro Terminal\n" + "\n".join("• " + m for m in alerts))
 

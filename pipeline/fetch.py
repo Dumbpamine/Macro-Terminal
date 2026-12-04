@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import time
 
@@ -9,14 +10,19 @@ import numpy as np
 import pandas as pd
 import requests
 
-UA = {"User-Agent": "macro-terminal/0.1 (personal research)"}
+UA = {"User-Agent": "macro-terminal/0.2 (personal research)"}
+# fredgraph.csv di belakang CDN yang suka menahan user-agent non-browser
+BROWSER_UA = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "text/csv,text/plain,*/*",
+}
 
 
 _HOST_FAILS: dict[str, int] = {}   # host -> jumlah request gagal berturut-turut
 _HOST_GIVE_UP = 3                   # setelah 3 gagal beruntun, host dilewati (hemat waktu run)
 
 
-def _get(url: str, params: dict | None = None, tries: int = 2, timeout=(10, 30)) -> requests.Response:
+def _get(url: str, params: dict | None = None, tries: int = 2, timeout=(10, 30), headers: dict | None = None) -> requests.Response:
     host = url.split("/")[2]
     if _HOST_FAILS.get(host, 0) >= _HOST_GIVE_UP:
         raise RuntimeError(f"{host} dilewati: {_HOST_GIVE_UP} request sebelumnya gagal")
@@ -24,7 +30,7 @@ def _get(url: str, params: dict | None = None, tries: int = 2, timeout=(10, 30))
     for i in range(tries):
         t0 = time.time()
         try:
-            r = requests.get(url, params=params, headers=UA, timeout=timeout)
+            r = requests.get(url, params=params, headers=headers or UA, timeout=timeout)
             if r.status_code == 200:
                 _HOST_FAILS[host] = 0
                 return r
@@ -54,7 +60,7 @@ def fetch_fred(series_id: str, start: str = "2008-01-01") -> pd.Series:
         # setelah itu run.py memakai cache seri dari run sebelumnya.
         try:
             r = _get("https://fred.stlouisfed.org/graph/fredgraph.csv", {"id": series_id, "cosd": start},
-                     tries=1, timeout=(10, 20))
+                     headers=BROWSER_UA, tries=1, timeout=(10, 20))
         except Exception:
             _HOST_FAILS["fred.stlouisfed.org"] = _HOST_GIVE_UP  # sekali gagal, seri lain langsung ke cadangan
             raise
@@ -225,7 +231,8 @@ def fetch_cot(code: str, weeks: int = 520) -> pd.DataFrame:
     lng = pd.to_numeric(df[col("noncomm_positions_long_all")], errors="coerce")
     sht = pd.to_numeric(df[col("noncomm_positions_short_all")], errors="coerce")
     oi = pd.to_numeric(df[col("open_interest_all")], errors="coerce")
-    out = pd.DataFrame({"net": lng - sht, "oi": oi}, index=d).sort_index()
+    # .values: tanpa ini pandas me-reindex Series (RangeIndex) ke tanggal -> semua NaN
+    out = pd.DataFrame({"net": (lng - sht).values, "oi": oi.values}, index=pd.DatetimeIndex(d.values)).sort_index()
     out = out.dropna(subset=["net", "oi"])  # baris CFTC yang kolom posisinya kosong
     out = out[out["oi"] > 0]
     out = out[~out.index.duplicated(keep="last")]
@@ -235,40 +242,225 @@ def fetch_cot(code: str, weeks: int = 520) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- Harga
 def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]:
-    """OHLC harian dari Yahoo Finance (yfinance). Return dict {'close','high','low'} -> DataFrame (kolom = ticker)."""
+    """OHLC harian dari Yahoo Finance. threads=False (cache sqlite yfinance bisa 'database is locked'),
+    lalu ticker yang gagal dicoba ulang satu per satu."""
     import yfinance as yf
 
     tickers = sorted(set(tickers))
-    data = yf.download(
-        tickers=tickers,
-        period=f"{years}y",
-        interval="1d",
-        auto_adjust=False,
-        progress=False,
-        group_by="column",
-        threads=True,
-        timeout=30,
-    )
-    out = {}
-    for field in ("Close", "High", "Low"):
-        f = data[field]
-        if isinstance(f, pd.Series):
-            f = f.to_frame(tickers[0])
-        f.index = pd.to_datetime(f.index).tz_localize(None)
-        out[field.lower()] = f.sort_index()
-    # Yahoo kadang mengembalikan kolom kosong untuk 1-2 ticker; coba ulang satu per satu
-    empty = [t for t in tickers if t not in out["close"] or out["close"][t].dropna().empty]
-    for t in empty:
+
+    def dl(tks):
+        d = yf.download(tickers=tks, period=f"{years}y", interval="1d", auto_adjust=False,
+                        progress=False, group_by="column", threads=False)
+        out = {}
+        for field in ("Close", "High", "Low"):
+            f = d[field] if field in d else pd.DataFrame()
+            if isinstance(f, pd.Series):
+                f = f.to_frame(tks[0])
+            f.index = pd.to_datetime(f.index).tz_localize(None)
+            out[field.lower()] = f
+        return out
+
+    out = dl(tickers)
+    missing = [t for t in tickers if t not in out["close"] or out["close"][t].dropna().empty]
+    for t in missing:
+        time.sleep(1.0)
         try:
-            d = yf.download(t, period=f"{years}y", interval="1d", auto_adjust=False, progress=False, timeout=30)
-            if d.empty:
-                continue
-            d.index = pd.to_datetime(d.index).tz_localize(None)
-            for field in ("Close", "High", "Low"):
-                col = d[field]
-                col = col.iloc[:, 0] if isinstance(col, pd.DataFrame) else col
-                out[field.lower()] = out[field.lower()].combine_first(col.rename(t).to_frame())
-            print(f"  ulang {t}: OK", flush=True)
+            one = dl([t])
+            for k in out:
+                if t in one[k]:
+                    out[k] = out[k].drop(columns=[t], errors="ignore").join(one[k][[t]], how="outer")
+            print(f"  retry {t}: OK", flush=True)
         except Exception as e:
-            print(f"  ulang {t} gagal: {e}", flush=True)
+            print(f"  retry {t}: gagal {e}", flush=True)
+    return {k: v.sort_index() for k, v in out.items()}
+
+
+# ---------------------------------------------------------------- FRED: riwayat tanggal rilis (butuh key)
+def fetch_release_dates(name_prefix: str, start: str = "2010-01-01") -> list[str]:
+    """Tanggal rilis historis (mis. 'Consumer Price Index', 'FOMC Press Release')."""
+    key = os.getenv("FRED_API_KEY")
+    if not key:
+        return []
+    r = _get("https://api.stlouisfed.org/fred/releases", {"api_key": key, "file_type": "json", "limit": 1000})
+    rid = None
+    for rel in r.json().get("releases", []):
+        if rel.get("name", "").startswith(name_prefix):
+            rid = rel["id"]
+            break
+    if rid is None:
+        return []
+    r = _get("https://api.stlouisfed.org/fred/release/dates",
+             {"api_key": key, "file_type": "json", "release_id": rid, "realtime_start": start,
+              "include_release_dates_with_no_data": "true", "limit": 10000, "sort_order": "asc"})
+    return [d["date"] for d in r.json().get("release_dates", [])]
+
+
+# ---------------------------------------------------------------- Options (Yahoo via yfinance)
+def fetch_options(etf: str, target_days: list[int], max_days: int = 100) -> dict | None:
+    """Rantai opsi untuk expiry terdekat ke tiap target hari kalender (dan semua <= 60 hari untuk GEX)."""
+    import yfinance as yf
+
+    tk = yf.Ticker(etf)
+    exps = list(tk.options or [])
+    if not exps:
+        return None
+    today = pd.Timestamp.utcnow().tz_localize(None).normalize()
+    dte = {e: (pd.Timestamp(e) - today).days for e in exps}
+    valid = [e for e in exps if 2 <= dte[e] <= max_days]
+    if not valid:
+        return None
+    pick = set()
+    for t in target_days:
+        pick.add(min(valid, key=lambda e: abs(dte[e] - t)))
+    for e in valid:  # expiry pendek untuk GEX (maks 4)
+        if dte[e] <= 45 and len([x for x in pick if dte[x] <= 45]) < 4:
+            pick.add(e)
+    chains = []
+    for e in sorted(pick):
+        time.sleep(0.4)
+        oc = tk.option_chain(e)
+        chains.append({"expiry": e, "dte": dte[e], "calls": oc.calls, "puts": oc.puts})
+    spot = None
+    try:
+        spot = float(tk.fast_info["last_price"])
+    except Exception:
+        h = tk.history(period="5d")
+        spot = float(h["Close"].iloc[-1]) if len(h) else None
+    return {"etf": etf, "spot": spot, "chains": chains}
+
+
+# ---------------------------------------------------------------- GDELT DOC 2.0 (berita global, gratis)
+GDELT = "https://api.gdeltproject.org/api/v2/doc/doc"
+_last_gdelt = [0.0]
+
+
+def fetch_gdelt(query: str, mode: str, timespan: str = "3m", maxrecords: int = 8, quick: bool = False) -> dict:
+    """mode: timelinevol | timelinetone | artlist. GDELT minta jeda >= 5 detik antar request.
+    quick=True: satu percobaan singkat (dipakai untuk mengecek apakah GDELT bisa diakses)."""
+    if quick:
+        r = requests.get(GDELT, params={"query": query, "mode": mode, "format": "json", "timespan": timespan},
+                         headers=UA, timeout=(5, 15))
+        _last_gdelt[0] = time.time()
+        if r.status_code != 200:
+            raise RuntimeError(f"GDELT HTTP {r.status_code}")
+        return r.json()
+    wait = 5.5 - (time.time() - _last_gdelt[0])
+    if wait > 0:
+        time.sleep(wait)
+    params = {"query": query, "mode": mode, "format": "json", "timespan": timespan}
+    if mode == "artlist":
+        params.update({"maxrecords": maxrecords, "sort": "hybridrel"})
+    r = None
+    for attempt in range(3):
+        try:
+            r = requests.get(GDELT, params=params, headers=UA, timeout=(10, 40))
+        except requests.RequestException as e:
+            _last_gdelt[0] = time.time()
+            if attempt == 2:
+                raise
+            print(f"  ! GDELT {mode} percobaan {attempt + 1}: {e}", flush=True)
+            time.sleep(10)
+            continue
+        _last_gdelt[0] = time.time()
+        if r.status_code == 200:
+            break
+        print(f"  ! GDELT {mode} HTTP {r.status_code}, tunggu {20 * (attempt + 1)}s", flush=True)
+        if r.status_code != 429 or attempt == 2:
+            raise RuntimeError(f"GDELT HTTP {r.status_code}")
+        time.sleep(20 * (attempt + 1))
+    try:
+        return r.json()
+    except ValueError:
+        raise RuntimeError(f"GDELT bukan JSON: {r.text[:120]}")
+
+
+# ---------------------------------------------------------------- Cadangan narasi: Wikipedia pageviews + Google News RSS
+WIKI_UA = {"User-Agent": "macro-terminal/0.2 (https://github.com/rifqitheintrovert/Macro-Terminal; personal research)"}
+
+
+def fetch_wiki_pageviews(article: str, days: int = 95) -> pd.Series:
+    """Pageview harian Wikipedia bahasa Inggris (user, semua akses)."""
+    from urllib.parse import quote
+
+    end = pd.Timestamp.utcnow().tz_localize(None).normalize() - pd.Timedelta(days=1)
+    start = end - pd.Timedelta(days=days)
+    url = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/"
+           f"{quote(article, safe='')}/daily/{start:%Y%m%d}/{end:%Y%m%d}")
+    r = _get(url, headers=WIKI_UA, timeout=(10, 30))
+    items = r.json().get("items", [])
+    s = pd.Series({pd.Timestamp(str(i["timestamp"])[:8]): float(i["views"]) for i in items})
+    return s.sort_index()
+
+
+def fetch_gnews(query: str, n: int = 4, when: str = "3d") -> list[dict]:
+    """Headline terbaru dari Google News RSS (tanpa key)."""
+    import xml.etree.ElementTree as ET
+
+    q = query.replace(" sourcelang:english", "") + f" when:{when}"
+    r = _get("https://news.google.com/rss/search", {"q": q, "hl": "en-US", "gl": "US", "ceid": "US:en"},
+             headers=BROWSER_UA, timeout=(10, 20), tries=1)
+    root = ET.fromstring(r.content)
+    out = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src = it.find("source")
+        dom = (src.text or "").strip() if src is not None and src.text else ""
+        if dom and title.endswith(" - " + dom):
+            title = title[: -len(dom) - 3]
+        pd_ = it.findtext("pubDate") or ""
+        try:
+            d = pd.Timestamp(pd_).strftime("%Y%m%d")
+        except Exception:
+            d = ""
+        out.append({"title": title[:180], "url": it.findtext("link") or "", "domain": dom, "date": d})
+        if len(out) >= n:
+            break
     return out
+
+
+# ---------------------------------------------------------------- Polymarket (probabilitas keputusan Fed)
+def fetch_polymarket_fed() -> list[dict]:
+    """Event 'Fed decision' yang masih buka. Return list event {title, end, markets:[{label, p}]}."""
+    out = []
+    for slug in ("fed-rates", "fed", "fomc"):
+        try:
+            r = _get("https://gamma-api.polymarket.com/events",
+                     {"tag_slug": slug, "closed": "false", "active": "true", "limit": 50,
+                      "order": "endDate", "ascending": "true"})
+        except Exception:
+            continue
+        for ev in r.json():
+            title = ev.get("title", "")
+            if "fed" not in title.lower() or "decision" not in title.lower():
+                continue
+            mk = []
+            for m in ev.get("markets", []):
+                try:
+                    outcomes = json.loads(m.get("outcomes") or "[]")
+                    prices = [float(x) for x in json.loads(m.get("outcomePrices") or "[]")]
+                except Exception:
+                    continue
+                if m.get("closed"):
+                    continue
+                if "Yes" in outcomes and prices:
+                    mk.append({"label": m.get("groupItemTitle") or m.get("question", ""), "p": prices[outcomes.index("Yes")]})
+            if mk:
+                out.append({"title": title, "end": ev.get("endDate"), "markets": mk, "slug": ev.get("slug")})
+        if out:
+            break
+    return sorted(out, key=lambda e: e.get("end") or "")
+
+
+# ---------------------------------------------------------------- Claude (ringkasan narasi, opsional)
+def claude_brief(prompt: str, model: str = "claude-haiku-5-5", max_tokens: int = 700) -> str | None:
+    key = os.getenv("ANTHROPIC_API_KEY")
+    if not key:
+        return None
+    r = requests.post(
+        "https://api.anthropic.com/v1/messages",
+        headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        json={"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]},
+        timeout=60,
+    )
+    r.raise_for_status()
+    return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip()

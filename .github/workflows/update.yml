@@ -25,10 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -53,10 +50,11 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}             # opsional (kalender rilis)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # opsional (notif)
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}     # opsional (notif)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # opsional (ringkasan pagi AI)
           PYTHONUNBUFFERED: "1"   # log langsung tampil di Actions
-        # Run data asli dibatasi 15 menit. Kalau gagal, dashboard tetap di-deploy dengan data demo.
+        # Run data asli dibatasi 25 menit. Kalau gagal, dashboard tetap di-deploy dengan data demo.
         run: |
-          timeout 15m python pipeline/run.py || echo "::warning::Run data asli gagal atau melebihi 15 menit. Cek log di atas."
+          timeout 25m python pipeline/run.py || echo "::warning::Run data asli gagal atau melebihi 25 menit. Cek log di atas."
           python pipeline/run.py --demo   # data demo cadangan
 
       - name: Save state
@@ -78,9 +76,19 @@ jobs:
             git push
           fi
 
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
+  # Deploy hanya dari main (environment github-pages menolak branch lain).
+  deploy:
+    needs: update
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deploy
         uses: actions/deploy-pages@v4

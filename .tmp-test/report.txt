@@ -1,0 +1,74 @@
+== pipeline
+[  124s] Alokasi likuiditas...
+[  147s] OK -> /home/runner/work/Macro-Terminal/Macro-Terminal/docs/data/latest.json (486 KB) | aset 26 | isu 10 | alert baru 0
+== lama vs baru
+time orig 19.2s new 14.8s | engine 210 KB
+invested orig 0.3152 | new 0.3152
+invested_static orig 0.7 | new 0.7
+cash orig 0.6848 | new 0.6848
+exp_ret orig 5.84 | new 5.84
+exp_vol orig 4.71 | new 4.7
+signal orig {'gli': -0.53, 'mom': -0.18} | new {'gli': -0.53, 'mom': -0.18}
+sizing orig {'base': 0.7, 'mu_p': np.float64(8.81), 'mu_p_avg': np.float64(19.55), 'beta_gli': 22.24, 't_gli': 4.21, 'beta_mom': -13.71, 't_mom': -1.68} | new {'base': 0.7, 'mu_p': 8.8, 'mu_p_avg': 19.55, 'beta_gli': 22.24, 't_gli': 4.21, 'beta_mom': -13.7, 't_mom': -1.68}
+bt liq orig {'cagr': 20.79, 'vol': 17.67, 'sharpe': 1.02, 'maxdd': -31.43, 'turnover': np.float64(640.0), 'avg_exp': 72.5} | new {'cagr': 20.79, 'vol': 17.67, 'sharpe': 1.02, 'maxdd': -31.42, 'turnover': 640.0, 'avg_exp': 72.5}
+bt static orig {'cagr': 17.23, 'vol': 16.11, 'sharpe': 0.91, 'maxdd': -25.52, 'turnover': np.float64(109.0)} | new {'cagr': 17.23, 'vol': 16.11, 'sharpe': 0.91, 'maxdd': -25.52, 'turnover': 109.0}
+bt ew orig {'cagr': 10.23, 'vol': 10.91, 'sharpe': 0.72, 'maxdd': -25.58} | new {'cagr': 10.23, 'vol': 10.91, 'sharpe': 0.72, 'maxdd': -25.58}
+bt p_beats_static orig 0.663 | new 0.66
+bt p_beats_ew orig 0.899 | new 0.889
+bt start orig 2016-12-30 | new 2016-12-30
+bt weeks orig 519 | new 519
+max |dw| vs orig 0.00010000000000000286
+max |d curve| 0.00020000000000042206
+  BTC      Crypto          w 0.0788 rating   BB sr +0.171 mu +12.14 vol 46.3
+  NIFTY    Indeks Asia     w 0.0788 rating    A sr +0.383 mu +9.29 vol 13.3
+  XAUUSD   Logam           w 0.0788 rating  BBB sr +0.237 mu +9.10 vol 20.6
+  NAS100   Indeks Amerika  w 0.0368 rating   BB sr +0.134 mu +7.02 vol 20.9
+  SPX      Indeks Amerika  w 0.0332 rating   BB sr +0.160 mu +6.66 vol 15.3
+  XAGUSD   Logam           w 0.0059 rating    B sr +0.085 mu +7.73 vol 41.2
+  BOVESPA  Indeks Amerika  w 0.0029 rating   BB sr +0.103 mu +6.25 vol 19.8
+  STOXX50  Indeks Eropa    w 0.0000 rating    B sr +0.082 mu +5.48 vol 15.3
+  NIKKEI   Indeks Asia     w 0.0000 rating    B sr +0.041 mu +5.14 vol 22.8
+  ASX200   Indeks Asia     w 0.0000 rating    B sr +0.070 mu +5.01 vol 11.3
+  FTSE     Indeks Eropa    w 0.0000 rating    B sr +0.039 mu +4.68 vol 11.8
+  DAX      Indeks Eropa    w 0.0000 rating    B sr +0.004 mu +4.29 vol 15.7
+  IHSG     Indeks Asia     w 0.0000 rating  CCC sr -0.063 mu +2.78 vol 22.8
+  COPPER   Komoditas       w 0.0000 rating  CCC sr -0.053 mu +2.70 vol 28.7
+  USDIDR   Forex           w 0.0000 rating    C sr -0.215 mu +2.62 vol 7.4
+  KOSPI    Indeks Asia     w 0.0000 rating  CCC sr -0.054 mu +2.60 vol 29.8
+  USDJPY   Forex           w 0.0000 rating   CC sr -0.192 mu +2.44 vol 9.2
+  USDCNY   Forex           w 0.0000 rating    C sr -1.233 mu +0.81 vol 2.8
+  GBPUSD   Forex           w 0.0000 rating    C sr -0.597 mu +0.36 vol 6.5
+  HSI      Indeks Asia     w 0.0000 rating    C sr -0.204 mu -0.24 vol 21.8
+  EURUSD   Forex           w 0.0000 rating    C sr -0.785 mu -0.97 vol 6.6
+  EEM      Indeks Asia     w 0.0000 rating    C sr -0.266 mu -1.16 vol 20.2
+  BRENT    Komoditas       w 0.0000 rating   CC sr -0.139 mu -1.27 vol 39.6
+  SHCOMP   Indeks Asia     w 0.0000 rating    C sr -0.383 mu -1.68 vol 15.4
+  AUDUSD   Forex           w 0.0000 rating    C sr -0.725 mu -1.86 vol 8.4
+  WTI      Komoditas       w 0.0000 rating    C sr -0.228 mu -5.39 vol 42.1
+== paritas JS vs Python (engine data asli)
+sel=all base=0.7 min=None | js 586ms | dw 1.9e-16
+   py 0.3152 1.02 0.66 {'NAS100': np.float64(0.037), 'SPX': np.float64(0.033), 'BOVESPA': np.float64(0.003), 'NIFTY': np.float64(0.079), 'XAUUSD': np.float64(0.079), 'XAGUSD': np.float64(0.006), 'BTC': np.float64(0.079)}
+sel=10 base=0.7 min=None | js 130ms | dw 5.6e-17
+   py 0.5074 0.74 0.964 {'NIKKEI': np.float64(0.056), 'NIFTY': np.float64(0.127), 'ASX200': np.float64(0.127), 'XAUUSD': np.float64(0.127), 'XAGUSD': np.float64(0.071)}
+sel=6 base=0.5 min=None | js 85ms | dw 5.2e-17
+   py 0.2038 1.23 0.926 {'NAS100': np.float64(0.031), 'SPX': np.float64(0.049), 'BOVESPA': np.float64(0.017), 'XAUUSD': np.float64(0.051), 'XAGUSD': np.float64(0.005), 'BTC': np.float64(0.051)}
+sel=all base=0.9 min=0.2 | js 183ms | dw 1.7e-16
+   py 0.7865 1.03 0.8 {'NIFTY': np.float64(0.393), 'XAUUSD': np.float64(0.393)}
+sel=1 base=0.7 min=None | js 57ms | dw 3.3e-16
+   py 0.6668 0.43 0.223 {'XAUUSD': np.float64(0.667)}
+sel=6 base=0.7 min=0.0 | js 27ms | dw 0.0e+00
+   py 0.0 -0.19 0.796 {}
+worst dw 3.3306690738754696e-16
+== ringkasan
+{
+ "head": "Investasikan 32% modal dan simpan 68% sebagai kas; likuiditas menyusut (GLI -0.53, momentum -0.18).",
+ "points": [
+  "Pilihan: Bitcoin 7.9%, Nifty 50 7.9%, Gold 7.9%, Nasdaq 100 3.7%, S&P 500 3.3%, Silver 0.6%.",
+  "Rating teratas: Nifty 50 A, Gold BBB, Bitcoin BB, S&P 500 BB; 14 dari 26 aset diperkirakan kalah dari kas (CCC ke bawah).",
+  "Aset yang terbukti naik saat likuiditas deras: Bitcoin, Nasdaq 100, S&P 500, Nikkei 225, Copper; justru turun: tidak ada.",
+  "Keranjang pilihan: +1σ GLI → +22.2%/thn (t +4.2). Expected return sekarang +8.8%/thn vs rata-rata +19.6%/thn.",
+  "Backtest sejak 2016-12-30: Sharpe 1.02 vs tanpa likuiditas 0.91 vs equal-weight 0.72; max drawdown -31.42%."
+ ],
+ "so": "Sinyal likuiditas cenderung membantu (P 66%) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat."
+}
+secret FRED_API_KEY belum diisi (pakai sumber cadangan)

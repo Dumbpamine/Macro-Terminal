@@ -133,15 +133,20 @@ def clean_prices(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame, cry
         r = np.log(v).diff().dropna()
         z = (r / _robust_sd(r).reindex(r.index)).abs()
         spikes = z[z > sigma_flag]
-        if len(spikes):
-            issues.append(_issue("warn", c, f"{len(spikes)} gerak >{sigma_flag:.0f}σ yang tidak berbalik (terakhir {spikes.index[-1].date()}), dibiarkan karena bisa gerak pasar asli"))
+        rep["big_moves"] = int(len(spikes))
+        recent_sp = spikes[spikes.index >= now - pd.Timedelta(days=30)]
+        if len(recent_sp):   # gerak ekstrem lama (mis. Maret 2020) sudah diketahui; yang baru perlu dicek
+            issues.append(_issue("warn", c, f"gerak >{sigma_flag:.0f}σ yang tidak berbalik pada {recent_sp.index[-1].date()}, dibiarkan (bisa gerak pasar asli), cek data"))
         bd = np.busday_count(v.index[:-1].values.astype("datetime64[D]"), v.index[1:].values.astype("datetime64[D]")) if len(v) > 1 else np.array([0])
         rep["max_gap_bd"] = int(bd.max()) if len(bd) else 0
         rep["gaps"] = int((bd > GAP_BDAYS).sum())
         recent = int(((bd > GAP_BDAYS) & (v.index[1:] >= now - pd.Timedelta(days=365))).sum()) if len(v) > 1 else 0
-        seven = c in crypto and (v.index.dayofweek >= 5).any()   # crypto diperdagangkan 7 hari
-        exp_days = (v.index[-1] - v.index[0]).days + 1 if seven else len(pd.bdate_range(v.index[0], v.index[-1]))
-        rep["coverage"] = round(min(1.0, len(v) / max(exp_days, 1)) * 100, 1)
+        # kelengkapan = jumlah data 12 bulan terakhir dibanding median per tahun di histori aset itu sendiri
+        # (libur bursa tiap negara otomatis ikut terhitung, jadi 100% = normal)
+        yr = pd.Series(1, index=v.index).groupby(((now - v.index).days // 365)).sum()
+        full = yr[yr.index >= 1].iloc[:-1] if len(yr) > 2 else yr[yr.index >= 1]
+        ref = float(full.median()) if len(full) else None
+        rep["coverage"] = round(min(1.0, float(yr.get(0, 0)) / ref) * 100, 1) if ref else None
         rep.update(first=str(v.index[0].date()), last=str(v.index[-1].date()), obs=int(len(v)))
         age = (now - v.index[-1]).days
         if age > STALE_DAYS["daily"]:

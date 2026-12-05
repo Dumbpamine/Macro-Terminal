@@ -593,9 +593,9 @@ function renderDQ(){
   if(!Q.length){$('#dqTbl').innerHTML='<tbody><tr><td class="empty">Laporan kebersihan data belum ada di run ini.</td></tr></tbody>';return}
   const fx=Q.reduce((s,r)=>s+(r.fixed||0),0);
   $('#dqLede').innerHTML=`Harga Yahoo dibersihkan sebelum masuk model: tick salah yang langsung berbalik, harga ≤ 0, harga basi yang berulang, dan baris akhir pekan dibuang (tidak diisi tebakan). Harga ETF memakai Adj Close supaya dividen/kupon ikut dihitung. Run ini: <b>${fx}</b> titik data dibuang di ${Q.filter(r=>r.fixed).length} dari ${Q.length} aset.`;
-  $('#dqTbl').innerHTML=`<thead><tr><th class="l">Aset</th><th>Data</th><th class="hide-s">Sejak</th><th>Terakhir</th><th>Kelengkapan</th><th class="hide-s">Bolong &gt;7 hr</th><th class="l">Dibersihkan</th></tr></thead><tbody>`+
-    [...Q].sort((a,b)=>((b.fixed||0)+(b.gaps||0)*10+(b.coverage<95?100:0))-((a.fixed||0)+(a.gaps||0)*10+(a.coverage<95?100:0))).map(r=>`<tr><td class="nm"><b>${esc(r.name)}</b><span>${esc(r.ticker)}</span></td><td class="num">${r.obs??'—'}</td><td class="num hide-s">${esc(r.first||'—')}</td><td class="num">${esc(r.last||'—')}</td>`+
-    `<td class="num ${r.coverage!=null&&r.coverage<95?'hot':''}">${r.coverage==null?'—':nf(r.coverage,1)+'%'}</td><td class="num hide-s">${r.gaps||0}</td><td style="font-size:12.5px">${r.note?esc(r.note.replace('dibersihkan: ','')):'—'}</td></tr>`).join('')+'</tbody>';
+  $('#dqTbl').innerHTML=`<thead><tr><th class="l">Aset</th><th>Data</th><th class="hide-s">Sejak</th><th>Terakhir</th><th title="Jumlah data 12 bulan terakhir dibanding tahun normal aset itu (libur bursa sudah diperhitungkan)">Kelengkapan 12 bln</th><th class="hide-s">Bolong &gt;7 hr</th><th class="l">Dibersihkan</th></tr></thead><tbody>`+
+    [...Q].sort((a,b)=>((b.fixed||0)+(b.gaps||0)*10+(b.coverage<90?100:0))-((a.fixed||0)+(a.gaps||0)*10+(a.coverage<90?100:0))).map(r=>`<tr><td class="nm"><b>${esc(r.name)}</b><span>${esc(r.ticker)}</span></td><td class="num">${r.obs??'—'}</td><td class="num hide-s">${esc(r.first||'—')}</td><td class="num">${esc(r.last||'—')}</td>`+
+    `<td class="num ${r.coverage!=null&&r.coverage<90?'hot':''}">${r.coverage==null?'—':nf(r.coverage,1)+'%'}</td><td class="num hide-s">${r.gaps||0}</td><td style="font-size:12.5px">${r.note?esc(r.note.replace('dibersihkan: ','')):'—'}</td></tr>`).join('')+'</tbody>';
 }
 
 /* ---------- Layer 4 ---------- */

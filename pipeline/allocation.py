@@ -16,7 +16,7 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
   6. Backtest: rebalance tiap 4 minggu, biaya transaksi per turnover, kas dapat yield T-bill 3 bulan.
      Pembanding: (a) metode yang sama tanpa sinyal likuiditas (porsi tetap = porsi dasar), (b) equal-weight.
      Obligasi (aset dengan carry_tenor): drift = carry point-in-time (yield Treasury di tenor aset) + premi historis
-     di atas carry yang di-shrink ke nol; regresi likuiditas memakai return di atas carry.
+     di atas carry yang di-shrink James-Stein ke nol; regresi likuiditas memakai return di atas carry.
   7. Rating per aset: Sharpe ex-ante = (expected return kondisional − yield kas) / volatilitas 3 tahun, dipetakan ke
      skala AAA…C (lihat RATINGS).
 
@@ -120,7 +120,9 @@ def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict, C4: pd.DataFr
         w = r["n"] / (r["n"] + 260.0)                       # makin panjang histori, makin percaya drift sendiri
         sh = r["mean"] / r["sd4"] if r["sd4"] > 0 else 0.0
         if r["carry"] is not None:
-            r["drift"] = r["carry"] + w * r["mean"]          # carry + premi di atas Treasury (di-shrink ke 0)
+            # carry + premi di atas carry, di-shrink James-Stein ke 0: selisih realisasi vs carry sebagian besar
+            # adalah perubahan yield satu arah di sampel (mis. 2022), bukan premi yang bisa diharapkan berulang
+            r["drift"] = r["carry"] + r["mean"] * float(np.clip(1 - 1 / max(r["t_a"] ** 2, 1e-9), 0, 1))
         else:
             r["drift"] = (w * sh + (1 - w) * prior.get(_group(classes[a]), 0.0)) * r["sd4"]
         r["b_js"] = r["b"] * np.clip(1 - 1 / np.maximum(r["t"] ** 2, 1e-9), 0, None)

@@ -14,10 +14,13 @@ Dashboard makro cross-asset yang **update sendiri**: GitHub Actions menarik data
 | Backtest | Walk-forward M3 dengan purge: Brier skill per horizon & per aset, kalibrasi, strategi sinyal vs buy & hold, feature importance |
 | Event | Scenario tree FOMC (probabilitas Polymarket × β aset terhadap yield 2Y di hari FOMC), risiko event CPI |
 | Track record | Semua forecast dicatat di `data/forecast_log.csv`, dinilai otomatis; bobot model adaptif setelah 30 forecast jatuh tempo |
+| Suku bunga & obligasi | Kurva yield Treasury AS (3B, 2Y, 5Y, 10Y, 30Y), spread 10Y−2Y / 10Y−3M, yield riil & breakeven, korelasi saham–obligasi; per ETF obligasi: durasi (asumsi & empiris), carry, skenario yield ±100 bp, titik impas. Di tab Alokasi expected return obligasi = carry point-in-time + premi historis yang di-shrink |
+| Kebersihan data | Harga model = Adj Close (dividen/kupon ikut). Dibuang sebelum model: tick salah yang langsung berbalik, harga ≤ 0, harga basi berulang, baris akhir pekan non-crypto, tanggal duplikat/masa depan. Cek silang DGS10 vs ^TNX. Laporan per aset di tab Data |
 | Dashboard | Watchlist fokus (★), harga live Twelve Data, link langsung `#aset-XAUUSD`, alert Telegram, ringkasan pagi AI (opsional) |
 
 ## Cakupan global
-- **Aset (26)**: Amerika (Nasdaq 100, S&P 500, Bovespa), Eropa (DAX, Euro Stoxx 50, FTSE 100), Asia & EM (Nikkei, Hang Seng, Shanghai, Nifty 50, KOSPI, ASX 200, IHSG, MSCI EM), forex (EUR, JPY, GBP, AUD, CNY, IDR), logam, minyak WTI & Brent, tembaga, Bitcoin.
+- **Aset (35)**: Amerika (Nasdaq 100, S&P 500, Bovespa), Eropa (DAX, Euro Stoxx 50, FTSE 100), Asia & EM (Nikkei, Hang Seng, Shanghai, Nifty 50, KOSPI, ASX 200, IHSG, MSCI EM), obligasi (US Treasury 1-3Y / 7-10Y / 20Y+, TIPS, korporasi IG, high yield, pemerintah global ex-AS, EM USD, EM mata uang lokal), forex (EUR, JPY, GBP, AUD, CNY, IDR), logam, minyak WTI & Brent, tembaga, Bitcoin.
+- **SBN Indonesia**: belum ada ETF/indeks SBN dengan histori harian gratis di Yahoo (R-ABFII.JK tidak tersedia), jadi eksposur SBN lewat EM mata uang lokal (EMLC).
 - **Makro global** (BIS, tanpa key): suku bunga kebijakan, inflasi y/y, suku bunga riil, dan neraca bank sentral untuk AS, Kawasan Euro, Inggris, Jepang, Tiongkok, India, Indonesia, Korea, Australia, Brasil, Swiss.
 - **Likuiditas bank sentral global**: total aset Fed + ECB + BoJ + PBoC + BoE + SNB dalam USD; ikut jadi faktor di Global Liquidity Index.
 - Negara/aset baru cukup ditambah di `pipeline/config.yaml` (`assets` dan `global_macro.countries`).
@@ -74,7 +77,7 @@ python -m http.server -d docs 8000   # buka http://localhost:8000
 
 ## Struktur
 ```
-pipeline/  fetch.py (FRED, CFTC, Yahoo) · validate.py · layers.py (model) · run.py (orkestrasi) · demo.py · config.yaml
+pipeline/  fetch.py (FRED, CFTC, Yahoo) · validate.py (pembersihan data) · rates.py (suku bunga & obligasi) · layers.py (model) · run.py (orkestrasi) · demo.py · config.yaml
 docs/      index.html (dashboard) · data/latest.json (hasil run, tidak di-commit) · data/demo.json
 data/      forecast_log.csv (track record, di-commit)
 .github/workflows/update.yml

@@ -183,7 +183,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 
 <div class="exec" data-ex="likuiditas" data-page="makro" style="margin-top:20px"></div>
 <section id="alokasi" data-page="alokasi">
-  <h2 id="alTitle">Alokasi berbasis likuiditas</h2>
+  <h2 id="alTitle">Alokasi: CAGR maksimum, risiko terkendali</h2>
   <div class="exec" data-ex="alokasi"></div>
   <p class="lede" id="alLede"></p>
   <div id="alBody">
@@ -191,6 +191,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     <div class="alrow"><span class="lbl">Kelas aset (akses kamu)</span><div class="chips" id="alCls"></div></div>
     <div class="alrow"><span class="lbl">Profil risiko</span><div class="chips" id="alProf"></div></div>
     <div class="alrow"><span class="lbl">Rating minimum</span><div class="chips" id="alMin"></div></div>
+    <div class="alrow"><span class="lbl">Horizon investasi</span><div class="chips" id="alHz"></div></div>
     <div class="alrow"><span class="lbl">Status</span><div class="alst"><span id="alStatus"></span><button class="chip" type="button" id="alReset">Reset ke default</button></div></div>
   </div>
   <h3>Rating aset: klik untuk memasukkan atau membuang sesuai akses kamu</h3>
@@ -205,6 +206,22 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <p class="lede" style="font-size:12.5px">Beta = perubahan return 1 bulan ke depan saat Global Liquidity Index naik 1σ (t-stat Newey-West; |t| ≥ 2 kira-kira signifikan). Kolom "Likuiditas ↑ / ↓" = rata-rata return 1 bulan historis saat GLI &gt; +0,5 vs &lt; −0,5.</p>
   <div class="scroll"><table id="alTbl"></table></div>
   <button class="chip" type="button" id="alAll" style="margin-top:8px"></button>
+  <h3 style="margin-top:24px" id="lrTitle">Proyeksi jangka panjang</h3>
+  <p class="lede" style="font-size:12.5px" id="lrLede"></p>
+  <div class="g2e">
+    <div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Median</span><span><i style="background:var(--amber)"></i>Persentil 25–75</span><span><i style="background:var(--grey)"></i>Persentil 5–95</span></div>
+      <div class="fig" id="lrFan"></div>
+    </div>
+    <div>
+      <div class="scroll"><table id="lrTbl"></table></div>
+      <p class="lede" style="font-size:12.5px;margin-top:8px" id="lrNote"></p>
+    </div>
+  </div>
+  <h3 style="margin-top:20px">Lump sum atau DCA?</h3>
+  <p class="lede" style="font-size:12.5px" id="dcaLede"></p>
+  <div class="scroll"><table id="dcaTbl"></table></div>
+  <p class="lede" style="font-size:12.5px;margin-top:8px" id="dcaNote"></p>
   <div class="g2e" style="margin-top:24px">
     <div>
       <h3>Backtest walk-forward</h3>
@@ -222,7 +239,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     </div>
   </div>
   </div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode: rating = Sharpe ex-ante (Sharpe, 1994) dengan expected return yang bergantung pada likuiditas; sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi dengan standard error Newey-West (1987), shrinkage James-Stein, komposisi mean-variance (Markowitz, 1952), dan porsi investasi yang mengikuti expected return kondisional ala Moreira &amp; Muir (2017, <i>Journal of Finance</i>). Semua estimasi walk-forward, tanpa data masa depan.</p>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Objektif:</b> memaksimalkan laju pertumbuhan majemuk (CAGR) = r<sub>f</sub> + w′μ − ½w′Σw, yaitu kriteria Kelly (Kelly, 1956, <i>Bell System Technical Journal</i>; Breiman, 1961; Thorp, 2006). <b>Risiko:</b> Kelly fraksional, yang mengorbankan sedikit CAGR untuk drawdown yang jauh lebih kecil (MacLean, Thorp &amp; Ziemba, 2010, <i>Quantitative Finance</i>); fraksinya dari batas drawdown ala Risk-Constrained Kelly (Busseti, Ryu &amp; Boyd, 2016, <i>Journal of Investing</i>), ditambah anggaran volatilitas per profil. Porsi investasi otomatis mengikuti μ/σ² sehingga turun saat likuiditas menekan (sejalan dengan Moreira &amp; Muir, 2017, <i>Journal of Finance</i>). <b>Expected return:</b> sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi Newey-West (1987), shrinkage James-Stein; rating = Sharpe ex-ante (Sharpe, 1994). <b>Jangka panjang:</b> capital market assumption dengan prior Sharpe per kelas aset (Dimson, Marsh &amp; Staunton, 2002; Erb &amp; Harvey, 2006), Monte Carlo stationary bootstrap (Politis &amp; Romano, 1994, <i>JASA</i>) plus ketidakpastian drift (Pástor &amp; Stambaugh, 2012, <i>Journal of Finance</i>); median vs rata-rata kekayaan (Hughson, Stutzer &amp; Yung, 2006, <i>Financial Analysts Journal</i>). <b>Lump sum vs DCA:</b> Constantinides (1979, <i>JFQA</i>), Rozeff (1994, <i>Journal of Portfolio Management</i>), Williams &amp; Bacon (1993), Vanguard (Shtekhman, Tasopoulos &amp; Wimmer, 2012), alasan perilaku DCA (Statman, 1995). Optimasi: FISTA (Beck &amp; Teboulle, 2009). Semua estimasi backtest walk-forward, tanpa data masa depan.</p>
 </section>
 <section class="g2" id="likuiditas" data-page="makro">
   <div class="col">
@@ -828,16 +845,15 @@ function prep(E){
   const T=E.dates.length,H=E.params.horizon_w,sc=E.rw_scale;
   const rw=E.rw.map(r=>Float64Array.from(r,v=>v==null?NaN:v/sc));
   const S=E.s.map(r=>r||[NaN,NaN]);
-  const R4=rw.map(r=>{const o=new Float64Array(T).fill(NaN);for(let t=0;t<T-H;t++){let s=0;for(let k=1;k<=H;k++)s+=r[t+k];o[t]=s}return o});
-  return {...E,T,H,rw,S,R4,fpos:new Map(E.fit_idx.map((i,r)=>[i,r]))};
+  return {...E,T,H,rw,S,fpos:new Map(E.fit_idx.map((i,r)=>[i,r]))};
 }
 const matvec=(C,x)=>C.map(r=>{let s=0;for(let j=0;j<x.length;j++)s+=r[j]*x[j];return s});
-function cov(G,i,cols){
-  const lo=Math.max(0,i-G.params.cov_win),m=i+1-lo,k=cols.length;
+function cov(G,i,cols,win=G.params.cov_win,shrink=0.5){
+  const lo=Math.max(0,i-win),m=i+1-lo,k=cols.length;
   const X=cols.map(c=>{const r=G.rw[c],x=new Float64Array(m);for(let j=0;j<m;j++){const v=r[lo+j];x[j]=isN(v)?0:v}return x});
   const mu=X.map(x=>{let s=0;for(const v of x)s+=v;return s/m});
   const C=cols.map(()=>new Array(k).fill(0));
-  for(let a=0;a<k;a++)for(let b=a;b<k;b++){let s=0;const xa=X[a],xb=X[b];for(let j=0;j<m;j++)s+=(xa[j]-mu[a])*(xb[j]-mu[b]);const v=s/(m-1)*52;C[a][b]=C[b][a]=a===b?v:0.5*v}
+  for(let a=0;a<k;a++)for(let b=a;b<k;b++){let s=0;const xa=X[a],xb=X[b];for(let j=0;j<m;j++)s+=(xa[j]-mu[a])*(xb[j]-mu[b]);const v=s/(m-1)*52;C[a][b]=C[b][a]=a===b?v:(1-shrink)*v}
   return C;
 }
 function vol(G,i,c){
@@ -847,46 +863,25 @@ function vol(G,i,c){
   for(let j=lo;j<=i;j++)if(!isN(r[j]))q+=(r[j]-m)**2;
   return Math.sqrt(q/(n-1))*Math.sqrt(52);
 }
-const clip=(x,a,b)=>Math.min(Math.max(x,a),b);
 function project(v,cap,gross){
-  let s=0;for(const x of v)s+=clip(x,0,cap);
-  if(s<=gross)return v.map(x=>clip(x,0,cap));
-  let lo=0,hi=Math.max(...v);
-  for(let it=0;it<60;it++){const th=(lo+hi)/2;let t=0;for(const x of v)t+=clip(x-th,0,cap);if(t>gross)lo=th;else hi=th}
-  return v.map(x=>clip(x-hi,0,cap));
-}
-function lamMax(C){
-  const n=C.length;let x=new Array(n).fill(1/Math.sqrt(n)),l=0;
-  for(let it=0;it<1000;it++){const y=matvec(C,x);let nr=0;for(const v of y)nr+=v*v;nr=Math.sqrt(nr);if(!(nr>0))return 0;x=y.map(v=>v/nr);if(Math.abs(nr-l)<=1e-13*nr){l=nr;break}l=nr}
-  return l;
+  const n=v.length,o=new Array(n);let s=0,hi=-Infinity;
+  for(let j=0;j<n;j++){const x=v[j];o[j]=x<0?0:x>cap?cap:x;s+=o[j];if(x>hi)hi=x}
+  if(s<=gross)return o;
+  let lo=0;
+  for(let it=0;it<60;it++){const th=(lo+hi)/2;let t=0;for(let j=0;j<n;j++){const x=v[j]-th;t+=x<0?0:x>cap?cap:x}if(t>gross)lo=th;else hi=th}
+  for(let j=0;j<n;j++){const x=v[j]-hi;o[j]=x<0?0:x>cap?cap:x}
+  return o;
 }
 function optimize(mu,C,kappa,cap,gross){
   const n=mu.length;if(!n||!mu.some(v=>v>0))return new Array(n).fill(0);
-  const step=1/Math.max(lamMax(C)/kappa,1e-9);let w=new Array(n).fill(0);
-  for(let it=0;it<3000;it++){const Cw=matvec(C,w),wn=project(w.map((x,j)=>x+step*(mu[j]-Cw[j]/kappa)),cap,gross);
-    let d=0;for(let j=0;j<n;j++)d=Math.max(d,Math.abs(wn[j]-w[j]));w=wn;if(d<1e-7)break}
+  let gb=0;for(const r of C){let s=0;for(const v of r)s+=Math.abs(v);gb=Math.max(gb,s)}
+  const step=1/Math.max(gb/kappa,1e-9);let w=new Array(n).fill(0),y=w.slice(),t=1;
+  for(let it=0;it<3000;it++){const Cy=matvec(C,y),g=y.map((_,j)=>mu[j]-Cy[j]/kappa),wn=project(y.map((x,j)=>x+step*g[j]),cap,gross);
+    let d=0,gd=0;for(let j=0;j<n;j++){d=Math.max(d,Math.abs(wn[j]-w[j]));gd+=g[j]*(wn[j]-w[j])}
+    if(d<1e-9){w=wn;break}
+    if(gd<0){t=1;y=wn}else{const tn=(1+Math.sqrt(1+4*t*t))/2;y=wn.map((x,j)=>x+((t-1)/tn)*(x-w[j]));t=tn}
+    w=wn}
   return w;
-}
-function inv(A){
-  const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);
-  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
-    if(!(Math.abs(M[p][c])>1e-300))return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];
-    for(let j=0;j<2*n;j++)M[c][j]/=d;
-    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
-  return M.map(r=>r.slice(n));
-}
-function olsNW(y,X,lag){
-  const n=y.length,k=X[0].length,Z=()=>Array.from({length:k},()=>new Array(k).fill(0));
-  const XtX=Z(),Xty=new Array(k).fill(0);
-  for(let r=0;r<n;r++)for(let a=0;a<k;a++){Xty[a]+=X[r][a]*y[r];for(let b=0;b<k;b++)XtX[a][b]+=X[r][a]*X[r][b]}
-  const Ai=inv(XtX);if(!Ai)return null;
-  const b=matvec(Ai,Xty),u=X.map((x,r)=>{let e=y[r];for(let a=0;a<k;a++)e-=x[a]*b[a];return x.map(v=>v*e)});
-  const S=Z();
-  for(let r=0;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++)S[a][c]+=u[r][a]*u[r][c];
-  for(let l=1;l<=lag;l++){const wl=1-l/(lag+1);for(let r=l;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++){const g=u[r][a]*u[r-l][c];S[a][c]+=wl*g;S[c][a]+=wl*g}}
-  const AS=Ai.map(r=>S[0].map((_,c)=>r.reduce((s,v,j)=>s+v*S[j][c],0)));
-  const V=AS.map(r=>Ai[0].map((_,c)=>r.reduce((s,v,j)=>s+v*Ai[j][c],0)));
-  return {b,t:b.map((v,a)=>v/Math.sqrt(Math.max(V[a][a],1e-18)))};
 }
 function stats(r,rf){
   const n=r.length;if(n<10)return {};
@@ -903,29 +898,34 @@ function sharpeBoot(a,b,rf,block=13,reps=1000){
     if(sh(ea,idx)>sh(eb,idx))win++}
   return Math.round(win/reps*1000)/1000;
 }
-/* opt: {sel:Set id|null, base, cap, gross, cost_bp, minSr:null|number} */
+const grpOf=c=>c.startsWith('Indeks')?'idx':c==='Forex'?'fx':(c==='Logam'||c==='Komoditas')?'cmd':c;
+/* capital market assumption jangka panjang (cermin _cma): expected return aritmetika di atas kas per tahun */
+function cma(G,i,cols,C){
+  const F=G.fits[G.fpos.get(i)],rfa=G.rf[i]*52,P=G.params;
+  return cols.map((k,j)=>{const sd=Math.sqrt(C[j][j]),muH=F[k][0]*13+sd**2/2-rfa,c=G.classes[k];
+    if(c.startsWith('Obligasi'))return muH;
+    let n=0;const r=G.rw[k];for(let t=0;t<=i;t++)if(!isN(r[t]))n++;
+    const y=n/52,wy=y/(y+P.cma_y0),srH=sd>0?muH/sd:0;
+    return (wy*srH+(1-wy)*(P.cma_sr[grpOf(c)]??0))*sd});
+}
+const kellyFrac=(dd,p)=>2/(1+Math.log(p)/Math.log(1-dd));
+/* opt: {sel:Set id|null, frac, vmax:null|number, cap, gross, cost_bp, minSr:null|number, dd} */
 function simulate(G,opt){
-  const {base,cap,gross,cost_bp,minSr}=opt,H=G.H,T=G.T,WIN=G.params.win,MT=G.params.min_train,rw=G.rw,S=G.S,rf=G.rf,R4=G.R4;
+  const {frac,vmax,cap,gross,cost_bp,minSr,dd}=opt,H=G.H,T=G.T,rw=G.rw,S=G.S,rf=G.rf;
   const use=G.ids.map((a,k)=>k).filter(k=>!opt.sel||opt.sel.has(G.ids[k]));
-  function weightsAt(i,useLiq){
+  function weightsAt(i,useLiq,fr=frac,vm=vmax,useCma=false){
     const F=G.fits[G.fpos.get(i)],info={exposure:0};
     let cols=use.filter(k=>F[k]&&!isN(rw[k][i]));if(!cols.length)return [new Map(),info];
     const x=S[i],liq=useLiq&&!isN(x[0])&&!isN(x[1]);
     let mu4=cols.map(k=>F[k][0]+(liq?F[k][1]*x[0]+F[k][2]*x[1]:0));
     if(minSr!=null){const keep=cols.map((k,j)=>(mu4[j]*13-rf[i]*52)/vol(G,i,k)>=minSr);cols=cols.filter((_,j)=>keep[j]);mu4=mu4.filter((_,j)=>keep[j]);if(!cols.length)return [new Map(),info]}
-    let w=optimize(mu4.map(v=>v*13),cov(G,i,cols),1,cap,1);const sw=w.reduce((s,v)=>s+v,0);
-    if(sw<=1e-6)return [new Map(),info];
-    w=w.map(v=>v/sw);
-    const lo=Math.max(0,i-WIN),hi=i-H+1,ys=[],Xs=[];let sx0=0,sx1=0;
-    for(let t=lo;t<hi;t++){if(isN(S[t][0])||isN(S[t][1])||!cols.some(k=>!isN(R4[k][t])))continue;
-      let y=0;cols.forEach((k,j)=>{const v=R4[k][t];y+=(isN(v)?0:v)*w[j]});ys.push(y);Xs.push([1,S[t][0],S[t][1]]);sx0+=S[t][0];sx1+=S[t][1]}
-    let exp=base;
-    if(liq&&ys.length>=MT){const o=olsNW(ys,Xs,H);if(o){const {b,t}=o,bj=[1,2].map(a=>b[a]*Math.max(0,1-1/Math.max(t[a]**2,1e-9)));
-      const muNow=b[0]+bj[0]*x[0]+bj[1]*x[1],muAvg=b[0]+bj[0]*sx0/ys.length+bj[1]*sx1/ys.length;
-      exp=muAvg<=0?0:clip(base*muNow/muAvg,0,gross);
-      Object.assign(info,{mu_p:muNow*13,mu_p_avg:muAvg*13,b_p:[b[1]*13,b[2]*13],t_p:[t[1],t[2]]})}}
-    info.exposure=exp;
-    return [new Map(cols.map((k,j)=>[k,w[j]*exp])),info];
+    const win=useCma?G.params.win:G.params.cov_win,C=cov(G,i,cols,win),Cr=cov(G,i,cols,win,0),mu=useCma?cma(G,i,cols,C):mu4.map((v,j)=>v*13+C[j][j]/2-rf[i]*52);
+    let w=optimize(mu,C,fr,cap,gross);
+    if(w.reduce((s,v)=>s+v,0)<=1e-6)return [new Map(),info];
+    if(vm!=null){const Cw=matvec(Cr,w),v=Math.sqrt(w.reduce((s,x,j)=>s+x*Cw[j],0));if(v>vm)w=w.map(x=>x*(vm/v))}
+    const Cw=matvec(Cr,w);
+    Object.assign(info,{exposure:w.reduce((s,v)=>s+v,0),mu_p:w.reduce((s,v,j)=>s+v*mu[j],0),var_p:w.reduce((s,v,j)=>s+v*Cw[j],0),rf:rf[i]*52});
+    return [new Map(cols.map((k,j)=>[k,w[j]])),info];
   }
   const first=G.first,rets={liq:new Float64Array(T).fill(NaN),static:new Float64Array(T).fill(NaN),ew:new Float64Array(T).fill(NaN)},expHist=[],turn={liq:0,static:0};
   if(first!=null&&use.length){const cur={liq:new Map(),static:new Map()};
@@ -949,19 +949,80 @@ function simulate(G,opt){
       static:{...stats(r.static,rfo),turnover:Math.round(turn.static/yrs*100)},ew:stats(r.ew,rfo),
       p_beats_static:sharpeBoot(r.liq,r.static,rfo),p_beats_ew:sharpeBoot(r.liq,r.ew,rfo),curve,exposure:expHist};}
   const iNow=T-1,[wNow,info]=weightsAt(iNow,true),[wSt]=weightsAt(iNow,false),cols=[...wNow.keys()],wv=cols.map(k=>wNow.get(k));
-  let pv=0;if(cols.length){const C=cov(G,iNow,cols),Cw=matvec(C,wv);pv=Math.sqrt(wv.reduce((s,v,j)=>s+v*Cw[j],0))*100}
+  let pv=0;if(cols.length){const C=cov(G,iNow,cols,G.params.cov_win,0),Cw=matvec(C,wv);pv=Math.sqrt(wv.reduce((s,v,j)=>s+v*Cw[j],0))*100}
   const F=G.fits[G.fpos.get(iNow)],x=S[iNow],liqN=!isN(x[0])&&!isN(x[1]);
   const muNow=k=>(F[k][0]+(liqN?F[k][1]*x[0]+F[k][2]*x[1]:0))*13*100;
   const inv_=wv.reduce((s,v)=>s+v,0),rfNow=rf[T-1]*52*100,R=(v,d)=>v==null?null:Math.round(v*10**d)/10**d;
+  const sz={frac:R(frac,4),dd:dd??null};
+  if(info.mu_p!=null){const mp=info.mu_p,vp=info.var_p,r0=info.rf;
+    Object.assign(sz,{mu_p:R(mp*100,2),vol_p:R(Math.sqrt(vp)*100,2),exp_cagr:R((r0+mp-vp/2)*100,2),full_kelly:vp>0?R(mp/vp,2):null});
+    if(dd!=null&&vp>0){const ex=2*(r0+mp)/vp-1;sz.p_dd=R(ex>0?(1-dd)**ex:1,4)}}
+  else sz.exp_cagr=R(rfNow,2);
   return {w:Object.fromEntries(cols.map(k=>[G.ids[k],wNow.get(k)])),w_static:Object.fromEntries([...wSt].map(([k,v])=>[G.ids[k],v])),
     signal:{gli:liqN?R(x[0],2):null,mom:liqN?R(x[1],2):null},
     invested:R(inv_,4),invested_static:R([...wSt.values()].reduce((s,v)=>s+v,0),4),cash:R(1-inv_,4),rf_ann:R(rfNow,2),
     exp_ret:R(cols.reduce((s,k)=>s+wNow.get(k)*muNow(k),0)+(1-inv_)*rfNow,2),exp_vol:R(pv,2),
-    sizing:{base,mu_p:info.mu_p==null?null:R(info.mu_p*100,2),mu_p_avg:info.mu_p_avg==null?null:R(info.mu_p_avg*100,2),
-      beta_gli:info.b_p?R(info.b_p[0]*100,2):null,t_gli:info.t_p?R(info.t_p[0],2):null,beta_mom:info.b_p?R(info.b_p[1]*100,2):null,t_mom:info.t_p?R(info.t_p[1],2):null},
-    backtest:bt};
+    sizing:sz,backtest:bt,strategic:(fr,vm)=>weightsAt(iNow,false,fr,vm,true)[0]};
 }
-return {prep,simulate,vol};
+/* ---------- proyeksi jangka panjang (cermin 1:1 allocation.longrun) ---------- */
+const QS=[0.05,0.25,0.5,0.75,0.95];
+function quant(s,q){const p=q*(s.length-1),lo=Math.floor(p),hi=Math.min(lo+1,s.length-1);return s[lo]+(s[hi]-s[lo])*(p-lo)}  /* s sudah terurut */
+/* ports: {nama: Map kolom→bobot}; o: {main, years, paths, block, hist, dca:[bulan], dd:{nama:batas}} */
+function longrun(G,ports,o){
+  const {main,years=40,paths=1000,block=26,hist=1040,dca=[3,6,12,24],dd={}}=o,rw=G.rw,T=G.T,R=(v,d)=>Math.round(v*10**d)/10**d;
+  const held=[...new Set(Object.values(ports).flatMap(w=>[...w].filter(([,v])=>v>0).map(([k])=>k)))].sort((a,b)=>a-b);
+  let start=Math.max(1,T-hist);
+  if(held.length){const ok=t=>held.every(k=>!isN(rw[k][t]));let s2=T;for(let t=T-1;t>=start;t--){if(ok(t))s2=t;else break}if(T-s2>=260)start=s2}
+  const Nh=T-start;if(Nh<104)return null;
+  const rfw=G.rf[T-1],W=years*52;
+  const cm=held.length?cma(G,T-1,held,cov(G,T-1,held,G.params.win)):[],CM=new Map(held.map((k,j)=>[k,cm[j]]));
+  const Ls={},info={};
+  for(const [name,w] of Object.entries(ports)){
+    let sw=0;for(const v of w.values())sw+=v;
+    const P=new Float64Array(Nh).fill((1-sw)*rfw);
+    for(const [k,wk] of w){if(wk<=0)continue;
+      let n=0,s=0;for(let t=start;t<T;t++){const v=rw[k][t];if(!isN(v)){n++;s+=v}}const mx=s/n;let q=0;for(let t=start;t<T;t++){const v=rw[k][t];if(!isN(v))q+=(v-mx)**2}
+      const m=(rfw*52+CM.get(k))/52-q/(n-1)/2;
+      for(let t=0;t<Nh;t++){const v=rw[k][start+t];P[t]=P[t]+wk*Math.expm1(m+(isN(v)?0:v-mx))}}
+    const L=P.map(Math.log1p);let mL=0;for(const v of L)mL+=v;mL/=Nh;let vL=0;for(const v of L)vL+=(v-mL)**2;const sdL=Math.sqrt(vL/(Nh-1));
+    const se=sdL*Math.sqrt(52)/Math.sqrt(Nh/52);Ls[name]={L,se};
+    const ent=[...w].filter(([,v])=>v>0);
+    info[name]={w:Object.fromEntries(ent.map(([k,v])=>[G.ids[k],R(v,4)])),cma:Object.fromEntries(ent.map(([k])=>[G.ids[k],R((CM.get(k)+rfw*52)*100,2)])),
+      invested:R(sw,4),mu:R(mL*52*100,2),vol:R(sdL*Math.sqrt(52)*100,2),se:R(se*100,2)};
+  }
+  // jalur stationary bootstrap (satu aliran mulberry32 per jalur)
+  const idx=new Int32Array(paths*W),z=new Float64Array(paths),pr=1/block;
+  for(let p=0;p<paths;p++){const rnd=rnd32((Math.imul(p,2654435761|0)+12345)|0);const u1=rnd(),u2=rnd();z[p]=Math.sqrt(-2*Math.log(1-u1))*Math.cos(2*Math.PI*u2);
+    let c=Math.floor(rnd()*Nh);const o=p*W;idx[o]=c;for(let t=1;t<W;t++){const a=rnd(),b=rnd();c=a<pr?Math.floor(b*Nh):(c+1===Nh?0:c+1);idx[o+t]=c}}
+  function summarize(Wy,My,ddl){const out=[];
+    for(let j=0;j<years;j++){const y=j+1,col=Float64Array.from(Wy,r=>r[j]).sort(),mc=Float64Array.from(My,r=>r[j]).sort(),wq=QS.map(q=>quant(col,q)),cash=(1+rfw)**(52*y);
+      const e={y,w:wq.map(v=>R(v,4)),cagr:wq.map(v=>R((v**(1/y)-1)*100,2)),p_loss:R(col.filter(v=>v<1).length/paths,4),p_cash:R(col.filter(v=>v<cash).length/paths,4),
+        mdd50:R(quant(mc,.5)*100,1),mdd5:R(quant(mc,.05)*100,1)};
+      if(ddl!=null)e.p_dd=R(mc.filter(v=>v<=-ddl).length/paths,4);out.push(e)}
+    return out}
+  const res={};let lwMain=null,zsMain=0;
+  for(const [name,{L,se}] of Object.entries(Ls)){
+    const Wy=[],My=[],zs=z.map(v=>v*se/52);
+    for(let p=0;p<paths;p++){let c=0,pk=0,md=0;const wy=new Float64Array(years),my=new Float64Array(years);
+      const o=p*W,zp=zs[p];for(let t=0,j=0,e=51;t<W;t++){c+=L[idx[o+t]]+zp;if(c>pk)pk=c;const d=c-pk;if(d<md)md=d;if(t===e){wy[j]=Math.exp(c);my[j]=Math.expm1(md);j++;e+=52}}
+      Wy.push(wy);My.push(my)}
+    res[name]={...info[name],years:summarize(Wy,My,dd[name]??null)};
+    if(name===main){lwMain=L;zsMain=zs}
+  }
+  const dcaOut=[];
+  if(lwMain){const L=lwMain,zs=zsMain;
+    const eL=L.map(Math.exp);
+    for(const m of dca){const inst=new Uint8Array(W);for(let j=0;j<m;j++)inst[Math.round(j*52/12)]=1;const Wy=[],My=[],win=new Float64Array(years);
+      for(let p=0;p<paths;p++){let cash=1,inv=0,pk=1,md=0,c=0;const wy=new Float64Array(years),my=new Float64Array(years),ez=Math.exp(zs[p]);
+        const o=p*W,zp=zs[p],g1=1+rfw,im=1/m;
+        for(let t=0,j=0,e=51;t<W;t++){const h=idx[o+t];c+=L[h]+zp;if(inst[t]===1){inv=inv+im;cash=cash-im}
+          inv=inv*(eL[h]*ez);cash=cash*g1;const tot=inv+cash;if(tot>pk)pk=tot;const d=tot/pk-1;if(d<md)md=d;
+          if(t===e){wy[j]=tot;my[j]=md;if(Math.exp(c)>tot)win[j]++;j++;e+=52}}
+        Wy.push(wy);My.push(my)}
+      const rows=summarize(Wy,My,null);rows.forEach((r,j)=>r.p_ls_win=R(win[j]/paths,4));dcaOut.push({months:m,years:rows})}}
+  return {paths,years,block,hist_weeks:Nh,hist_start:G.dates[start],rf:R(rfw*52*100,2),main,ports:res,dca:dcaOut};
+}
+return {prep,simulate,vol,longrun,kellyFrac};
 })();
 
 /* ---------- alokasi ---------- */
@@ -969,18 +1030,20 @@ const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1'
 const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
 const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
 const CLS_ORDER=['Indeks Amerika','Indeks Eropa','Indeks Asia','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Logam','Komoditas','Crypto','Forex'];
-const AL_PROF={k:['Konservatif',-0.2],m:['Moderat',0],a:['Agresif',0.2]};
+const alProfs=()=>(D.allocation.params||{}).profiles||{};
+const alDef=()=>(D.allocation.params||{}).profile||'m';
+const AL_HZ=[10,20,25,30,40];
+const alHz=()=>{const h=+ls.get('mt_al_hz');return AL_HZ.includes(h)?h:25};
 const LIQS={Expanding:'mengembang',Contracting:'menyusut',Neutral:'netral'};
 const ALX={G:null,stamp:null,loading:null,err:null,key:null,res:null,t:null};
 const rgc=g=>!g?'':['AAA','AA','A'].includes(g)?'r1':['BBB','BB'].includes(g)?'r2':g==='B'?'r3':'r4';
 const rbadge=g=>`<i class="rb ${rgc(g)}">${esc(g||'—')}</i>`;
 const sx=(v,d=1,s='')=>v==null||isNaN(v)?'—':(v>=0?'+':'')+Number(v).toFixed(d)+s;
 function alSt(){let off=[];try{off=JSON.parse(ls.get('mt_al_off')||'[]')}catch(e){}const p=ls.get('mt_al_prof');
-  return {off:new Set(Array.isArray(off)?off:[]),prof:AL_PROF[p]?p:'m',min:ls.get('mt_al_min')||''}}
-function alSave(st){ls.set('mt_al_off',st.off.size?JSON.stringify([...st.off]):null);ls.set('mt_al_prof',st.prof==='m'?null:st.prof);ls.set('mt_al_min',st.min||null)}
-const alBase=(k,p)=>Math.min(p.gross,Math.max(0.1,Math.round((p.base+AL_PROF[k][1])*100)/100));
+  return {off:new Set(Array.isArray(off)?off:[]),prof:alProfs()[p]?p:alDef(),min:ls.get('mt_al_min')||''}}
+function alSave(st){ls.set('mt_al_off',st.off.size?JSON.stringify([...st.off]):null);ls.set('mt_al_prof',st.prof===alDef()?null:st.prof);ls.set('mt_al_min',st.min||null)}
 const alThr=g=>{const r=(D.allocation.ratings||[]).find(x=>x[0]===g);return r?r[1]:null};
-const alCustom=st=>D.allocation.assets.some(a=>st.off.has(a.id))||st.prof!=='m'||!!st.min;
+const alCustom=st=>D.allocation.assets.some(a=>st.off.has(a.id))||st.prof!==alDef()||!!st.min;
 const alKey=st=>JSON.stringify([stamp,[...st.off].sort(),st.prof,st.min]);
 function alCur(){if(!D.allocation)return null;const st=alSt();return alCustom(st)&&ALX.key===alKey(st)?ALX.res:null}
 function alClasses(){const c=[...new Set(D.allocation.assets.map(a=>a.class))];return c.sort((a,b)=>(CLS_ORDER.indexOf(a)+99*(CLS_ORDER.indexOf(a)<0))-(CLS_ORDER.indexOf(b)+99*(CLS_ORDER.indexOf(b)<0)))}
@@ -993,14 +1056,16 @@ function alEngine(){
   return ALX.loading;
 }
 function alBuild(G,st){
-  const Al0=D.allocation,p=Al0.params,base=alBase(st.prof,p),sel=new Set(Al0.assets.filter(a=>!st.off.has(a.id)).map(a=>a.id));
-  const minSr=st.min?alThr(st.min):null,r=ALG.simulate(G,{sel,base,cap:p.cap,gross:p.gross,cost_bp:p.cost_bp,minSr});
+  const Al0=D.allocation,p=Al0.params,P=p.profiles[st.prof],sel=new Set(Al0.assets.filter(a=>!st.off.has(a.id)).map(a=>a.id));
+  const minSr=st.min?alThr(st.min):null,r=ALG.simulate(G,{sel,frac:P.frac,vmax:P.vol??null,cap:p.cap,gross:p.gross,cost_bp:p.cost_bp,minSr,dd:P.dd});
+  const ports={};for(const [k,v] of Object.entries(p.profiles))ports[k]=r.strategic(v.frac,v.vol??null);ports.kelly=r.strategic(1,null);
+  const longrun=ALG.longrun(G,ports,{main:st.prof,years:p.lr_years||40,paths:p.lr_paths||1000,dd:Object.fromEntries(Object.entries(p.profiles).map(([k,v])=>[k,v.dd]))});delete r.strategic;
   const R4=v=>Math.round((v||0)*1e4)/1e4;
   const assets=Al0.assets.filter(a=>sel.has(a.id)).map(a=>({...a,w:R4(r.w[a.id]),w_static:R4(r.w_static[a.id])})).sort((a,b)=>b.w-a.w||b.mu_ann-a.mu_ann);
   const cls=alClasses().map(c=>{const m=Al0.assets.filter(a=>a.class===c),on=m.filter(a=>sel.has(a.id)).length;return on?c+(on<m.length?' (sebagian)':''):null}).filter(Boolean);
-  const bt=r.backtest&&{...r.backtest,rule:`Rebalance tiap ${p.horizon_w} minggu, porsi dasar ${pc(base)}, maks ${pc(p.cap)} per aset sebelum diskalakan, total maks ${pc(p.gross)}, biaya ${p.cost_bp} bp per turnover, kas mendapat yield T-bill 3 bulan. Hanya ${sel.size} aset pilihan kamu; equal-weight juga dari aset pilihan.`+(minSr!=null?` Filter rating ≥ ${st.min} diterapkan walk-forward (rating pada tiap tanggal rebalance).`:'')+' Return dalam mata uang kuotasi masing-masing aset.'};
-  return {...Al0,...r,w:undefined,w_static:undefined,assets,backtest:bt,params:{...p,base},
-    custom:{n:sel.size,N:Al0.assets.length,cls:cls.join(', '),prof:AL_PROF[st.prof][0],base,min:st.min}};
+  const bt=r.backtest&&{...r.backtest,rule:`Rebalance tiap ${p.horizon_w} minggu, Kelly fraksional ${nf(P.frac,2)}× (profil ${P.name}, anggaran vol ${pc(P.vol)}), maks ${pc(p.cap)} per aset, total maks ${pc(p.gross)}, biaya ${p.cost_bp} bp per turnover, kas mendapat yield T-bill 3 bulan. Hanya ${sel.size} aset pilihan kamu; equal-weight juga dari aset pilihan.`+(minSr!=null?` Filter rating ≥ ${st.min} diterapkan walk-forward (rating pada tiap tanggal rebalance).`:'')+' Return dalam mata uang kuotasi masing-masing aset.'};
+  return {...Al0,...r,w:undefined,w_static:undefined,assets,backtest:bt,longrun,
+    custom:{n:sel.size,N:Al0.assets.length,cls:cls.join(', '),prof:P.name,min:st.min}};
 }
 function alCompute(){
   clearTimeout(ALX.t);
@@ -1010,36 +1075,51 @@ function alCompute(){
       renderAlloc();renderExec()})},120);
 }
 function alSet(f){const st=alSt();f(st);alSave(st);renderAlloc();renderExec()}
+const lrY=(L,n,h)=>{const P=L&&L.ports[n];return P?P.years[Math.min(h,P.years.length)-1]:null};
+function lrTrade(L,h,names){return [...Object.keys(names),'kelly'].filter(k=>L.ports[k]).map(k=>{const y=lrY(L,k,h);return `${k==='kelly'?'Kelly penuh':names[k]} ${sx(y.cagr[2],1,'%')} (drawdown terburuk ${nf(y.mdd5,0)}%)`}).join(', ')}
 function alExec(Al){
-  const c=Al.custom,sz=Al.sizing||{},bt=Al.backtest||{},L=D.liquidity||{},held=Al.assets.filter(a=>a.w>0),st=LIQS[L.state]||L.state||'—';
+  const c=Al.custom,sz=Al.sizing||{},bt=Al.backtest||{},L=D.liquidity||{},held=Al.assets.filter(a=>a.w>0),st=LIQS[L.state]||L.state||'—',P=(Al.params.profiles||{})[(alSt()).prof]||{};
   if(!c.n)return {head:'Belum ada aset yang dipilih, jadi seluruh modal di kas.',points:[],so:'Pilih minimal satu kelas aset atau aset di panel di bawah.'};
-  const head=`Investasikan ${pc(Al.invested)} modal dan simpan ${pc(Al.cash)} sebagai kas; likuiditas ${st} (GLI ${sx(Al.signal.gli,2)}, momentum ${sx(Al.signal.mom,2)}).`;
-  const pts=[`Dihitung untuk pilihan kamu: ${c.n} dari ${c.N} aset (${c.cls}), profil ${c.prof} (porsi dasar ${pc(c.base)})${c.min?`, rating minimum ${c.min}`:''}.`];
+  const head=`Investasikan ${pc(Al.invested)} modal dan simpan ${pc(Al.cash)} sebagai kas: komposisi yang memaksimalkan CAGR (Kelly ${nf(sz.frac,2)}×) dalam anggaran risiko profil ${c.prof}; likuiditas ${st} (GLI ${sx(Al.signal.gli,2)}).`;
+  const pts=[`Dihitung untuk pilihan kamu: ${c.n} dari ${c.N} aset (${c.cls}), profil ${c.prof}${c.min?`, rating minimum ${c.min}`:''}.`];
   pts.push(held.length?'Pilihan: '+held.slice(0,6).map(a=>`${a.name} ${pc(a.w,1)}`).join(', ')+'.':'Tidak ada aset pilihan yang layak dibeli saat ini, jadi semuanya di kas.');
+  pts.push(...alExecPts(Al,alHz()));
   const rated=Al.assets.filter(a=>a.sr!=null).sort((a,b)=>b.sr-a.sr);
   if(rated.length){const lose=rated.filter(a=>a.sr<0).length;pts.push('Rating teratas: '+rated.slice(0,4).map(a=>`${a.name} ${a.rating}`).join(', ')+(lose?`; ${lose} dari ${rated.length} aset diperkirakan kalah dari kas (CCC ke bawah).`:'.'))}
-  const sens=Al.assets.filter(a=>Math.abs(a.t_gli||0)>=2);
-  if(sens.length){const pos=sens.filter(a=>a.beta_gli>0).map(a=>a.name),neg=sens.filter(a=>a.beta_gli<0).map(a=>a.name);
-    pts.push(`Aset yang terbukti naik saat likuiditas deras: ${pos.slice(0,5).join(', ')||'tidak ada'}; justru turun: ${neg.slice(0,5).join(', ')||'tidak ada'}.`)}
-  if(sz.t_gli!=null)pts.push(`Keranjang pilihan: +1σ GLI → ${sx(sz.beta_gli,1,'%')}/thn (t ${sx(sz.t_gli,1)}). Expected return sekarang ${sx(sz.mu_p,1,'%')}/thn vs rata-rata ${sx(sz.mu_p_avg,1,'%')}/thn.`);
-  if(bt.liq)pts.push(`Backtest sejak ${bt.start}: Sharpe ${nf(bt.liq.sharpe,2)} vs tanpa likuiditas ${nf(bt.static.sharpe,2)} vs equal-weight ${nf(bt.ew.sharpe,2)}; max drawdown ${nf(bt.liq.maxdd,2)}%.`);
-  const pb=bt.p_beats_static;
-  const so=pb==null?'Histori belum cukup untuk membuktikan nilai tambah sinyal likuiditas.':pb>=.9?`Sinyal likuiditas terbukti menambah nilai di backtest (P ${pc(pb)}); porsi investasi layak diikuti saat likuiditas berubah.`
+  return {head,points:pts,so:alExecSo(Al,alHz())};
+}
+function alExecPts(Al,h){
+  const sz=Al.sizing||{},bt=Al.backtest||{},Lr=Al.longrun,pts=[];
+  if(sz.exp_cagr!=null)pts.push(`Perkiraan CAGR alokasi saat ini ${sx(sz.exp_cagr,1,'%')}/thn (disetahunkan dari expected return 1 bulan; vol ${nf(sz.vol_p,1)}%)`+(sz.full_kelly!=null?`; Kelly penuh akan memakai ${nf(sz.full_kelly,1)}× modal di keranjang ini, profil ini sengaja jauh di bawahnya supaya drawdown terkendali.`:'.'));
+  const y=Lr&&lrY(Lr,Lr.main,h);
+  if(y)pts.push(`Proyeksi ${h} tahun (portofolio strategis, ${Lr.paths.toLocaleString('id-ID')} simulasi): CAGR median ${sx(y.cagr[2],1,'%')} (90% di antara ${sx(y.cagr[0],1,'%')} dan ${sx(y.cagr[4],1,'%')}), peluang rugi ${pc(y.p_loss,1)}, max drawdown median ${nf(y.mdd50,0)}% (terburuk 5%: ${nf(y.mdd5,0)}%).`);
+  const d12=Lr&&(Lr.dca||[]).find(d=>d.months===12),dy=d12&&d12.years[h-1];
+  if(y&&dy)pts.push(`Lump sum vs DCA 12 bulan: lump sum menang di ${pc(dy.p_ls_win)} simulasi; CAGR median ${sx(y.cagr[2],2,'%')} vs ${sx(dy.cagr[2],2,'%')}.`);
+  if(bt.liq)pts.push(`Backtest sejak ${bt.start}: CAGR ${nf(bt.liq.cagr,1)}% (max drawdown ${nf(bt.liq.maxdd,1)}%, Sharpe ${nf(bt.liq.sharpe,2)}) vs tanpa likuiditas ${nf(bt.static.cagr,1)}% vs equal-weight ${nf(bt.ew.cagr,1)}%.`);
+  return pts;
+}
+function alExecSo(Al,h){
+  const Lr=Al.longrun,bt=Al.backtest||{},pb=bt.p_beats_static;let so='';
+  const names=Object.fromEntries(Object.entries(Al.params.profiles||{}).map(([k,v])=>[k,v.name]));
+  if(Lr)so+=`CAGR median ${h} tahun per profil: ${lrTrade(Lr,h,names)}. Tiap naik level, drawdown terburuk bertambah jauh lebih banyak daripada tambahan CAGR-nya; pilih profil dengan drawdown yang sanggup kamu tahan tanpa menjual. `;
+  so+='Kalau modalnya sudah ada, lump sum lebih sering menang dari DCA karena pasar lebih sering naik daripada turun; DCA hanya mengurangi penyesalan jangka pendek. ';
+  so+=pb==null?'':pb>=.9?`Sinyal likuiditas terbukti menambah nilai di backtest (P ${pc(pb)}), jadi ikuti perubahan porsi investasi.`
     :pb>=.6?`Sinyal likuiditas cenderung membantu (P ${pc(pb)}) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat.`
-    :`Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P ${pc(pb)}). Anggap komposisi sebagai diversifikasi berbasis risiko, dan jangan menaikkan porsi investasi hanya karena likuiditas.`;
-  return {head,points:pts,so};
+    :`Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P ${pc(pb)}); pegang portofolio strategis sebagai jangkar.`;
+  return so.trim();
 }
 function renderAlCtl(Al0,Al,st,cus,ready){
   const off=st.off,wmap=Object.fromEntries(Al.assets.map(a=>[a.id,a.w]));
   $('#alCls').innerHTML=alClasses().map(c=>{const m=Al0.assets.filter(a=>a.class===c),on=m.filter(a=>!off.has(a.id)).length;
     return `<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${on===m.length}"${on>0&&on<m.length?' data-part="1"':''}>${esc(c)}<small>${on}/${m.length}</small></button>`}).join('');
-  $('#alProf').innerHTML=Object.entries(AL_PROF).map(([k,[n]])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${st.prof===k}">${n}<small>porsi dasar ${pc(alBase(k,Al0.params))}</small></button>`).join('');
+  $('#alProf').innerHTML=Object.entries(alProfs()).map(([k,v])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${st.prof===k}" title="Kelly ${nf(v.frac,2)}×: peluang ≤ ${pc(v.p)} portofolio pernah turun ${pc(v.dd)} dari puncak (model lognormal); volatilitas maks ${pc(v.vol)}">${esc(v.name)}<small>vol ≤ ${pc(v.vol)} · Kelly ${nf(v.frac,2)}×</small></button>`).join('');
+  $('#alHz').innerHTML=AL_HZ.map(h=>`<button class="chip" type="button" data-h="${h}" aria-pressed="${alHz()===h}">${h} thn</button>`).join('');
   $('#alMin').innerHTML=[['','Semua'],['B','≥ B · kalahkan kas'],['BB','≥ BB'],['BBB','≥ BBB'],['A','≥ A']].filter(([g])=>!g||alThr(g)!=null)
     .map(([g,n])=>`<button class="chip" type="button" data-g="${g}" aria-pressed="${st.min===g}">${n}</button>`).join('');
   const n=Al0.assets.filter(a=>!off.has(a.id)).length;
-  $('#alStatus').innerHTML=!cus?`<span><b>Default model:</b> semua ${Al0.assets.length} aset, profil Moderat. Hasil identik dengan pipeline.</span>`
+  $('#alStatus').innerHTML=!cus?`<span><b>Default model:</b> semua ${Al0.assets.length} aset, profil ${esc(alProfs()[alDef()].name)}. Hasil identik dengan pipeline.</span>`
     :ALX.err&&!ready?`<span class="dn">${esc(ALX.err)}</span>`
-    :ready?`<span><b>Pilihan kamu:</b> ${n} dari ${Al0.assets.length} aset, profil ${AL_PROF[st.prof][0]}${st.min?`, rating ≥ ${st.min}`:''}. Dihitung ulang di browser, termasuk backtest.</span>`
+    :ready?`<span><b>Pilihan kamu:</b> ${n} dari ${Al0.assets.length} aset, profil ${esc(alProfs()[st.prof].name)}${st.min?`, rating ≥ ${st.min}`:''}. Dihitung ulang di browser, termasuk backtest dan ${(Al0.params.lr_paths||1000).toLocaleString('id-ID')} simulasi jangka panjang.</span>`
     :`<span>Menghitung ulang untuk ${n} aset pilihan kamu…</span>`;
   $('#alReset').hidden=!cus;
   const th=(Al0.ratings||[]).map(([g,t])=>t==null?`${g} di bawahnya`:`${g} ≥ ${nf(t,2)}`).join(' · ');
@@ -1060,14 +1140,15 @@ function renderAlloc(){
   const M=getModal(),bt=Al.backtest,sz=Al.sizing||{},L=D.liquidity||{};
   const inp=$('#modalIn');if(document.activeElement!==inp)inp.value=M?M.toLocaleString('id-ID'):'';
   $('#alTitle').textContent=`Alokasi: investasikan ${pc(Al.invested)} modal, ${pc(Al.cash)} kas`+(ready?' (pilihan kamu)':'');
-  $('#alLede').textContent=`Model memberi rating tiap aset, lalu memilih komposisi dari aset yang bisa kamu akses berdasarkan expected return yang bergantung pada likuiditas, volatilitas, dan korelasi. Besaran investasi = porsi dasar ${pc(sz.base)} × expected return keranjang saat ini ÷ rata-rata historisnya, jadi naik saat likuiditas mendukung dan turun saat menekan. Data per ${Al.as_of}.`;
+  const PF=(Al.params.profiles||{})[st.prof]||{},hz=alHz(),Lr=Al.longrun;
+  $('#alLede').textContent=`Tujuannya CAGR (pertumbuhan majemuk) setinggi mungkin dengan risiko serendah mungkin. Model memberi rating tiap aset, lalu memilih komposisi dan porsi investasi yang memaksimalkan CAGR (kriteria Kelly) dari aset yang bisa kamu akses, memakai expected return yang bergantung pada likuiditas, volatilitas, dan korelasi. Supaya drawdown terkendali, model hanya memakai ${nf(sz.frac,2)}× Kelly dan volatilitas maks ${pc(PF.vol)} (profil ${PF.name||''}); sisanya kas. Porsi investasi otomatis turun saat likuiditas menekan atau volatilitas naik. Data per ${Al.as_of}.`;
   const held=Al.assets.filter(a=>a.w>0);
   $('#alKpis').innerHTML=[
-    ['Porsi investasi',pc(Al.invested),`kas ${pc(Al.cash)} · porsi dasar ${pc(sz.base)}`+(M?`<br>${rp(M*Al.invested)} diinvestasikan`:'')],
+    ['Porsi investasi',pc(Al.invested),`kas ${pc(Al.cash)} · Kelly ${nf(sz.frac,2)}× · vol ≤ ${pc(PF.vol)}`+(M?`<br>${rp(M*Al.invested)} diinvestasikan`:'')],
     ['Sinyal likuiditas',sg(Al.signal.gli,2),`GLI point-in-time · momentum 4 mgg ${sg(Al.signal.mom,2)} · ${esc(L.state||'')}`],
-    ['Bukti likuiditas → keranjang',sz.t_gli!=null?'t '+sg(sz.t_gli,1):'—',sz.beta_gli!=null?`+1σ GLI → ${sg(sz.beta_gli,1)}%/thn · momentum t ${sg(sz.t_mom,1)}`:'belum cukup data'],
-    ['Ekspektasi portofolio',sg(Al.exp_ret,1)+'%',`per tahun · vol ${nf(Al.exp_vol,1)}% · kas ${nf(Al.rf_ann,2)}%`],
-    ...(bt?[['Sharpe backtest',nf(bt.liq.sharpe,2),`tanpa likuiditas ${nf(bt.static.sharpe,2)} · EW ${nf(bt.ew.sharpe,2)}<br>P(lebih baik dari tanpa likuiditas) <b class="${bt.p_beats_static>=.9?'up':bt.p_beats_static<.5?'dn':''}">${pc(bt.p_beats_static)}</b>`]]:[]),
+    ['Perkiraan CAGR saat ini',sg(sz.exp_cagr,1)+'%',`disetahunkan, dari expected return 1 bulan = r<sub>f</sub> ${nf(Al.rf_ann,1)}% + premi ${nf(sz.mu_p,1)}% − ½σ² · vol ${nf(sz.vol_p,1)}%`+(sz.full_kelly!=null?`<br>Kelly penuh = ${nf(sz.full_kelly,1)}× modal`:'')],
+    ...(Lr&&lrY(Lr,Lr.main,hz)?[(y=>[`CAGR median ${hz} thn`,sg(y.cagr[2],1)+'%',`90%: ${sg(y.cagr[0],1)}% s/d ${sg(y.cagr[4],1)}% · P(rugi) ${pc(y.p_loss,1)}<br>max DD median ${nf(y.mdd50,0)}% · terburuk 5% ${nf(y.mdd5,0)}%`])(lrY(Lr,Lr.main,hz))]:[]),
+    ...(bt?[['CAGR backtest',nf(bt.liq.cagr,1)+'%',`max DD ${nf(bt.liq.maxdd,1)}% · Sharpe ${nf(bt.liq.sharpe,2)}<br>P(lebih baik dari tanpa likuiditas) <b class="${bt.p_beats_static>=.9?'up':bt.p_beats_static<.5?'dn':''}">${pc(bt.p_beats_static)}</b>`]]:[]),
   ].map(([l,v,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
   const segs=[...held.map((a,i)=>({n:a.name,w:a.w,c:PAL[i%PAL.length]})),{n:'Kas',w:Al.cash,c:'#2a2a2a'}].filter(x=>x.w>0.0005);
   $('#alBar').innerHTML=segs.map(x=>`<i style="width:${x.w*100}%;background:${x.c}" title="${esc(x.n)} ${pc(x.w,1)}"></i>`).join('');
@@ -1082,12 +1163,39 @@ function renderAlloc(){
       :`<tr><td colspan="11" class="l" style="color:var(--mute)">${Al.assets.length?'Tidak ada aset pilihan yang dibeli saat ini; semuanya di kas.':'Belum ada aset yang dipilih.'}</td></tr>`)+'</tbody>';
   $('#alAll').textContent=alAll?'Tampilkan yang dibeli saja':`Tampilkan semua ${Al.assets.length} aset${ready?' pilihan':''}`;
   $('#alTbl').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
+  renderLongrun(Al,st,hz,M);
   if(bt){lineChart($('#alCurve'),{xs:bt.curve.map(x=>x.d),series:[{name:'Dengan likuiditas',values:bt.curve.map(x=>x.liq),color:css('--slate')},{name:'Tanpa likuiditas',values:bt.curve.map(x=>x.static),color:css('--amber')},{name:'Equal-weight',values:bt.curve.map(x=>x.ew),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
-    $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Sharpe</th><th>Max DD</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas (porsi tetap)',bt.static],['Equal-weight 100%',bt.ew]].map(([n,x])=>`<tr><td>${n}</td><td class="num">${nf(x.cagr,1)}%</td><td class="num">${nf(x.vol,1)}%</td><td class="num"><b>${nf(x.sharpe,2)}</b></td><td class="num">${nf(x.maxdd,1)}%</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
+    $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Max DD</th><th>Sharpe</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas',bt.static],['Equal-weight 100%',bt.ew]].map(([n,x])=>`<tr><td>${n}</td><td class="num"><b>${nf(x.cagr,1)}%</b></td><td class="num">${nf(x.vol,1)}%</td><td class="num">${nf(x.maxdd,1)}%</td><td class="num">${nf(x.sharpe,2)}</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
     const E=bt.exposure||[];lineChart($('#alExp'),{xs:E.map(x=>x.d),series:[{name:'Porsi investasi',values:E.map(x=>x.exp*100),color:css('--slate')}],yfmt:v=>v==null?'—':nf(v,0)+'%',area:true});
     lineChart($('#alGli'),{xs:E.map(x=>x.d),series:[{name:'GLI',values:E.map(x=>x.gli),color:css('--amber')}],yfmt:v=>v==null?'—':nf(v,1),zero:true});
     $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`}
   else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent=Al.assets.length?'Histori belum cukup untuk backtest.':'Pilih minimal satu aset untuk melihat backtest.'}
+}
+function renderLongrun(Al,st,hz,M){
+  const Lr=Al.longrun,ids=['#lrFan','#lrTbl','#dcaTbl'];
+  if(!Lr){ids.forEach(x=>$(x).innerHTML='');$('#lrLede').textContent='Histori belum cukup untuk simulasi jangka panjang.';['#lrNote','#dcaLede','#dcaNote'].forEach(x=>$(x).textContent='');return}
+  const prof=Al.params.profiles||{},main=Lr.main,P=Lr.ports[main],y=lrY(Lr,main,hz),nm=k=>k==='kelly'?'Kelly penuh':(prof[k]||{}).name||k,val=v=>M?rp(M*v):nf(v,1)+'×';
+  $('#lrTitle').textContent=`Proyeksi ${hz} tahun: profil ${nm(main)}`;
+  const comp=Object.entries(P.w).filter(([,w])=>w>=0.005).sort((a,b)=>b[1]-a[1]).map(([id,w])=>`${(Al.assets.find(a=>a.id===id)||{name:id}).name} ${pc(w,0)} (${nf(P.cma[id],1)}%)`).join(', ');
+  $('#lrLede').innerHTML=`${Lr.paths.toLocaleString('id-ID')} simulasi Monte Carlo dari portofolio strategis (Kelly ${nf(prof[main].frac,2)}×, vol ≤ ${pc(prof[main].vol)}, tanpa tilt likuiditas karena efeknya hanya ±1 bulan): ${esc(comp)}${P.invested<0.9995?`, kas ${pc(1-P.invested,0)} (${nf(Lr.rf,1)}%)`:''}. Angka dalam kurung = expected return jangka panjang (capital market assumption) per tahun. Return mingguan ${Lr.hist_weeks} minggu sejak ${Lr.hist_start} diacak per blok (rata-rata ${Lr.block} minggu) supaya krisis dan korelasi ikut terbawa, lalu dipusatkan ke asumsi itu; tiap jalur juga menarik drift acak ±${nf(P.se,1)}%/thn untuk ketidakpastian estimasi. Rebalance rutin ke bobot target.`;
+  const yr=P.years.slice(0,hz);
+  lineChart($('#lrFan'),{xs:yr.map(r=>'Thn '+r.y),xlab:s=>s,series:[
+    {name:'Persentil 95',values:yr.map(r=>r.w[4]),color:css('--grey')},{name:'Persentil 75',values:yr.map(r=>r.w[3]),color:css('--amber')},
+    {name:'Median',values:yr.map(r=>r.w[2]),color:css('--slate')},{name:'Persentil 25',values:yr.map(r=>r.w[1]),color:css('--amber')},{name:'Persentil 5',values:yr.map(r=>r.w[0]),color:css('--grey')}],
+    yfmt:v=>v==null?'—':(M?rp(M*v):nf(v,1)+'×')});
+  const ks=[...Object.keys(prof),'kelly'].filter(k=>Lr.ports[k]);
+  $('#lrTbl').innerHTML=`<thead><tr><th>Profil</th><th class="hide-s">Investasi</th><th>CAGR median</th><th title="5% terburuk s/d 5% terbaik">CAGR 5–95%</th><th>${M?'Nilai median':'Kelipatan median'}</th><th>P(rugi)</th><th title="Max drawdown median / 5% terburuk">Max DD median / 5%</th></tr></thead><tbody>`+
+    ks.map(k=>{const r=lrY(Lr,k,hz),p=Lr.ports[k];return `<tr${k===main?' style="background:var(--panel)"':''}><td>${k===main?'<b>':''}${esc(nm(k))}${k===main?'</b>':''}</td><td class="num hide-s">${pc(p.invested)}</td><td class="num"><b>${sg(r.cagr[2],1)}%</b></td><td class="num">${sg(r.cagr[0],1)} s/d ${sg(r.cagr[4],1)}%</td><td class="num">${val(r.w[2])}</td><td class="num">${pc(r.p_loss,1)}</td><td class="num">${nf(r.mdd50,0)}% / ${nf(r.mdd5,0)}%</td></tr>`}).join('')+'</tbody>';
+  const kk=lrY(Lr,'kelly',hz);
+  $('#lrNote').innerHTML=`Median dipakai, bukan rata-rata: rata-rata kekayaan ditarik ke atas oleh segelintir jalur ekstrem, sedangkan median adalah hasil "tipikal" (Hughson, Stutzer &amp; Yung, 2006). Peluang kalah dari kas dalam ${hz} tahun untuk profil ${esc(nm(main))}: ${pc(y.p_cash,1)}.`+(kk?` Kelly penuh memaksimalkan CAGR secara teori, tapi drawdown 5% terburuknya ${nf(kk.mdd5,0)}% dan sangat sensitif terhadap salah estimasi; itu sebabnya profil memakai Kelly fraksional.`:'');
+  const ds=Lr.dca||[];
+  $('#dcaLede').textContent=`Modal yang sama (${M?rp(M):'1×'}) dan horizon yang sama (${hz} tahun) untuk profil ${nm(main)}. Lump sum = semua masuk hari ini; DCA = dibagi rata per bulan, uang yang belum masuk disimpan di kas (${nf(Lr.rf,1)}%/thn). CAGR dihitung atas seluruh modal sejak hari ini, jadi keduanya bisa dibandingkan langsung.`;
+  const rows=[['Lump sum',y,null],...ds.map(d=>[`DCA ${d.months} bulan`,d.years[hz-1],d])];
+  $('#dcaTbl').innerHTML=`<thead><tr><th>Cara masuk</th><th>CAGR median</th><th>CAGR 5% terburuk</th><th>${M?'Nilai median':'Kelipatan median'}</th><th>Max DD 5% terburuk</th><th>Lump sum menang</th></tr></thead><tbody>`+
+    rows.map(([n,r,d])=>`<tr><td>${n}</td><td class="num"><b>${sg(r.cagr[2],2)}%</b></td><td class="num">${sg(r.cagr[0],2)}%</td><td class="num">${val(r.w[2])}</td><td class="num">${nf(r.mdd5,0)}%</td><td class="num">${d?pc(d.years[hz-1].p_ls_win):'—'}</td></tr>`).join('')+'</tbody>';
+  const d12=ds.find(d=>d.months===12),w12=d12&&d12.years[hz-1];
+  $('#dcaNote').innerHTML=(w12?`<b>Kesimpulan:</b> kalau uangnya sudah ada, lump sum memberi CAGR median lebih tinggi dan menang dari DCA 12 bulan di ${pc(w12.p_ls_win)} simulasi, karena expected return aset di atas kas: makin lama menunda, makin banyak return yang hilang. Riset sejalan: DCA secara teori tidak optimal (Constantinides, 1979); lump sum menang sekitar dua pertiga periode historis di AS, Inggris, dan Australia (Vanguard, 2012; Williams &amp; Bacon, 1993; Rozeff, 1994). DCA hanya unggul di jalur yang langsung jatuh, dan nilainya terutama psikologis: mengurangi penyesalan (Statman, 1995). `:'')+
+    `Kalau uangnya datang dari gaji bulanan, menyetor tiap bulan bukan pilihan DCA melainkan lump sum setiap kali uang tersedia; itu cara yang benar. Kalau takut masuk sekaligus, pilih profil yang lebih konservatif daripada menunda: risiko turun tanpa kehilangan waktu di pasar.`;
 }
 let alAll=false;$('#alAll').onclick=()=>{alAll=!alAll;renderAlloc()};
 $('#modalIn').addEventListener('change',e=>{const v=+String(e.target.value).replace(/[^0-9]/g,'');ls.set('mt_modal',v>0?String(v):null);if(D)renderAlloc()});
@@ -1095,12 +1203,14 @@ $('#alCls').onclick=e=>{const b=e.target.closest('[data-c]');if(b)alSet(st=>{con
 $('#alProf').onclick=e=>{const b=e.target.closest('[data-k]');if(b)alSet(st=>{st.prof=b.dataset.k})};
 $('#alMin').onclick=e=>{const b=e.target.closest('[data-g]');if(b)alSet(st=>{st.min=b.dataset.g})};
 $('#alRate').onclick=e=>{const b=e.target.closest('[data-id]');if(b)alSet(st=>{const id=b.dataset.id;st.off.has(id)?st.off.delete(id):st.off.add(id)})};
-$('#alReset').onclick=()=>alSet(st=>{st.off.clear();st.prof='m';st.min=''});
+$('#alReset').onclick=()=>alSet(st=>{st.off.clear();st.prof=alDef();st.min=''});
+$('#alHz').onclick=e=>{const b=e.target.closest('[data-h]');if(b){ls.set('mt_al_hz',b.dataset.h==='25'?null:b.dataset.h);renderAlloc();renderExec()}};
 
 /* ---------- ringkasan eksekutif ---------- */
 const exBox=e=>e?`<div class="exl">Ringkasan eksekutif</div><p class="exh">${esc(e.head)}</p>${e.points?.length?`<ul>${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${e.so?`<p class="exs"><b>Artinya:</b> ${esc(e.so)}</p>`:''}`:'';
 function renderExec(){const E=D.exec||{},C=alCur();document.querySelectorAll('[data-ex]').forEach(el=>{let e=E[el.dataset.ex];
   if(C&&el.dataset.ex==='alokasi')e=alExec(C);
+  else if(e&&el.dataset.ex==='alokasi'&&D.allocation&&D.allocation.longrun&&alHz()!==25){const A=D.allocation,keep=(e.points||[]).filter(p=>p.startsWith('Pilihan:')||p.startsWith('Rating teratas:'));e={...e,points:[...keep.slice(0,1),...alExecPts(A,alHz()),...keep.slice(1)],so:alExecSo(A,alHz())}}
   else if(C&&e&&el.dataset.ex==='ringkasan'){const top=C.assets.filter(a=>a.w>0).slice(0,3).map(a=>a.name);
     e={...e,points:(e.points||[]).map(p=>p.startsWith('Alokasi likuiditas:')?`Alokasi likuiditas (pilihan kamu, ${C.custom.n} aset): ${pc(C.invested)} investasi, ${pc(C.cash)} kas`+(top.length?`; terbesar ${top.join(', ')}.`:'.'):p)}}
   el.innerHTML=exBox(e)})}

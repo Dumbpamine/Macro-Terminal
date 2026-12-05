@@ -19,3 +19,4 @@ for i in d["meta"]["issues"]:
     print("ISSUE", json.dumps(i, ensure_ascii=False))
 print("EXEC", json.dumps(d["exec"].get("obligasi"), ensure_ascii=False))
 print("FC", [(a["id"], (a.get("forecast") or {}).get("21d", {}).get("pstar")) for a in d["assets"] if a["class"].startswith("Obligasi")])
+# run 2

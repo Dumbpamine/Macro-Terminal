@@ -28,6 +28,9 @@ allocation:
 # Indeks volatilitas tambahan (Yahoo)
 vol_tickers: ["^VIX9D", "^VIX3M", "^VIX6M", "^MOVE"]
 
+# Kurva yield Treasury AS (Yahoo, % per tahun): tenor (tahun) -> ticker. 2Y diambil dari seri DGS2.
+yield_curve: {0.25: "^IRX", 5: "^FVX", 10: "^TNX", 30: "^TYX"}
+
 
 assets:
   # --- Amerika
@@ -61,6 +64,18 @@ assets:
   - {id: BRENT,  name: Brent Crude, class: Komoditas,    yahoo: "BZ=F",      twelve: "",        cot: null, etf: BNO}
   - {id: COPPER, name: Copper,      class: Komoditas,    yahoo: "HG=F",      twelve: "",        cot: "085692"}
   - {id: BTC,    name: Bitcoin,     class: Crypto,       yahoo: "BTC-USD",   twelve: "BTC/USD", cot: "133741", etf: IBIT}
+  # --- Obligasi (ETF, harga total return = Adj Close termasuk kupon). dur = durasi efektif perkiraan (tahun),
+  #     carry_tenor = tenor kurva Treasury (tahun) untuk carry point-in-time di model alokasi; kosong = tanpa carry
+  #     (obligasi non-USD: yield lokal tidak tersedia gratis dengan histori harian).
+  - {id: UST2,   name: US Treasury 1-3Y,  class: Obligasi AS, yahoo: "SHY",  twelve: "SHY",  cot: null, dur: 1.9,  carry_tenor: 2}
+  - {id: UST10,  name: US Treasury 7-10Y, class: Obligasi AS, yahoo: "IEF",  twelve: "IEF",  cot: null, dur: 7.1,  carry_tenor: 8, etf: IEF}
+  - {id: UST30,  name: US Treasury 20Y+,  class: Obligasi AS, yahoo: "TLT",  twelve: "TLT",  cot: null, dur: 16.0, carry_tenor: 20, etf: TLT}
+  - {id: TIPS,   name: US TIPS (inflasi), class: Obligasi AS, yahoo: "TIP",  twelve: "TIP",  cot: null, dur: 6.6,  carry_tenor: 7, real: true}
+  - {id: USIG,   name: Korporasi AS (IG), class: Obligasi Kredit, yahoo: "LQD", twelve: "LQD", cot: null, dur: 8.3, carry_tenor: 8, etf: LQD}
+  - {id: USHY,   name: High Yield AS,     class: Obligasi Kredit, yahoo: "HYG", twelve: "HYG", cot: null, dur: 3.0, carry_tenor: 3, etf: HYG}
+  - {id: GLBOND, name: Pemerintah global ex-AS, class: Obligasi Global & EM, yahoo: "BWX", twelve: "BWX", cot: null, dur: 7.6}
+  - {id: EMUSD,  name: EM sovereign (USD), class: Obligasi Global & EM, yahoo: "EMB", twelve: "EMB", cot: null, dur: 6.9, carry_tenor: 7, etf: EMB}
+  - {id: EMLOC,  name: EM mata uang lokal (ada SBN), class: Obligasi Global & EM, yahoo: "EMLC", twelve: "EMLC", cot: null, dur: 5.0}
 
 # ------------------------------------------------------------------ Makro global (BIS, tanpa key)
 # bis = kode negara BIS. equity/fx = ticker Yahoo untuk perubahan 1 bulan.
@@ -111,27 +126,27 @@ themes:
     label: Fed dovish / pemangkasan suku bunga
     wiki: [Quantitative_easing]
     query: '("rate cut" OR "rate cuts" OR dovish) ("Federal Reserve" OR FOMC) sourcelang:english'
-    beta: {XAUUSD: 1, XAGUSD: 1, NAS100: 1, SPX: 0.8, DAX: 0.5, NIKKEI: 0.4, HSI: 0.5, EURUSD: 0.8, USDJPY: -1, GBPUSD: 0.7, AUDUSD: 0.7, BTC: 1, COPPER: 0.4, WTI: 0.2}
+    beta: {XAUUSD: 1, XAGUSD: 1, NAS100: 1, SPX: 0.8, DAX: 0.5, NIKKEI: 0.4, HSI: 0.5, EURUSD: 0.8, USDJPY: -1, GBPUSD: 0.7, AUDUSD: 0.7, BTC: 1, COPPER: 0.4, WTI: 0.2, UST2: 0.6, UST10: 1, UST30: 1, TIPS: 0.7, USIG: 0.8, USHY: 0.5, GLBOND: 0.7, EMUSD: 0.8, EMLOC: 0.8}
   fed_hawkish:
     label: Fed hawkish / higher for longer
     wiki: [Quantitative_tightening]
     query: '("rate hike" OR hawkish OR "higher for longer") ("Federal Reserve" OR FOMC) sourcelang:english'
-    beta: {XAUUSD: -1, XAGUSD: -1, NAS100: -1, SPX: -0.8, DAX: -0.5, NIKKEI: -0.3, HSI: -0.5, EURUSD: -0.8, USDJPY: 1, GBPUSD: -0.7, AUDUSD: -0.7, BTC: -1, COPPER: -0.4}
+    beta: {XAUUSD: -1, XAGUSD: -1, NAS100: -1, SPX: -0.8, DAX: -0.5, NIKKEI: -0.3, HSI: -0.5, EURUSD: -0.8, USDJPY: 1, GBPUSD: -0.7, AUDUSD: -0.7, BTC: -1, COPPER: -0.4, UST2: -0.6, UST10: -1, UST30: -1, TIPS: -0.7, USIG: -0.8, USHY: -0.5, GLBOND: -0.7, EMUSD: -0.8, EMLOC: -0.8}
   inflation:
     label: Inflasi memanas
     wiki: [Inflation, Stagflation]
     query: '(inflation OR "consumer prices") (surge OR accelerate OR hotter OR sticky) sourcelang:english'
-    beta: {XAUUSD: 0.5, XAGUSD: 0.5, NAS100: -1, SPX: -0.7, DAX: -0.5, EURUSD: -0.4, USDJPY: 0.6, WTI: 0.6, COPPER: 0.3, BTC: -0.4}
+    beta: {XAUUSD: 0.5, XAGUSD: 0.5, NAS100: -1, SPX: -0.7, DAX: -0.5, EURUSD: -0.4, USDJPY: 0.6, WTI: 0.6, COPPER: 0.3, BTC: -0.4, UST2: -0.4, UST10: -1, UST30: -1, TIPS: 0.3, USIG: -0.8, USHY: -0.3, GLBOND: -0.6, EMUSD: -0.6, EMLOC: -0.5}
   recession:
     label: Resesi / perlambatan
     wiki: [Recession, Layoff]
     query: '(recession OR "economic slowdown" OR "hard landing" OR layoffs) sourcelang:english'
-    beta: {XAUUSD: 0.7, XAGUSD: -0.3, NAS100: -1, SPX: -1, DAX: -1, NIKKEI: -1, HSI: -0.8, USDJPY: -0.8, AUDUSD: -0.8, EURUSD: -0.2, GBPUSD: -0.3, WTI: -1, COPPER: -1, BTC: -0.8}
+    beta: {XAUUSD: 0.7, XAGUSD: -0.3, NAS100: -1, SPX: -1, DAX: -1, NIKKEI: -1, HSI: -0.8, USDJPY: -0.8, AUDUSD: -0.8, EURUSD: -0.2, GBPUSD: -0.3, WTI: -1, COPPER: -1, BTC: -0.8, UST2: 0.5, UST10: 1, UST30: 1, TIPS: 0.3, USIG: 0.3, USHY: -0.8, EMUSD: -0.5, EMLOC: -0.7}
   geopolitics:
     label: Geopolitik / konflik
     wiki: [World_War_III, Nuclear_warfare, Economic_sanctions]
     query: '(war OR missile OR airstrike OR sanctions OR invasion) sourcelang:english'
-    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3}
+    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3, UST10: 0.5, UST30: 0.5, USHY: -0.4, EMUSD: -0.4, EMLOC: -0.5}
   ai_boom:
     label: AI capex boom
     wiki: [Artificial_intelligence, Nvidia, Data_center]
@@ -146,7 +161,7 @@ themes:
     label: Tarif / perang dagang
     wiki: [Tariff, Trade_war]
     query: '(tariff OR tariffs OR "trade war") sourcelang:english'
-    beta: {NAS100: -0.6, SPX: -0.6, DAX: -0.6, HSI: -0.8, NIKKEI: -0.5, AUDUSD: -0.6, EURUSD: -0.3, XAUUSD: 0.6, COPPER: -0.5, USDJPY: -0.3}
+    beta: {NAS100: -0.6, SPX: -0.6, DAX: -0.6, HSI: -0.8, NIKKEI: -0.5, AUDUSD: -0.6, EURUSD: -0.3, XAUUSD: 0.6, COPPER: -0.5, USDJPY: -0.3, UST10: 0.2, USHY: -0.4, EMLOC: -0.6, EMUSD: -0.3}
   opec:
     label: OPEC / pasokan minyak dipangkas
     wiki: [OPEC, Price_of_oil]

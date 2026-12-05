@@ -310,6 +310,52 @@ def allocation(res: dict) -> dict | None:
 
 
 # ------------------------------------------------------------------ per aset
+def rates(res: dict) -> dict | None:
+    R = res.get("rates") or {}
+    cv = {c["tenor"]: c for c in R.get("curve", [])}
+    if not cv and not R.get("bonds"):
+        return None
+    y10, y2 = cv.get(10.0), cv.get(2.0)
+    sp = R.get("spreads") or {}
+    bp = lambda v: "—" if v is None else f"{v * 100:+.0f} bp"
+    if y10:
+        move = y10.get("chg_3m") or 0
+        trend = "naik" if move > 0.15 else "turun" if move < -0.15 else "datar"
+        head = f"Yield Treasury 10Y {y10['y']:.2f}% ({trend}, {bp(y10.get('chg_3m'))} dalam 3 bulan)"
+        if y2:
+            head += f", 2Y {y2['y']:.2f}%"
+        head += "."
+    else:
+        head = "Kurva yield belum lengkap di run ini."
+    pts = []
+    s1 = sp.get("10y2y") or sp.get("10y3m")
+    if s1:
+        lab = "10Y−2Y" if sp.get("10y2y") else "10Y−3M"
+        pts.append(f"Spread {lab} {bp(s1['v'])}: " + ("kurva terbalik, sinyal klasik resesi AS 6–18 bulan ke depan." if s1["v"] < 0
+                                                    else "kurva normal (positif)." if s1["v"] > 0.25 else "kurva hampir datar."))
+    if sp.get("real10"):
+        pts.append(f"Yield riil 10Y {sp['real10']['v']:.2f}%, breakeven inflasi {sp.get('breakeven10', {}).get('v', float('nan')):.2f}%.")
+    sb = R.get("stock_bond_corr")
+    if sb:
+        pts.append(f"Korelasi saham–obligasi 1 tahun {sb['v']:+.2f} (rata-rata 5 thn {sb.get('avg_5y')}): "
+                   + ("obligasi masih jadi lindung nilai saham." if sb["v"] < 0 else "obligasi bergerak searah saham, efek diversifikasinya berkurang."))
+    bonds = [b for b in R.get("bonds", []) if b.get("carry_12m") is not None and b.get("be_bp") is not None]
+    if bonds:
+        best = max(bonds, key=lambda b: b["be_bp"])
+        pts.append(f"Bantalan carry terbesar: {best['name']} (carry {best['carry_12m']:.1f}%, impas kalau yield naik {best['be_bp']} bp dalam setahun).")
+    al = {a["id"]: a for a in (res.get("allocation") or {}).get("assets", [])}
+    held = [al[b["id"]]["name"] for b in R.get("bonds", []) if (al.get(b["id"]) or {}).get("w", 0) > 0]
+    if y10 and (y10.get("chg_3m") or 0) > 0.25:
+        so = "Yield sedang naik: durasi panjang (TLT/IEF) paling tertekan; durasi pendek dan carry tinggi lebih aman sampai tren berbalik."
+    elif y10 and (y10.get("chg_3m") or 0) < -0.25:
+        so = "Yield sedang turun: obligasi durasi panjang paling diuntungkan; perhatikan apakah penurunan didorong perlambatan ekonomi."
+    else:
+        so = "Yield relatif stabil: return obligasi didominasi carry, jadi yield awal adalah perkiraan terbaik return 12 bulan."
+    if held:
+        so += f" Model alokasi saat ini memegang: {', '.join(held[:4])}."
+    return {"head": head, "points": pts, "so": so}
+
+
 def asset(a: dict, res: dict) -> dict | None:
     fc = a.get("forecast") or {}
     f = fc.get("21d")
@@ -335,6 +381,11 @@ def asset(a: dict, res: dict) -> dict | None:
     p = a.get("pos") or {}
     if p.get("crowd_dir"):
         pts.append(f"Positioning {p['crowd_dir'].lower()} (crowding {_s(p.get('crowding'), 2)}), peluang unwind 21 hari {_p(p.get('p_unwind'))}.")
+    b = next((x for x in (res.get("rates") or {}).get("bonds", []) if x["id"] == a["id"]), None)
+    if b and b.get("dur") is not None:
+        pts.append(f"Suku bunga: durasi {b['dur']:.1f} thn (empiris {b.get('dur_emp') if b.get('dur_emp') is not None else '—'}), "
+                   f"yield +1% → {b['scen']['+100']:+.1f}%, −1% → {b['scen']['-100']:+.1f}%"
+                   + (f"; carry {b['carry_12m']:.1f}%/thn." if b.get("carry_12m") is not None else "."))
     k = f.get("kelly")
     if k and abs(k) >= 0.01:
         pts.append(f"Fractional Kelly: {'long' if k > 0 else 'short'} {_p(abs(k), 1)} modal.")
@@ -355,7 +406,7 @@ def asset(a: dict, res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so.strip()}
 
 
-SECTIONS = {"ringkasan": overview, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "regime": regime, "vol": vol,
+SECTIONS = {"ringkasan": overview, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "obligasi": rates, "regime": regime, "vol": vol,
             "narasi": narrative, "event": event, "kualitas": quality, "backtest": backtest, "data": data}
 
 

@@ -259,6 +259,25 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   </div>
 </section>
 
+<section id="obligasi" data-page="makro">
+  <h2>Suku bunga &amp; obligasi</h2>
+  <div class="exec" data-ex="obligasi"></div><p class="lede" id="rtLede">Kurva yield Treasury AS dan kepekaan tiap ETF obligasi terhadap suku bunga. Harga obligasi bergerak berlawanan dengan yield: makin panjang durasi, makin besar dampaknya.</p>
+  <div class="kpis" id="rtKpis"></div>
+  <div class="g2" style="margin-top:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+    <div class="col">
+      <h3>Kurva yield</h3>
+      <div class="scroll"><table id="rtCurve"></table></div>
+      <div class="legend" style="margin-top:14px"><span><i style="background:var(--slate)"></i>10Y</span><span><i style="background:var(--amber)"></i>2Y</span><span><i style="background:var(--grey)"></i>3 bulan</span></div>
+      <div class="fig fill sm" id="rtHist"></div>
+    </div>
+    <div>
+      <h3>ETF obligasi</h3>
+      <p class="lede" style="font-size:12.5px">Durasi = perkiraan % turun harga kalau yield naik 1 poin. Durasi empiris = yang benar-benar terjadi 1 tahun terakhir (regresi terhadap yield Treasury tenor sama; obligasi kredit/EM ikut dipengaruhi spread). Carry = yield 12 bulan ETF. Impas = kenaikan yield yang menghapus carry setahun.</p>
+      <div class="scroll"><table id="rtBonds"></table></div>
+    </div>
+  </div>
+</section>
+
 <section id="regime" data-page="makro">
   <h2 id="regTitle">Regime risk-on / risk-off</h2>
   <div class="exec" data-ex="regime"></div>
@@ -397,6 +416,11 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 <section class="datag" id="data" data-page="data">
   <div><h2>Status model</h2><ul class="list" id="models"></ul><h2 style="margin-top:22px">Alert</h2><ul class="list" id="alerts"></ul></div>
   <div><h2>Kesehatan data</h2><ul class="list" id="issues"></ul></div>
+</section>
+<section id="dq" data-page="data">
+  <h2>Kebersihan data harga</h2>
+  <p class="lede" id="dqLede">Harga Yahoo dibersihkan sebelum masuk model: tick salah yang langsung berbalik, harga ≤ 0, harga basi yang berulang, dan baris akhir pekan dibuang (tidak diisi tebakan). Harga ETF memakai Adj Close supaya dividen/kupon ikut dihitung.</p>
+  <div class="scroll"><table id="dqTbl"></table></div>
 </section>
 </main>
 <footer class="wrap brandfoot"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span>Dumbpamine · Macro Terminal</span></footer>
@@ -546,6 +570,43 @@ function renderLiquidity(){
   $('#quad').innerHTML=ord.map(k=>{const p=Q.probs[k];return `<div style="background:color-mix(in srgb,var(--slate) ${Math.round(8+p*60)}%,var(--bg));color:${p>.45?'#000':'var(--ink)'}"><b>${pc(p)}</b>${esc(k)}<br><span style="opacity:.8">${sub[k]}</span></div>`}).join('');
 }
 
+/* ---------- suku bunga & obligasi ---------- */
+function renderRates(){
+  const R=D.rates;
+  if(!R||!(R.curve||[]).length&&!(R.bonds||[]).length){$('#rtKpis').innerHTML='';$('#rtCurve').innerHTML='<tbody><tr><td class="empty">Data suku bunga belum tersedia di run ini.</td></tr></tbody>';$('#rtBonds').innerHTML='';$('#rtHist').innerHTML='';return}
+  const y=t=>(R.curve||[]).find(c=>c.tenor===t),bp=v=>v==null?'—':sg(v*100,0)+' bp',S=R.spreads||{},sb=R.stock_bond_corr;
+  const k=[];
+  if(y(10))k.push(['Yield 10Y',nf(y(10).y,2)+'%',`<span class="${cls(-(y(10).chg_1m||0))}">${bp(y(10).chg_1m)}</span> dalam 1 bulan`]);
+  if(y(2))k.push(['Yield 2Y',nf(y(2).y,2)+'%',`<span class="${cls(-(y(2).chg_1m||0))}">${bp(y(2).chg_1m)}</span> dalam 1 bulan`]);
+  if(S['10y2y'])k.push(['10Y − 2Y',bp(S['10y2y'].v),S['10y2y'].v<0?'<span class="hot">kurva terbalik</span>':`${bp(S['10y2y'].chg_3m)} dalam 3 bulan`]);
+  if(S['10y3m'])k.push(['10Y − 3 bulan',bp(S['10y3m'].v),S['10y3m'].inv_days_1y?`terbalik ${S['10y3m'].inv_days_1y} hari dalam 1 thn`:'tidak terbalik 1 thn terakhir']);
+  if(S.real10)k.push(['Yield riil 10Y',nf(S.real10.v,2)+'%',`breakeven inflasi ${S.breakeven10?nf(S.breakeven10.v,2)+'%':'—'}`]);
+  if(sb)k.push(['Korelasi saham–obligasi',sg(sb.v,2),sb.v<0?'obligasi melindungi saham':'obligasi kurang melindungi saham']);
+  $('#rtKpis').innerHTML=k.map(([l,v,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  $('#rtCurve').innerHTML=`<thead><tr><th>Tenor</th><th>Yield</th><th>Δ1 bln</th><th>Δ3 bln</th><th class="hide-s">Δ1 thn</th></tr></thead><tbody>`+
+    (R.curve||[]).map(c=>`<tr><td class="nm"><b>${esc(c.label)}</b><span>${esc(c.d)}</span></td><td class="num">${nf(c.y,2)}%</td>`+
+    ['chg_1m','chg_3m','chg_1y'].map((f,i)=>`<td class="num${i==2?' hide-s':''}">${bp(c[f])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  const H=R.hist||[];
+  if(H.length>1)lineChart($('#rtHist'),{xs:H.map(x=>x.d),series:[{name:'10Y',values:H.map(x=>x.y10),color:css('--slate')},{name:'2Y',values:H.map(x=>x.y2),color:css('--amber')},{name:'3 bln',values:H.map(x=>x.y3m),color:css('--grey')}],yfmt:v=>v==null?'—':v.toFixed(2)+'%'});
+  const al=Object.fromEntries(((D.allocation||{}).assets||[]).map(a=>[a.id,a]));
+  $('#rtBonds').innerHTML=`<thead><tr><th class="l">ETF</th><th>Durasi</th><th class="hide-s">Durasi empiris</th><th>Carry</th><th class="hide-s">Impas</th><th>Yield +1%</th><th>Yield −1%</th><th class="hide-s">3B</th><th>Rating</th></tr></thead><tbody>`+
+    (R.bonds||[]).map(b=>{const a=al[b.id];return `<tr class="click" tabindex="0" data-go="${esc(b.id)}"><td class="nm"><b>${esc(b.name)}</b><span>${esc(b.ticker)} · ${esc(b.class.replace('Obligasi ',''))}</span></td>`+
+    `<td class="num">${b.dur==null?'—':nf(b.dur,1)}</td><td class="num hide-s" title="R² ${b.r2??'—'}">${b.dur_emp==null?'—':nf(b.dur_emp,1)}</td>`+
+    `<td class="num">${b.carry_12m==null?'—':nf(b.carry_12m,2)+'%'}</td><td class="num hide-s">${b.be_bp==null?'—':b.be_bp+' bp'}</td>`+
+    `<td class="num dn">${sg(b.scen['+100'],1)}%</td><td class="num up">${sg(b.scen['-100'],1)}%</td>`+
+    `<td class="num hide-s ${cls(b.chg_3m)}">${b.chg_3m==null?'—':sg(b.chg_3m,1)+'%'}</td><td>${a?rbadge(a.rating):'—'}</td></tr>`}).join('')+'</tbody>';
+  $('#rtBonds').querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{location.hash='aset-'+r.dataset.go});
+}
+function renderDQ(){
+  const Q=(D.meta||{}).data_quality||[];
+  if(!Q.length){$('#dqTbl').innerHTML='<tbody><tr><td class="empty">Laporan kebersihan data belum ada di run ini.</td></tr></tbody>';return}
+  const fx=Q.reduce((s,r)=>s+(r.fixed||0),0);
+  $('#dqLede').innerHTML=`Harga Yahoo dibersihkan sebelum masuk model: tick salah yang langsung berbalik, harga ≤ 0, harga basi yang berulang, dan baris akhir pekan dibuang (tidak diisi tebakan). Harga ETF memakai Adj Close supaya dividen/kupon ikut dihitung. Run ini: <b>${fx}</b> titik data dibuang di ${Q.filter(r=>r.fixed).length} dari ${Q.length} aset.`;
+  $('#dqTbl').innerHTML=`<thead><tr><th class="l">Aset</th><th>Data</th><th class="hide-s">Sejak</th><th>Terakhir</th><th title="Jumlah data 12 bulan terakhir dibanding tahun normal aset itu (libur bursa sudah diperhitungkan)">Kelengkapan 12 bln</th><th class="hide-s">Bolong &gt;7 hr</th><th class="l">Dibersihkan</th></tr></thead><tbody>`+
+    [...Q].sort((a,b)=>((b.fixed||0)+(b.gaps||0)*10+(b.coverage<90?100:0))-((a.fixed||0)+(a.gaps||0)*10+(a.coverage<90?100:0))).map(r=>`<tr><td class="nm"><b>${esc(r.name)}</b><span>${esc(r.ticker)}</span></td><td class="num">${r.obs??'—'}</td><td class="num hide-s">${esc(r.first||'—')}</td><td class="num">${esc(r.last||'—')}</td>`+
+    `<td class="num ${r.coverage!=null&&r.coverage<90?'hot':''}">${r.coverage==null?'—':nf(r.coverage,1)+'%'}</td><td class="num hide-s">${r.gaps||0}</td><td style="font-size:12.5px">${r.note?esc(r.note.replace('dibersihkan: ','')):'—'}</td></tr>`).join('')+'</tbody>';
+}
+
 /* ---------- Layer 4 ---------- */
 function renderRegime(){
   const R=D.regime;if(!R){$('#regLede').textContent='HMM gagal dihitung.';return}
@@ -622,9 +683,9 @@ const cols=[
   ['crowd','Crowding',a=>a.pos?.crowding],['pu','P(unwind)',a=>a.pos?.p_unwind],['narr','Narasi',a=>a.narr?.score],
   ['p21','P(naik)',a=>a.forecast?.['21d']?.pstar],['edge','Edge',a=>a.forecast?.['21d']?.edge],['bias','Tarikan',a=>a.liqmap?.bias]];
 const hideS=new Set(['c1d','c1m','narr','edge','bias']);
-const GRP=['Indeks','Mata uang','Komoditas','Crypto'];
-function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas')?'Komoditas':c}
-function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
+const GRP=['Indeks','Obligasi','Mata uang','Komoditas','Crypto'];
+function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':c.startsWith('Obligasi')?'Obligasi':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas')?'Komoditas':c}
+function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c.startsWith('Obligasi ')?c.slice(9):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
 function gidx(g){const i=GRP.indexOf(g);return i<0?GRP.length:i}
 function renderChips(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(a)-gidx(b)),tabs=[...gs,'Fokus','Semua'],fo=getFocus();
   if(!tabs.includes(cls_f))cls_f=gs[0];
@@ -907,7 +968,7 @@ return {prep,simulate,vol};
 const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1','#c3e88d','#f78c6c','#89ddff','#bb86fc','#ff5370'];
 const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
 const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
-const CLS_ORDER=['Indeks Amerika','Indeks Eropa','Indeks Asia','Logam','Komoditas','Crypto','Forex'];
+const CLS_ORDER=['Indeks Amerika','Indeks Eropa','Indeks Asia','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Logam','Komoditas','Crypto','Forex'];
 const AL_PROF={k:['Konservatif',-0.2],m:['Moderat',0],a:['Agresif',0.2]};
 const LIQS={Expanding:'mengembang',Contracting:'menyusut',Neutral:'netral'};
 const ALX={G:null,stamp:null,loading:null,err:null,key:null,res:null,t:null};
@@ -1054,7 +1115,7 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderQuant,renderBacktest,renderLists,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
 const PAGES=['ringkasan','alokasi','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);

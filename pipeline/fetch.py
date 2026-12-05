@@ -242,7 +242,7 @@ def fetch_cot(code: str, weeks: int = 520) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- Harga
 def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]:
-    """OHLC harian dari Yahoo Finance. threads=False (cache sqlite yfinance bisa 'database is locked'),
+    """OHLC + Adj Close (termasuk dividen/kupon) harian dari Yahoo Finance. threads=False (cache sqlite yfinance bisa 'database is locked'),
     lalu ticker yang gagal dicoba ulang satu per satu."""
     import yfinance as yf
 
@@ -252,12 +252,12 @@ def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]
         d = yf.download(tickers=tks, period=f"{years}y", interval="1d", auto_adjust=False,
                         progress=False, group_by="column", threads=False)
         out = {}
-        for field in ("Close", "High", "Low"):
+        for field in ("Close", "High", "Low", "Adj Close"):
             f = d[field] if field in d else pd.DataFrame()
             if isinstance(f, pd.Series):
                 f = f.to_frame(tks[0])
             f.index = pd.to_datetime(f.index).tz_localize(None)
-            out[field.lower()] = f
+            out[field.lower().replace(" ", "_")] = f
         return out
 
     out = dl(tickers)
@@ -267,7 +267,7 @@ def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]
         try:
             one = dl([t])
             for k in out:
-                if t in one[k]:
+                if k in one and t in one[k]:
                     out[k] = out[k].drop(columns=[t], errors="ignore").join(one[k][[t]], how="outer")
             print(f"  retry {t}: OK", flush=True)
         except Exception as e:
@@ -464,3 +464,21 @@ def claude_brief(prompt: str, model: str = "claude-haiku-5-5", max_tokens: int =
     )
     r.raise_for_status()
     return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip()
+
+
+def fetch_etf_yields(tickers: list[str]) -> dict[str, dict]:
+    """Yield distribusi 12 bulan & kategori ETF obligasi dari Yahoo (opsional, untuk tampilan)."""
+    import yfinance as yf
+
+    out = {}
+    for t in tickers:
+        try:
+            time.sleep(0.3)
+            i = yf.Ticker(t).info or {}
+            y = i.get("yield")
+            if y is None and i.get("dividendYield") is not None:
+                y = float(i["dividendYield"]) / 100
+            out[t] = {"yield": None if y is None else round(float(y) * 100, 2), "category": i.get("category")}
+        except Exception as e:  # satu ETF gagal tidak masalah
+            print(f"  ! yield {t}: {e}", flush=True)
+    return out

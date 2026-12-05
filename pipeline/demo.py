@@ -53,6 +53,14 @@ def make_demo(cfg: dict, seed: int = 42):
     # yield 10Y & VIX (level)
     tnx = np.clip(2.0 + np.cumsum(rng.normal(0, 0.04, n)) + 0.0003 * np.arange(n) * 0.5, 0.5, 5.5)
     tick["^TNX"] = tnx
+    # ETF obligasi: return = carry − durasi × Δyield + noise spread (supaya demo punya hubungan suku bunga yang realistis)
+    dy = np.diff(tnx, prepend=tnx[0])
+    for a in cfg["assets"]:
+        if a.get("dur"):
+            D = float(a["dur"])
+            cr = (tnx + (1.5 if "Kredit" in a["class"] or "EM" in a["class"] else 0.0)) / 100 / 252
+            r = cr - D * dy / 100 + rng.normal(0, 0.0008 + 0.0002 * D, n) + (0.15 * f if "Kredit" in a["class"] else 0)
+            tick[a["yahoo"]] = 100 * np.exp(np.cumsum(r))
     vix = np.empty(n)
     vix[0] = 15
     lvl = np.array([13, 18, 32])
@@ -96,6 +104,8 @@ def make_demo(cfg: dict, seed: int = 42):
         "CPIAUCSL": pd.Series(cpi, index=mdays),
         "INDPRO": pd.Series(ip, index=mdays),
     }
+    # 2Y mengikuti 10Y (kurva demo yang masuk akal); seri acak di atas tetap diambil supaya urutan RNG sama
+    fred["DGS2"] = (fred["DGS10"] - 0.35 + 0.6 * (fred["DGS2"] - fred["DGS2"].mean()) / fred["DGS2"].std()).clip(lower=0.05)
 
     # ---------------- COT sintetis (Selasa)
     tues = pd.date_range(days[0], end - pd.Timedelta(days=2), freq="W-TUE")

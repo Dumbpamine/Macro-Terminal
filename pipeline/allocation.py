@@ -200,11 +200,13 @@ def rating(sr: float | None) -> str | None:
     return None
 
 
-def _cov(rw: np.ndarray, i: int, cols: list[int]) -> np.ndarray:
-    """rw: N×T log return mingguan. Kovarians tahunan 157 minggu terakhir, korelasi di-shrink 50% ke nol."""
-    X = np.nan_to_num(rw[cols, max(0, i - COV_WIN):i + 1])
+def _cov(rw: np.ndarray, i: int, cols: list[int], win: int = COV_WIN, shrink: float = 0.5) -> np.ndarray:
+    """rw: N×T log return mingguan. Kovarians tahunan `win` minggu terakhir, korelasi di-shrink `shrink` ke nol.
+    Shrink 0,5 untuk optimasi (stabil terhadap noise); 0 (kovarians mentah) untuk mengukur risiko, supaya diversifikasi
+    tidak terlihat lebih besar dari aslinya (korelasi naik saat krisis)."""
+    X = np.nan_to_num(rw[cols, max(0, i - win):i + 1])
     C = np.atleast_2d(np.cov(X)) * 52
-    return 0.5 * C + 0.5 * np.diag(np.diag(C))
+    return (1 - shrink) * C + shrink * np.diag(np.diag(C))
 
 
 def _vol(rw: np.ndarray, i: int, cols: list[int]) -> np.ndarray:
@@ -272,6 +274,11 @@ def build_engine(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.Data
     """Semua estimasi per aset per tanggal rebalance. Pilihan aset/kelas, porsi dasar, dan filter rating dihitung
     belakangan (di simulate, dan identik di browser) dari engine ini."""
     px = pd.DataFrame(closes).sort_index()
+    # buang hari terakhir yang hanya berisi sebagian kecil aset (mis. Sabtu/Minggu: cuma crypto). Tanpa ini, run akhir
+    # pekan membuat minggu baru yang isinya hanya BTC, dan alokasi "sekarang" hanya bisa memilih BTC.
+    ok = px.notna().sum(axis=1) >= 0.5 * px.shape[1]
+    if ok.any():
+        px = px.loc[:ok[ok].index.max()]
     pw = px.resample("W-FRI").last()
     Rw = np.log(pw).diff()
     T = len(pw)
@@ -338,9 +345,9 @@ def kelly_frac(dd: float, p: float) -> float:
 
 # Capital market assumption (CMA) jangka panjang: Sharpe aritmetika per kelompok aset sebagai prior, dicampur dengan
 # Sharpe historis aset sendiri seolah prior bernilai CMA_Y0 tahun data. Prior: saham global ~0,25 (premi ekuitas vs T-bill
-# 1900– ±3,5–4,5%/thn, vol ±17–20%; Dimson, Marsh & Staunton 2002), komoditas spot 0,1 (Erb & Harvey 2006), forex 0
-# (tidak ada premi struktural). Obligasi memakai carry (yield) point-in-time, proxy expected return jangka panjang terbaik.
-CMA_SR = {"idx": 0.25, "Crypto": 0.2, "cmd": 0.1, "fx": 0.0}
+# 1900– ±3,5–4,5%/thn, vol ±17–20%; Dimson, Marsh & Staunton 2002), komoditas spot 0 (return riil jangka panjang ±0;
+# Erb & Harvey 2006), forex 0 (tidak ada premi struktural), crypto 0,1 (belum ada histori jangka panjang, prior hati-hati). Obligasi memakai carry (yield) point-in-time, proxy expected return jangka panjang terbaik.
+CMA_SR = {"idx": 0.25, "Crypto": 0.1, "cmd": 0.0, "fx": 0.0}
 CMA_Y0 = 30.0
 
 
@@ -387,17 +394,19 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
             cols, mu4 = [cols[j] for j in keep], mu4[keep]
             if not cols:
                 return {}, info
-        C = _cov(rw, i, cols)
+        win = WIN if cma else COV_WIN                       # strategis: risiko jangka panjang (10 thn)
+        C = _cov(rw, i, cols, win)
+        Cr = _cov(rw, i, cols, win, 0.0)
         # mu4 = expected log return; Kelly butuh return aritmetika di atas kas: μ = E[log r] + σ²/2 − r_f
         mu = _cma(E, i, cols, C) if cma else mu4 * 13 + np.diag(C) / 2 - rf[i] * 52
         w = _optimize(mu, C, fr, cap, gross)
         if w.sum() <= 1e-6:
             return {}, info
         if vm is not None:                                  # anggaran risiko: skala turun kalau vol > batas profil
-            v = float(np.sqrt(w @ C @ w))
+            v = float(np.sqrt(w @ Cr @ w))
             if v > vm:
                 w = w * (vm / v)
-        info.update(exposure=float(w.sum()), mu_p=float(w @ mu), var_p=float(w @ C @ w), rf=float(rf[i] * 52))
+        info.update(exposure=float(w.sum()), mu_p=float(w @ mu), var_p=float(w @ Cr @ w), rf=float(rf[i] * 52))
         return {k: float(wk) for k, wk in zip(cols, w)}, info
 
     # ---------------- backtest walk-forward
@@ -451,7 +460,7 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
     w_st, _ = weights_at(i_now, False)
     cols = list(w_now)
     wv = np.array([w_now[k] for k in cols])
-    port_vol = float(np.sqrt(wv @ _cov(rw, i_now, cols) @ wv)) * 100 if cols else 0.0
+    port_vol = float(np.sqrt(wv @ _cov(rw, i_now, cols, COV_WIN, 0.0) @ wv)) * 100 if cols else 0.0
     mu_now = {}
     if cols:
         mu4, _, _ = sr_at(E, i_now, cols)
@@ -523,7 +532,7 @@ def longrun(E: dict, ports: dict[str, dict], main: str, years: int = 40, paths: 
         return None
     rfw = float(rf[T - 1])
     W = years * 52
-    cma = dict(zip(held, _cma(E, T - 1, held, _cov(rw, T - 1, held)))) if held else {}
+    cma = dict(zip(held, _cma(E, T - 1, held, _cov(rw, T - 1, held, WIN)))) if held else {}
     # --- return mingguan historis tiap portofolio, dipusatkan ke drift jangka panjang (capital market assumption)
     Ls, info = {}, {}
     for name, w in ports.items():

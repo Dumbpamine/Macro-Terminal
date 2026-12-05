@@ -267,46 +267,69 @@ def data(res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so}
 
 
-def allocation(res: dict) -> dict | None:
+def _lr_y(L: dict, name: str, h: int) -> dict | None:
+    P = (L or {}).get("ports", {}).get(name)
+    return P["years"][min(h, len(P["years"])) - 1] if P else None
+
+
+def allocation(res: dict, h: int = 25) -> dict | None:
+    """Cermin alExec/alExecPts/alExecSo di dashboard (default: semua aset, profil default, horizon 25 tahun)."""
     Al = res.get("allocation")
     if not Al:
         return None
-    sz, bt = Al.get("sizing") or {}, Al.get("backtest") or {}
+    sz, bt, Lr = Al.get("sizing") or {}, Al.get("backtest") or {}, Al.get("longrun")
     L = res.get("liquidity") or {}
+    prof = (Al.get("params") or {}).get("profiles", {})
+    names = {k: v["name"] for k, v in prof.items()}
+    pname = names.get((Al.get("params") or {}).get("profile"), "")
     held = [a for a in Al["assets"] if a["w"] > 0]
     st = LIQ.get(L.get("state"), L.get("state") or "—")
-    head = (f"Investasikan {_p(Al['invested'])} modal dan simpan {_p(Al['cash'])} sebagai kas; likuiditas {st} "
-            f"(GLI {_s(Al['signal'].get('gli'), 2)}, momentum {_s(Al['signal'].get('mom'), 2)}).")
+    head = (f"Investasikan {_p(Al['invested'])} modal dan simpan {_p(Al['cash'])} sebagai kas: komposisi yang memaksimalkan CAGR "
+            f"(Kelly {sz.get('frac', 0):.2f}×) dalam anggaran risiko profil {pname}; likuiditas {st} (GLI {_s(Al['signal'].get('gli'), 2)}).")
     pts = []
     if held:
         pts.append("Pilihan: " + ", ".join(f"{a['name']} {_p(a['w'], 1)}" for a in held[:6]) + ".")
+    if sz.get("exp_cagr") is not None:
+        pts.append(f"Perkiraan CAGR alokasi saat ini {_s(sz['exp_cagr'], 1, '%')}/thn (disetahunkan dari expected return 1 bulan; vol {sz.get('vol_p', 0):.1f}%)"
+                   + (f"; Kelly penuh akan memakai {sz['full_kelly']:.1f}× modal di keranjang ini, profil ini sengaja jauh di bawahnya supaya drawdown terkendali."
+                      if sz.get("full_kelly") is not None else "."))
+    y = _lr_y(Lr, Lr["main"], h) if Lr else None
+    if y:
+        npath = f"{Lr['paths']:,}".replace(",", ".")
+        pts.append(f"Proyeksi {h} tahun (portofolio strategis, {npath} simulasi): CAGR median {_s(y['cagr'][2], 1, '%')} "
+                   f"(90% di antara {_s(y['cagr'][0], 1, '%')} dan {_s(y['cagr'][4], 1, '%')}), peluang rugi {_p(y['p_loss'], 1)}, "
+                   f"max drawdown median {y['mdd50']:.0f}% (terburuk 5%: {y['mdd5']:.0f}%).")
+        d12 = next((d for d in Lr.get("dca", []) if d["months"] == 12), None)
+        if d12:
+            dy = d12["years"][h - 1]
+            pts.append(f"Lump sum vs DCA 12 bulan: lump sum menang di {_p(dy['p_ls_win'])} simulasi; CAGR median "
+                       f"{_s(y['cagr'][2], 2, '%')} vs {_s(dy['cagr'][2], 2, '%')}.")
+    if bt.get("liq"):
+        pts.append(f"Backtest sejak {bt['start']}: CAGR {bt['liq'].get('cagr'):.1f}% (max drawdown {bt['liq'].get('maxdd'):.1f}%, "
+                   f"Sharpe {bt['liq'].get('sharpe'):.2f}) vs tanpa likuiditas {bt['static'].get('cagr'):.1f}% vs equal-weight {bt['ew'].get('cagr'):.1f}%.")
     rated = sorted([a for a in Al["assets"] if a.get("sr") is not None], key=lambda a: -a["sr"])
     if rated:
         lose = sum(1 for a in rated if a["sr"] < 0)
         pts.append("Rating teratas: " + ", ".join(f"{a['name']} {a['rating']}" for a in rated[:4])
                    + (f"; {lose} dari {len(rated)} aset diperkirakan kalah dari kas (CCC ke bawah)." if lose else "."))
-    sens = [a for a in Al["assets"] if abs(a.get("t_gli") or 0) >= 2]
-    if sens:
-        pos = [a["name"] for a in sens if a["beta_gli"] > 0]
-        neg = [a["name"] for a in sens if a["beta_gli"] < 0]
-        pts.append(f"Aset yang terbukti naik saat likuiditas deras: {', '.join(pos[:5]) or 'tidak ada'}; justru turun: {', '.join(neg[:5]) or 'tidak ada'}.")
-    if sz.get("t_gli") is not None:
-        pts.append(f"Keranjang pilihan: +1σ GLI → {_s(sz.get('beta_gli'), 1, '%')}/thn (t {_s(sz.get('t_gli'), 1)}). "
-                   f"Expected return sekarang {_s(sz.get('mu_p'), 1, '%')}/thn vs rata-rata {_s(sz.get('mu_p_avg'), 1, '%')}/thn.")
-    if bt.get("liq"):
-        pts.append(f"Backtest sejak {bt['start']}: Sharpe {bt['liq'].get('sharpe')} vs tanpa likuiditas {bt['static'].get('sharpe')} "
-                   f"vs equal-weight {bt['ew'].get('sharpe')}; max drawdown {bt['liq'].get('maxdd')}%.")
+    so = ""
+    if Lr:
+        tr = []
+        for k in [*names, "kelly"]:
+            yy = _lr_y(Lr, k, h)
+            if yy:
+                tr.append(f"{'Kelly penuh' if k == 'kelly' else names[k]} {_s(yy['cagr'][2], 1, '%')} (drawdown terburuk {yy['mdd5']:.0f}%)")
+        if tr:
+            so += (f"CAGR median {h} tahun per profil: {', '.join(tr)}. Tiap naik level, drawdown terburuk bertambah jauh lebih banyak "
+                   "daripada tambahan CAGR-nya; pilih profil dengan drawdown yang sanggup kamu tahan tanpa menjual. ")
+    so += ("Kalau modalnya sudah ada, lump sum lebih sering menang dari DCA karena pasar lebih sering naik daripada turun; "
+           "DCA hanya mengurangi penyesalan jangka pendek. ")
     pb = bt.get("p_beats_static")
-    if pb is None:
-        so = "Histori belum cukup untuk membuktikan nilai tambah sinyal likuiditas."
-    elif pb >= 0.9:
-        so = f"Sinyal likuiditas terbukti menambah nilai di backtest (P {_p(pb)}); porsi investasi layak diikuti saat likuiditas berubah."
-    elif pb >= 0.6:
-        so = f"Sinyal likuiditas cenderung membantu (P {_p(pb)}) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat."
-    else:
-        so = (f"Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P {_p(pb)}). "
-              "Anggap komposisi sebagai diversifikasi berbasis risiko, dan jangan menaikkan porsi investasi hanya karena likuiditas.")
-    return {"head": head, "points": pts, "so": so}
+    if pb is not None:
+        so += (f"Sinyal likuiditas terbukti menambah nilai di backtest (P {_p(pb)}), jadi ikuti perubahan porsi investasi." if pb >= 0.9 else
+               f"Sinyal likuiditas cenderung membantu (P {_p(pb)}) tapi belum meyakinkan; ikuti arahnya dengan ukuran moderat." if pb >= 0.6 else
+               f"Backtest belum membuktikan timing likuiditas lebih baik dari porsi tetap (P {_p(pb)}); pegang portofolio strategis sebagai jangkar.")
+    return {"head": head, "points": pts, "so": so.strip()}
 
 
 # ------------------------------------------------------------------ per aset

@@ -15,8 +15,9 @@ for a in Al.get("assets", []):
 for q in d["meta"].get("data_quality", []):
     if q.get("fixed") or q.get("gaps") or (q.get("coverage") or 100) < 97:
         print("DQ", json.dumps(q))
+print("TICKS", [(q["id"], q.get("tick_dates")) for q in d["meta"]["data_quality"] if q.get("tick_dates")])
 for i in d["meta"]["issues"]:
     print("ISSUE", json.dumps(i, ensure_ascii=False))
 print("EXEC", json.dumps(d["exec"].get("obligasi"), ensure_ascii=False))
 print("FC", [(a["id"], (a.get("forecast") or {}).get("21d", {}).get("pstar")) for a in d["assets"] if a["class"].startswith("Obligasi")])
-# run 2
+# run 3

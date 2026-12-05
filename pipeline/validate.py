@@ -43,7 +43,7 @@ LEVEL_TICKERS = {"^TNX", "^VIX", "^VIX9D", "^VIX3M", "^VIX6M", "^MOVE", "^FVX", 
 STUCK_RUN = 5          # ≥5 hari bursa berturut-turut dengan harga persis sama = kuotasi basi
 TICK_Z = 8.0           # lonjakan > 8σ (σ robust) ...
 TICK_MIN = 0.04        # ... dan > 4% ...
-TICK_REVERT = 0.6      # ... yang berbalik ≥60% di hari berikutnya = tick salah (bukan gerak pasar)
+TICK_REVERT = 0.8      # ... yang berbalik ≥80% di hari berikutnya = tick salah (bukan gerak pasar)
 GAP_BDAYS = 7          # bolong > 7 hari bursa dilaporkan (libur panjang Imlek/Golden Week ±5–6 hari)
 
 
@@ -64,7 +64,7 @@ def clean_prices(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame, cry
       - harga ≤ 0 (mis. WTI 20 Apr 2020) atau tidak terhingga
       - baris akhir pekan untuk aset non-crypto (Yahoo kadang menyalin harga Jumat)
       - kuotasi basi: ≥5 hari bursa berturut-turut dengan harga persis sama (hari ke-2 dst dibuang)
-      - tick salah: lonjakan >8σ robust dan >4% yang berbalik ≥60% esok harinya
+      - tick salah: lonjakan >8σ (σ robust atau σ 20 hari, mana yang lebih besar) dan >4% yang berbalik ≥80% esok harinya
       - high/low yang tidak memuat close (high = max(high, close), low = min(low, close))
     Yang hanya dilaporkan: lonjakan besar yang tidak berbalik, bolong data, data basi."""
     issues: list[dict] = []
@@ -114,13 +114,16 @@ def clean_prices(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame, cry
             if len(v) < 60:
                 break
             r = np.log(v).diff()
-            sd = _robust_sd(r)
+            # σ lokal: max(σ robust 1 thn, σ realisasi 20 hari sebelumnya). Di pasar panik (mis. Maret 2020) gerak
+            # besar yang berbalik adalah gerak asli, jadi ambangnya ikut naik.
+            sd = np.maximum(_robust_sd(r), r.rolling(20, min_periods=10).std().shift(1).fillna(0))
             nxt = r.shift(-1)
             bad = (r.abs() > np.maximum(TICK_Z * sd, TICK_MIN)) & (np.sign(nxt) == -np.sign(r)) & (nxt.abs() >= TICK_REVERT * r.abs())
             bad &= sd.notna()
             if not bad.any():
                 break
             ticks += int(bad.sum())
+            rep.setdefault("tick_dates", []).extend(str(d.date()) for d in bad[bad].index)
             s.loc[bad[bad].index] = np.nan
         rep["ticks"] = ticks
         close[c] = s

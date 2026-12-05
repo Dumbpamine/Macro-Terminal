@@ -207,7 +207,7 @@ def dq_table(cfg: dict, dq: dict) -> list[dict]:
             continue
         out.append({"id": a["id"], "name": a["name"], "ticker": a["yahoo"], "obs": r.get("obs"), "first": r.get("first"),
                     "last": r.get("last"), "coverage": r.get("coverage"), "gaps": r.get("gaps", 0), "max_gap": r.get("max_gap_bd"),
-                    "fixed": r.get("fixed", 0), "note": r.get("note")})
+                    "fixed": r.get("fixed", 0), "note": r.get("note"), "tick_dates": (r.get("tick_dates") or [])[-5:]})
     return out
 
 

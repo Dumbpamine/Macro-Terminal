@@ -828,8 +828,7 @@ function prep(E){
   const T=E.dates.length,H=E.params.horizon_w,sc=E.rw_scale;
   const rw=E.rw.map(r=>Float64Array.from(r,v=>v==null?NaN:v/sc));
   const S=E.s.map(r=>r||[NaN,NaN]);
-  const R4=rw.map(r=>{const o=new Float64Array(T).fill(NaN);for(let t=0;t<T-H;t++){let s=0;for(let k=1;k<=H;k++)s+=r[t+k];o[t]=s}return o});
-  return {...E,T,H,rw,S,R4,fpos:new Map(E.fit_idx.map((i,r)=>[i,r]))};
+  return {...E,T,H,rw,S,fpos:new Map(E.fit_idx.map((i,r)=>[i,r]))};
 }
 const matvec=(C,x)=>C.map(r=>{let s=0;for(let j=0;j<x.length;j++)s+=r[j]*x[j];return s});
 function cov(G,i,cols){
@@ -847,46 +846,25 @@ function vol(G,i,c){
   for(let j=lo;j<=i;j++)if(!isN(r[j]))q+=(r[j]-m)**2;
   return Math.sqrt(q/(n-1))*Math.sqrt(52);
 }
-const clip=(x,a,b)=>Math.min(Math.max(x,a),b);
 function project(v,cap,gross){
-  let s=0;for(const x of v)s+=clip(x,0,cap);
-  if(s<=gross)return v.map(x=>clip(x,0,cap));
-  let lo=0,hi=Math.max(...v);
-  for(let it=0;it<60;it++){const th=(lo+hi)/2;let t=0;for(const x of v)t+=clip(x-th,0,cap);if(t>gross)lo=th;else hi=th}
-  return v.map(x=>clip(x-hi,0,cap));
-}
-function lamMax(C){
-  const n=C.length;let x=new Array(n).fill(1/Math.sqrt(n)),l=0;
-  for(let it=0;it<1000;it++){const y=matvec(C,x);let nr=0;for(const v of y)nr+=v*v;nr=Math.sqrt(nr);if(!(nr>0))return 0;x=y.map(v=>v/nr);if(Math.abs(nr-l)<=1e-13*nr){l=nr;break}l=nr}
-  return l;
+  const n=v.length,o=new Array(n);let s=0,hi=-Infinity;
+  for(let j=0;j<n;j++){const x=v[j];o[j]=x<0?0:x>cap?cap:x;s+=o[j];if(x>hi)hi=x}
+  if(s<=gross)return o;
+  let lo=0;
+  for(let it=0;it<60;it++){const th=(lo+hi)/2;let t=0;for(let j=0;j<n;j++){const x=v[j]-th;t+=x<0?0:x>cap?cap:x}if(t>gross)lo=th;else hi=th}
+  for(let j=0;j<n;j++){const x=v[j]-hi;o[j]=x<0?0:x>cap?cap:x}
+  return o;
 }
 function optimize(mu,C,kappa,cap,gross){
   const n=mu.length;if(!n||!mu.some(v=>v>0))return new Array(n).fill(0);
-  const step=1/Math.max(lamMax(C)/kappa,1e-9);let w=new Array(n).fill(0);
-  for(let it=0;it<3000;it++){const Cw=matvec(C,w),wn=project(w.map((x,j)=>x+step*(mu[j]-Cw[j]/kappa)),cap,gross);
-    let d=0;for(let j=0;j<n;j++)d=Math.max(d,Math.abs(wn[j]-w[j]));w=wn;if(d<1e-7)break}
+  let gb=0;for(const r of C){let s=0;for(const v of r)s+=Math.abs(v);gb=Math.max(gb,s)}
+  const step=1/Math.max(gb/kappa,1e-9);let w=new Array(n).fill(0),y=w.slice(),t=1;
+  for(let it=0;it<3000;it++){const Cy=matvec(C,y),g=y.map((_,j)=>mu[j]-Cy[j]/kappa),wn=project(y.map((x,j)=>x+step*g[j]),cap,gross);
+    let d=0,gd=0;for(let j=0;j<n;j++){d=Math.max(d,Math.abs(wn[j]-w[j]));gd+=g[j]*(wn[j]-w[j])}
+    if(d<1e-9){w=wn;break}
+    if(gd<0){t=1;y=wn}else{const tn=(1+Math.sqrt(1+4*t*t))/2;y=wn.map((x,j)=>x+((t-1)/tn)*(x-w[j]));t=tn}
+    w=wn}
   return w;
-}
-function inv(A){
-  const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);
-  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
-    if(!(Math.abs(M[p][c])>1e-300))return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];
-    for(let j=0;j<2*n;j++)M[c][j]/=d;
-    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
-  return M.map(r=>r.slice(n));
-}
-function olsNW(y,X,lag){
-  const n=y.length,k=X[0].length,Z=()=>Array.from({length:k},()=>new Array(k).fill(0));
-  const XtX=Z(),Xty=new Array(k).fill(0);
-  for(let r=0;r<n;r++)for(let a=0;a<k;a++){Xty[a]+=X[r][a]*y[r];for(let b=0;b<k;b++)XtX[a][b]+=X[r][a]*X[r][b]}
-  const Ai=inv(XtX);if(!Ai)return null;
-  const b=matvec(Ai,Xty),u=X.map((x,r)=>{let e=y[r];for(let a=0;a<k;a++)e-=x[a]*b[a];return x.map(v=>v*e)});
-  const S=Z();
-  for(let r=0;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++)S[a][c]+=u[r][a]*u[r][c];
-  for(let l=1;l<=lag;l++){const wl=1-l/(lag+1);for(let r=l;r<n;r++)for(let a=0;a<k;a++)for(let c=0;c<k;c++){const g=u[r][a]*u[r-l][c];S[a][c]+=wl*g;S[c][a]+=wl*g}}
-  const AS=Ai.map(r=>S[0].map((_,c)=>r.reduce((s,v,j)=>s+v*S[j][c],0)));
-  const V=AS.map(r=>Ai[0].map((_,c)=>r.reduce((s,v,j)=>s+v*Ai[j][c],0)));
-  return {b,t:b.map((v,a)=>v/Math.sqrt(Math.max(V[a][a],1e-18)))};
 }
 function stats(r,rf){
   const n=r.length;if(n<10)return {};
@@ -903,29 +881,34 @@ function sharpeBoot(a,b,rf,block=13,reps=1000){
     if(sh(ea,idx)>sh(eb,idx))win++}
   return Math.round(win/reps*1000)/1000;
 }
-/* opt: {sel:Set id|null, base, cap, gross, cost_bp, minSr:null|number} */
+const grpOf=c=>c.startsWith('Indeks')?'idx':c==='Forex'?'fx':(c==='Logam'||c==='Komoditas')?'cmd':c;
+/* capital market assumption jangka panjang (cermin _cma): expected return aritmetika di atas kas per tahun */
+function cma(G,i,cols,C){
+  const F=G.fits[G.fpos.get(i)],rfa=G.rf[i]*52,P=G.params;
+  return cols.map((k,j)=>{const sd=Math.sqrt(C[j][j]),muH=F[k][0]*13+sd**2/2-rfa,c=G.classes[k];
+    if(c.startsWith('Obligasi'))return muH;
+    let n=0;const r=G.rw[k];for(let t=0;t<=i;t++)if(!isN(r[t]))n++;
+    const y=n/52,wy=y/(y+P.cma_y0),srH=sd>0?muH/sd:0;
+    return (wy*srH+(1-wy)*(P.cma_sr[grpOf(c)]??0))*sd});
+}
+const kellyFrac=(dd,p)=>2/(1+Math.log(p)/Math.log(1-dd));
+/* opt: {sel:Set id|null, frac, vmax:null|number, cap, gross, cost_bp, minSr:null|number, dd} */
 function simulate(G,opt){
-  const {base,cap,gross,cost_bp,minSr}=opt,H=G.H,T=G.T,WIN=G.params.win,MT=G.params.min_train,rw=G.rw,S=G.S,rf=G.rf,R4=G.R4;
+  const {frac,vmax,cap,gross,cost_bp,minSr,dd}=opt,H=G.H,T=G.T,rw=G.rw,S=G.S,rf=G.rf;
   const use=G.ids.map((a,k)=>k).filter(k=>!opt.sel||opt.sel.has(G.ids[k]));
-  function weightsAt(i,useLiq){
+  function weightsAt(i,useLiq,fr=frac,vm=vmax,useCma=false){
     const F=G.fits[G.fpos.get(i)],info={exposure:0};
     let cols=use.filter(k=>F[k]&&!isN(rw[k][i]));if(!cols.length)return [new Map(),info];
     const x=S[i],liq=useLiq&&!isN(x[0])&&!isN(x[1]);
     let mu4=cols.map(k=>F[k][0]+(liq?F[k][1]*x[0]+F[k][2]*x[1]:0));
     if(minSr!=null){const keep=cols.map((k,j)=>(mu4[j]*13-rf[i]*52)/vol(G,i,k)>=minSr);cols=cols.filter((_,j)=>keep[j]);mu4=mu4.filter((_,j)=>keep[j]);if(!cols.length)return [new Map(),info]}
-    let w=optimize(mu4.map(v=>v*13),cov(G,i,cols),1,cap,1);const sw=w.reduce((s,v)=>s+v,0);
-    if(sw<=1e-6)return [new Map(),info];
-    w=w.map(v=>v/sw);
-    const lo=Math.max(0,i-WIN),hi=i-H+1,ys=[],Xs=[];let sx0=0,sx1=0;
-    for(let t=lo;t<hi;t++){if(isN(S[t][0])||isN(S[t][1])||!cols.some(k=>!isN(R4[k][t])))continue;
-      let y=0;cols.forEach((k,j)=>{const v=R4[k][t];y+=(isN(v)?0:v)*w[j]});ys.push(y);Xs.push([1,S[t][0],S[t][1]]);sx0+=S[t][0];sx1+=S[t][1]}
-    let exp=base;
-    if(liq&&ys.length>=MT){const o=olsNW(ys,Xs,H);if(o){const {b,t}=o,bj=[1,2].map(a=>b[a]*Math.max(0,1-1/Math.max(t[a]**2,1e-9)));
-      const muNow=b[0]+bj[0]*x[0]+bj[1]*x[1],muAvg=b[0]+bj[0]*sx0/ys.length+bj[1]*sx1/ys.length;
-      exp=muAvg<=0?0:clip(base*muNow/muAvg,0,gross);
-      Object.assign(info,{mu_p:muNow*13,mu_p_avg:muAvg*13,b_p:[b[1]*13,b[2]*13],t_p:[t[1],t[2]]})}}
-    info.exposure=exp;
-    return [new Map(cols.map((k,j)=>[k,w[j]*exp])),info];
+    const C=cov(G,i,cols),mu=useCma?cma(G,i,cols,C):mu4.map((v,j)=>v*13+C[j][j]/2-rf[i]*52);
+    let w=optimize(mu,C,fr,cap,gross);
+    if(w.reduce((s,v)=>s+v,0)<=1e-6)return [new Map(),info];
+    if(vm!=null){const Cw=matvec(C,w),v=Math.sqrt(w.reduce((s,x,j)=>s+x*Cw[j],0));if(v>vm)w=w.map(x=>x*(vm/v))}
+    const Cw=matvec(C,w);
+    Object.assign(info,{exposure:w.reduce((s,v)=>s+v,0),mu_p:w.reduce((s,v,j)=>s+v*mu[j],0),var_p:w.reduce((s,v,j)=>s+v*Cw[j],0),rf:rf[i]*52});
+    return [new Map(cols.map((k,j)=>[k,w[j]])),info];
   }
   const first=G.first,rets={liq:new Float64Array(T).fill(NaN),static:new Float64Array(T).fill(NaN),ew:new Float64Array(T).fill(NaN)},expHist=[],turn={liq:0,static:0};
   if(first!=null&&use.length){const cur={liq:new Map(),static:new Map()};
@@ -953,15 +936,76 @@ function simulate(G,opt){
   const F=G.fits[G.fpos.get(iNow)],x=S[iNow],liqN=!isN(x[0])&&!isN(x[1]);
   const muNow=k=>(F[k][0]+(liqN?F[k][1]*x[0]+F[k][2]*x[1]:0))*13*100;
   const inv_=wv.reduce((s,v)=>s+v,0),rfNow=rf[T-1]*52*100,R=(v,d)=>v==null?null:Math.round(v*10**d)/10**d;
+  const sz={frac:R(frac,4),dd:dd??null};
+  if(info.mu_p!=null){const mp=info.mu_p,vp=info.var_p,r0=info.rf;
+    Object.assign(sz,{mu_p:R(mp*100,2),vol_p:R(Math.sqrt(vp)*100,2),exp_cagr:R((r0+mp-vp/2)*100,2),full_kelly:vp>0?R(mp/vp,2):null});
+    if(dd!=null&&vp>0){const ex=2*(r0+mp)/vp-1;sz.p_dd=R(ex>0?(1-dd)**ex:1,4)}}
+  else sz.exp_cagr=R(rfNow,2);
   return {w:Object.fromEntries(cols.map(k=>[G.ids[k],wNow.get(k)])),w_static:Object.fromEntries([...wSt].map(([k,v])=>[G.ids[k],v])),
     signal:{gli:liqN?R(x[0],2):null,mom:liqN?R(x[1],2):null},
     invested:R(inv_,4),invested_static:R([...wSt.values()].reduce((s,v)=>s+v,0),4),cash:R(1-inv_,4),rf_ann:R(rfNow,2),
     exp_ret:R(cols.reduce((s,k)=>s+wNow.get(k)*muNow(k),0)+(1-inv_)*rfNow,2),exp_vol:R(pv,2),
-    sizing:{base,mu_p:info.mu_p==null?null:R(info.mu_p*100,2),mu_p_avg:info.mu_p_avg==null?null:R(info.mu_p_avg*100,2),
-      beta_gli:info.b_p?R(info.b_p[0]*100,2):null,t_gli:info.t_p?R(info.t_p[0],2):null,beta_mom:info.b_p?R(info.b_p[1]*100,2):null,t_mom:info.t_p?R(info.t_p[1],2):null},
-    backtest:bt};
+    sizing:sz,backtest:bt,strategic:(fr,vm)=>weightsAt(iNow,false,fr,vm,true)[0]};
 }
-return {prep,simulate,vol};
+/* ---------- proyeksi jangka panjang (cermin 1:1 allocation.longrun) ---------- */
+const QS=[0.05,0.25,0.5,0.75,0.95];
+function quant(s,q){const p=q*(s.length-1),lo=Math.floor(p),hi=Math.min(lo+1,s.length-1);return s[lo]+(s[hi]-s[lo])*(p-lo)}  /* s sudah terurut */
+/* ports: {nama: Map kolom→bobot}; o: {main, years, paths, block, hist, dca:[bulan], dd:{nama:batas}} */
+function longrun(G,ports,o){
+  const {main,years=40,paths=1000,block=26,hist=1040,dca=[3,6,12,24],dd={}}=o,rw=G.rw,T=G.T,R=(v,d)=>Math.round(v*10**d)/10**d;
+  const held=[...new Set(Object.values(ports).flatMap(w=>[...w].filter(([,v])=>v>0).map(([k])=>k)))].sort((a,b)=>a-b);
+  let start=Math.max(1,T-hist);
+  if(held.length){const ok=t=>held.every(k=>!isN(rw[k][t]));let s2=T;for(let t=T-1;t>=start;t--){if(ok(t))s2=t;else break}if(T-s2>=260)start=s2}
+  const Nh=T-start;if(Nh<104)return null;
+  const rfw=G.rf[T-1],W=years*52;
+  const cm=held.length?cma(G,T-1,held,cov(G,T-1,held)):[],CM=new Map(held.map((k,j)=>[k,cm[j]]));
+  const Ls={},info={};
+  for(const [name,w] of Object.entries(ports)){
+    let sw=0;for(const v of w.values())sw+=v;
+    const P=new Float64Array(Nh).fill((1-sw)*rfw);
+    for(const [k,wk] of w){if(wk<=0)continue;
+      let n=0,s=0;for(let t=start;t<T;t++){const v=rw[k][t];if(!isN(v)){n++;s+=v}}const mx=s/n;let q=0;for(let t=start;t<T;t++){const v=rw[k][t];if(!isN(v))q+=(v-mx)**2}
+      const m=(rfw*52+CM.get(k))/52-q/(n-1)/2;
+      for(let t=0;t<Nh;t++){const v=rw[k][start+t];P[t]=P[t]+wk*Math.expm1(m+(isN(v)?0:v-mx))}}
+    const L=P.map(Math.log1p);let mL=0;for(const v of L)mL+=v;mL/=Nh;let vL=0;for(const v of L)vL+=(v-mL)**2;const sdL=Math.sqrt(vL/(Nh-1));
+    const se=sdL*Math.sqrt(52)/Math.sqrt(Nh/52);Ls[name]={L,se};
+    const ent=[...w].filter(([,v])=>v>0);
+    info[name]={w:Object.fromEntries(ent.map(([k,v])=>[G.ids[k],R(v,4)])),cma:Object.fromEntries(ent.map(([k])=>[G.ids[k],R((CM.get(k)+rfw*52)*100,2)])),
+      invested:R(sw,4),mu:R(mL*52*100,2),vol:R(sdL*Math.sqrt(52)*100,2),se:R(se*100,2)};
+  }
+  // jalur stationary bootstrap (satu aliran mulberry32 per jalur)
+  const idx=new Int32Array(paths*W),z=new Float64Array(paths),pr=1/block;
+  for(let p=0;p<paths;p++){const rnd=rnd32((Math.imul(p,2654435761|0)+12345)|0);const u1=rnd(),u2=rnd();z[p]=Math.sqrt(-2*Math.log(1-u1))*Math.cos(2*Math.PI*u2);
+    let c=Math.floor(rnd()*Nh);const o=p*W;idx[o]=c;for(let t=1;t<W;t++){const a=rnd(),b=rnd();c=a<pr?Math.floor(b*Nh):(c+1===Nh?0:c+1);idx[o+t]=c}}
+  function summarize(Wy,My,ddl){const out=[];
+    for(let j=0;j<years;j++){const y=j+1,col=Float64Array.from(Wy,r=>r[j]).sort(),mc=Float64Array.from(My,r=>r[j]).sort(),wq=QS.map(q=>quant(col,q)),cash=(1+rfw)**(52*y);
+      const e={y,w:wq.map(v=>R(v,4)),cagr:wq.map(v=>R((v**(1/y)-1)*100,2)),p_loss:R(col.filter(v=>v<1).length/paths,4),p_cash:R(col.filter(v=>v<cash).length/paths,4),
+        mdd50:R(quant(mc,.5)*100,1),mdd5:R(quant(mc,.05)*100,1)};
+      if(ddl!=null)e.p_dd=R(mc.filter(v=>v<=-ddl).length/paths,4);out.push(e)}
+    return out}
+  const res={};let lwMain=null,zsMain=0;
+  for(const [name,{L,se}] of Object.entries(Ls)){
+    const Wy=[],My=[],zs=z.map(v=>v*se/52);
+    for(let p=0;p<paths;p++){let c=0,pk=0,md=0;const wy=new Float64Array(years),my=new Float64Array(years);
+      const o=p*W,zp=zs[p];for(let t=0,j=0,e=51;t<W;t++){c+=L[idx[o+t]]+zp;if(c>pk)pk=c;const d=c-pk;if(d<md)md=d;if(t===e){wy[j]=Math.exp(c);my[j]=Math.expm1(md);j++;e+=52}}
+      Wy.push(wy);My.push(my)}
+    res[name]={...info[name],years:summarize(Wy,My,dd[name]??null)};
+    if(name===main){lwMain=L;zsMain=zs}
+  }
+  const dcaOut=[];
+  if(lwMain){const L=lwMain,zs=zsMain;
+    const eL=L.map(Math.exp);
+    for(const m of dca){const inst=new Uint8Array(W);for(let j=0;j<m;j++)inst[Math.round(j*52/12)]=1;const Wy=[],My=[],win=new Float64Array(years);
+      for(let p=0;p<paths;p++){let cash=1,inv=0,pk=1,md=0,c=0;const wy=new Float64Array(years),my=new Float64Array(years),ez=Math.exp(zs[p]);
+        const o=p*W,zp=zs[p],g1=1+rfw,im=1/m;
+        for(let t=0,j=0,e=51;t<W;t++){const h=idx[o+t];c+=L[h]+zp;if(inst[t]===1){inv=inv+im;cash=cash-im}
+          inv=inv*(eL[h]*ez);cash=cash*g1;const tot=inv+cash;if(tot>pk)pk=tot;const d=tot/pk-1;if(d<md)md=d;
+          if(t===e){wy[j]=tot;my[j]=md;if(Math.exp(c)>tot)win[j]++;j++;e+=52}}
+        Wy.push(wy);My.push(my)}
+      const rows=summarize(Wy,My,null);rows.forEach((r,j)=>r.p_ls_win=R(win[j]/paths,4));dcaOut.push({months:m,years:rows})}}
+  return {paths,years,block,hist_weeks:Nh,hist_start:G.dates[start],rf:R(rfw*52*100,2),main,ports:res,dca:dcaOut};
+}
+return {prep,simulate,vol,longrun,kellyFrac};
 })();
 
 /* ---------- alokasi ---------- */

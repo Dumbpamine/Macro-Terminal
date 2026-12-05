@@ -20,8 +20,14 @@ model_prior: {m0: 0.25, m1: 0.2, m2: 0.25, m3: 0.3}
 
 # Alokasi berbasis aliran likuiditas (tab Alokasi). Long-only, sisa = kas.
 allocation:
-  base_invested: 0.7     # porsi investasi saat likuiditas rata-rata (sisanya kas); naik/turun mengikuti likuiditas
-  max_weight: 0.25       # bobot maksimum per aset di keranjang (sebelum diskalakan porsi investasi)
+  # Objektif: CAGR maksimum (Kelly fraksional) dengan batas drawdown. Profil = peluang maks p bahwa portofolio pernah
+  # turun dd dari puncak/modal (model lognormal); fraksi Kelly c = 2 / (1 + ln p / ln(1 − dd)). vol = anggaran volatilitas.
+  risk_profiles:
+    k: {name: Konservatif, dd: 0.15, p: 0.10, vol: 0.06}
+    m: {name: Moderat, dd: 0.25, p: 0.10, vol: 0.10}
+    a: {name: Agresif, dd: 0.40, p: 0.10, vol: 0.16}
+  default_profile: m
+  max_weight: 0.25       # bobot maksimum per aset (dari total modal)
   max_invested: 1.0      # total porsi investasi maksimum (1.0 = tanpa leverage)
   cost_bp: 10            # biaya transaksi per turnover (basis poin) di backtest
 

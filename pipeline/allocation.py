@@ -8,11 +8,23 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      (t-stat Newey-West, lag 4). Kemiringan di-shrink ala James-Stein: b · max(0, 1 − 1/t²).
      Drift (intercept) di-shrink ke rata-rata Sharpe kelas asetnya.
   3. Expected return sekarang = drift + b · sinyal likuiditas sekarang.
-  4. Pilihan aset (komposisi): mean-variance long-only, max w'μ − w'Σw/2, 0 ≤ w ≤ cap, lalu dinormalisasi.
-  5. Besaran investasi (porsi vs kas): return 4 minggu keranjang pilihan tadi diregresikan ke sinyal
-     likuiditas (t-stat Newey-West, shrink James-Stein). Porsi = porsi dasar × E[return | likuiditas sekarang]
-     / rata-rata E[return] historis, dibatasi 0..maks. Ini timing ala Moreira & Muir (2017): bobot ∝ expected
-     return kondisional. Kalau bukti likuiditasnya lemah, porsi tetap di porsi dasar.
+  4. Pilihan aset + besaran investasi sekaligus: Kelly fraksional dengan batas drawdown (growth-optimal).
+     Return majemuk (CAGR) jangka panjang portofolio ≈ r_f + w'μ − ½·w'Σw (μ = expected return aritmetika di atas kas),
+     dan w yang memaksimalkan ini adalah portofolio Kelly (Kelly 1956; Breiman 1961; Thorp 2006). Kelly penuh
+     memaksimalkan CAGR tapi drawdown-nya besar dan sangat sensitif terhadap salah estimasi; Kelly fraksional c·Kelly
+     mengorbankan sedikit CAGR untuk risiko yang jauh lebih kecil (MacLean, Thorp & Ziemba 2010). Fraksi c dipilih dari
+     batas drawdown profil risiko: untuk return lognormal, P(nilai portofolio pernah turun ke α × puncak/modal) =
+     α^(2/c − 1), jadi syarat P ≤ β memberi c = 2 / (1 + ln β / ln α) (Risk-Constrained Kelly, Busseti, Ryu & Boyd 2016).
+     Optimasi: max w'μ − w'Σw/(2c), 0 ≤ w ≤ cap, Σw ≤ maks; sisanya kas. Porsi investasi (Σw) otomatis turun saat
+     expected return kondisional likuiditas melemah atau volatilitas naik (bobot ∝ μ/σ², sejalan dengan Moreira & Muir
+     2017), dan naik saat sebaliknya.
+  5. Proyeksi jangka panjang (longrun): Monte Carlo 1.000 jalur sampai 40 tahun. Return mingguan historis portofolio
+     strategis (tanpa tilt likuiditas, karena efek likuiditas hanya berlaku ~1 bulan) di-bootstrap dengan stationary
+     bootstrap (Politis & Romano 1994, blok rata-rata 26 minggu) sehingga fat tail, krisis berurutan, dan korelasi antar
+     aset ikut terbawa, lalu dipusatkan ke capital market assumption (drift jangka panjang hasil shrinkage). Tiap jalur
+     juga menarik drift acak dari ketidakpastian estimasi (σ/√tahun data), sehingga sebaran hasil 25+ tahun tidak
+     terlalu sempit (Pástor & Stambaugh 2012). Hasil: persentil CAGR & kekayaan, max drawdown, serta lump sum vs DCA
+     (Constantinides 1979; Rozeff 1994; Vanguard 2012).
   6. Backtest: rebalance tiap 4 minggu, biaya transaksi per turnover, kas dapat yield T-bill 3 bulan.
      Pembanding: (a) metode yang sama tanpa sinyal likuiditas (porsi tetap = porsi dasar), (b) equal-weight.
      Obligasi (aset dengan carry_tenor): drift = carry point-in-time (yield Treasury di tenor aset) + premi historis
@@ -21,8 +33,8 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      skala AAA…C (lihat RATINGS).
 
 Pilihan fleksibel: estimasi per aset per tanggal (langkah 1–3) tidak bergantung pada aset mana yang boleh dibeli, jadi
-disimpan sebagai "engine" (build_engine/export_engine). Langkah 4–6 (simulate) dihitung ulang untuk subset aset, porsi
-dasar, dan rating minimum pilihan pengguna. Dashboard menjalankan port JavaScript 1:1 dari simulate, sehingga hasil di
+disimpan sebagai "engine" (build_engine/export_engine). Langkah 4–6 (simulate, longrun) dihitung ulang untuk subset aset,
+profil risiko, dan rating minimum pilihan pengguna. Dashboard menjalankan port JavaScript 1:1 dari simulate, sehingga hasil di
 browser identik dengan pipeline (data dibulatkan sebelum simulasi, PRNG bootstrap sama).
 """
 from __future__ import annotations
@@ -130,19 +142,29 @@ def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict, C4: pd.DataFr
 
 
 def _optimize(mu: np.ndarray, cov: np.ndarray, kappa: float, cap: float, gross: float) -> np.ndarray:
-    """max w'μ − w'Σw/(2κ) s.t. 0<=w<=cap, Σw<=gross. Projected gradient (n kecil)."""
+    """max w'μ − w'Σw/(2κ) s.t. 0<=w<=cap, Σw<=gross. Projected gradient dipercepat (FISTA, Beck & Teboulle 2009)
+    dengan adaptive restart (O'Donoghue & Candès 2015); n kecil."""
     n = len(mu)
     if n == 0 or not np.any(mu > 0):
         return np.zeros(n)
-    L = np.linalg.eigvalsh(cov).max() / kappa
+    L = float(np.abs(cov).sum(1).max()) / kappa          # batas atas λmax (Gershgorin), sama persis di browser
     step = 1.0 / max(L, 1e-9)
     w = np.zeros(n)
+    y = w.copy()
+    t = 1.0
     for _ in range(3000):
-        g = mu - cov @ w / kappa
-        w_new = _project(w + step * g, cap, gross)
-        if np.abs(w_new - w).max() < 1e-7:
+        g = mu - cov @ y / kappa
+        w_new = _project(y + step * g, cap, gross)
+        if np.abs(w_new - w).max() < 1e-9:
             w = w_new
             break
+        if float(g @ (w_new - w)) < 0:                     # restart saat arah memburuk
+            t = 1.0
+            y = w_new
+        else:
+            t_new = (1 + np.sqrt(1 + 4 * t * t)) / 2
+            y = w_new + ((t - 1) / t_new) * (w_new - w)
+            t = t_new
         w = w_new
     return w
 
@@ -194,14 +216,6 @@ def _vol(rw: np.ndarray, i: int, cols: list[int]) -> np.ndarray:
         if len(v) >= 26:
             out[k] = v.std(ddof=1) * np.sqrt(52)
     return out
-
-
-def _r4(rw: np.ndarray) -> np.ndarray:
-    """Return 4 minggu ke depan dari t (NaN kalau ada minggu yang kosong)."""
-    R4 = np.full(rw.shape, np.nan)
-    for t in range(rw.shape[1] - H):
-        R4[:, t] = rw[:, t + 1:t + H + 1].sum(1)
-    return R4
 
 
 def _mulberry32(seed: int):
@@ -300,7 +314,8 @@ def export_engine(E: dict, params: dict) -> dict:
             "s": [None if np.isnan(r).any() else [float(r[0]), float(r[1])] for r in E["s"]],
             "rf": [float(x) for x in E["rf"]], "first": E["first"], "fit_idx": E["fit_idx"],
             "fits": [[None if np.isnan(f[0]) else [float(f[0]), float(f[1]), float(f[2])] for f in F] for F in E["fits"]],
-            "params": {**params, "horizon_w": H, "win": WIN, "min_train": MIN_TRAIN, "cov_win": COV_WIN},
+            "params": {**params, "horizon_w": H, "win": WIN, "min_train": MIN_TRAIN, "cov_win": COV_WIN,
+                       "cma_sr": CMA_SR, "cma_y0": CMA_Y0},
             "ratings": [[g, th] for g, th in RATINGS]}
 
 
@@ -315,15 +330,49 @@ def sr_at(E: dict, i: int, cols: list[int], use_liq: bool = True) -> tuple[np.nd
 
 
 # ------------------------------------------------------------------ simulasi (bergantung pada pilihan aset; dicerminkan 1:1 di browser)
-def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.25, gross: float = 1.0,
-             cost_bp: float = 10.0, min_sr: float | None = None) -> dict:
+def kelly_frac(dd: float, p: float) -> float:
+    """Fraksi Kelly c agar P(pernah turun dd dari puncak/modal) <= p, untuk return lognormal: α^(2/c−1) <= p, α = 1 − dd."""
+    lam = np.log(p) / np.log(1 - dd)
+    return float(2 / (1 + lam))
+
+
+# Capital market assumption (CMA) jangka panjang: Sharpe aritmetika per kelompok aset sebagai prior, dicampur dengan
+# Sharpe historis aset sendiri seolah prior bernilai CMA_Y0 tahun data. Prior: saham global ~0,25 (premi ekuitas vs T-bill
+# 1900– ±3,5–4,5%/thn, vol ±17–20%; Dimson, Marsh & Staunton 2002), komoditas spot 0,1 (Erb & Harvey 2006), forex 0
+# (tidak ada premi struktural). Obligasi memakai carry (yield) point-in-time, proxy expected return jangka panjang terbaik.
+CMA_SR = {"idx": 0.25, "Crypto": 0.2, "cmd": 0.1, "fx": 0.0}
+CMA_Y0 = 30.0
+
+
+def _cma(E: dict, i: int, cols: list[int], C: np.ndarray) -> np.ndarray:
+    """Expected return aritmetika di atas kas per tahun (jangka panjang) untuk aset `cols`."""
+    F = E["fits"][E["fit_idx"].index(i)]
+    rf_a = E["rf"][i] * 52
+    sd = np.sqrt(np.diag(C))
+    out = np.empty(len(cols))
+    for j, k in enumerate(cols):
+        mu_h = F[k, 0] * 13 + sd[j] ** 2 / 2 - rf_a
+        cls = E["classes"][k]
+        if cls.startswith("Obligasi"):
+            out[j] = mu_h
+            continue
+        y = float(np.sum(~np.isnan(E["rw"][k, :i + 1]))) / 52
+        wy = y / (y + CMA_Y0)
+        sr_h = mu_h / sd[j] if sd[j] > 0 else 0.0
+        out[j] = (wy * sr_h + (1 - wy) * CMA_SR.get(_group(cls), 0.0)) * sd[j]
+    return out
+
+
+def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | None = 0.10, cap: float = 0.25,
+             gross: float = 1.0, cost_bp: float = 10.0, min_sr: float | None = None, dd: float | None = None) -> dict:
+    """frac = fraksi Kelly (1 = Kelly penuh); vmax = anggaran volatilitas tahunan (None = tanpa batas).
+    dd (opsional) hanya untuk laporan peluang drawdown."""
     ids, rw, S, rf = E["ids"], E["rw"], E["s"], E["rf"]
     T = rw.shape[1]
     use = [k for k, a in enumerate(ids) if sel is None or a in sel]
-    R4 = _r4(rw)
     fpos = {i: r for r, i in enumerate(E["fit_idx"])}
 
-    def weights_at(i: int, use_liq: bool) -> tuple[dict, dict]:
+    def weights_at(i: int, use_liq: bool, fr: float = frac, vm: float | None = vmax, cma: bool = False) -> tuple[dict, dict]:
         F = E["fits"][fpos[i]]
         cols = [k for k in use if not np.isnan(F[k, 0]) and not np.isnan(rw[k, i])]
         info = {"exposure": 0.0}
@@ -338,28 +387,18 @@ def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.
             cols, mu4 = [cols[j] for j in keep], mu4[keep]
             if not cols:
                 return {}, info
-        w = _optimize(mu4 * 13, _cov(rw, i, cols), 1.0, cap, 1.0)
+        C = _cov(rw, i, cols)
+        # mu4 = expected log return; Kelly butuh return aritmetika di atas kas: μ = E[log r] + σ²/2 − r_f
+        mu = _cma(E, i, cols, C) if cma else mu4 * 13 + np.diag(C) / 2 - rf[i] * 52
+        w = _optimize(mu, C, fr, cap, gross)
         if w.sum() <= 1e-6:
             return {}, info
-        w = w / w.sum()
-        # --- besaran investasi: regresi return keranjang terhadap likuiditas
-        lo, hi = max(0, i - WIN), i - H + 1
-        yb = np.zeros(hi - lo)
-        for k, wk in zip(cols, w):
-            yb += np.nan_to_num(R4[k, lo:hi]) * wk
-        xs = S[lo:hi]
-        m = ~np.isnan(xs).any(1) & (~np.isnan(R4[cols, lo:hi])).any(0)
-        exp_ = base
-        if liq and m.sum() >= MIN_TRAIN:
-            X = np.column_stack([np.ones(int(m.sum())), xs[m]])
-            b, t = _ols_nw(yb[m], X)
-            bj = b[1:] * np.clip(1 - 1 / np.maximum(t[1:] ** 2, 1e-9), 0, None)
-            mu_now = b[0] + float(bj @ x)
-            mu_avg = b[0] + float(bj @ xs[m].mean(0))
-            exp_ = 0.0 if mu_avg <= 0 else float(np.clip(base * mu_now / mu_avg, 0.0, gross))
-            info.update(mu_p=mu_now * 13, mu_p_avg=mu_avg * 13, b_p=b[1:] * 13, t_p=t[1:])
-        info["exposure"] = exp_
-        return {k: wk * exp_ for k, wk in zip(cols, w)}, info
+        if vm is not None:                                  # anggaran risiko: skala turun kalau vol > batas profil
+            v = float(np.sqrt(w @ C @ w))
+            if v > vm:
+                w = w * (vm / v)
+        info.update(exposure=float(w.sum()), mu_p=float(w @ mu), var_p=float(w @ C @ w), rf=float(rf[i] * 52))
+        return {k: float(wk) for k, wk in zip(cols, w)}, info
 
     # ---------------- backtest walk-forward
     first = E["first"]
@@ -420,6 +459,17 @@ def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.
     inv = float(wv.sum()) if cols else 0.0
     rf_now = float(rf[-1]) * 52 * 100
     x = S[i_now]
+    sz = {"frac": round(frac, 4), "dd": dd}
+    if info.get("mu_p") is not None:
+        mp, vp, r0 = info["mu_p"], info["var_p"], info["rf"]
+        sz.update(mu_p=round(mp * 100, 2), vol_p=round(float(np.sqrt(vp)) * 100, 2),
+                  exp_cagr=round((r0 + mp - vp / 2) * 100, 2),
+                  full_kelly=round(mp / vp, 2) if vp > 0 else None)  # leverage Kelly penuh untuk keranjang ini
+        if dd is not None and vp > 0:
+            ex = 2 * (r0 + mp) / vp - 1
+            sz["p_dd"] = round(float((1 - dd) ** ex) if ex > 0 else 1.0, 4)
+    else:
+        sz.update(exp_cagr=round(rf_now, 2))
     return {
         "w": {ids[k]: v for k, v in w_now.items()}, "w_static": {ids[k]: v for k, v in w_st.items()},
         "signal": {"gli": None if np.isnan(x[0]) else round(float(x[0]), 2), "mom": None if np.isnan(x[1]) else round(float(x[1]), 2)},
@@ -427,24 +477,161 @@ def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.
         "rf_ann": round(rf_now, 2),
         "exp_ret": round(float(sum(w_now[k] * mu_now[k] for k in cols) + (1 - inv) * rf_now), 2),
         "exp_vol": round(port_vol, 2),
-        "sizing": {"base": base, "mu_p": None if info.get("mu_p") is None else round(float(info["mu_p"]) * 100, 2),
-                   "mu_p_avg": None if info.get("mu_p_avg") is None else round(float(info["mu_p_avg"]) * 100, 2),
-                   "beta_gli": None if info.get("b_p") is None else round(float(info["b_p"][0]) * 100, 2),
-                   "t_gli": None if info.get("t_p") is None else round(float(info["t_p"][0]), 2),
-                   "beta_mom": None if info.get("b_p") is None else round(float(info["b_p"][1]) * 100, 2),
-                   "t_mom": None if info.get("t_p") is None else round(float(info["t_p"][1]), 2)},
+        "sizing": sz,
         "backtest": bt,
+        "_strategic": lambda fr, vm: weights_at(i_now, False, fr, vm, True)[0],
     }
 
 
+# ------------------------------------------------------------------ proyeksi jangka panjang (Monte Carlo)
+QS = (0.05, 0.25, 0.5, 0.75, 0.95)
+
+
+def _mb_vec(seeds: np.ndarray):
+    """mulberry32 tervektorisasi: satu aliran per jalur (identik dengan rnd32 di browser)."""
+    M = np.uint64(0xFFFFFFFF)
+    st = seeds.astype(np.uint64) & M
+
+    def nxt() -> np.ndarray:
+        nonlocal st
+        st = (st + np.uint64(0x6D2B79F5)) & M
+        a = st
+        t = ((a ^ (a >> np.uint64(15))) * (a | np.uint64(1))) & M
+        t = ((t + (((t ^ (t >> np.uint64(7))) * (t | np.uint64(61))) & M)) & M) ^ t
+        return ((t ^ (t >> np.uint64(14))) & M).astype(np.float64) / 4294967296
+    return nxt
+
+
+def _q(a: np.ndarray) -> list:
+    return [float(v) for v in np.quantile(a, QS)]
+
+
+def longrun(E: dict, ports: dict[str, dict], main: str, years: int = 40, paths: int = 1000, block: int = 26,
+            hist_max: int = 1040, dca_months: tuple = (3, 6, 12, 24), dd: dict | None = None) -> dict | None:
+    """Monte Carlo jangka panjang untuk beberapa portofolio strategis {nama: {kolom: bobot}} dengan bilangan acak yang
+    sama (common random numbers), plus lump sum vs DCA untuk portofolio `main`. Dicerminkan 1:1 di browser (ALG.longrun)."""
+    rw, rf, T = E["rw"], E["rf"], E["rw"].shape[1]
+    held = sorted({k for w in ports.values() for k, v in w.items() if v > 0})
+    start = max(1, T - hist_max)
+    if held:
+        ok = ~np.isnan(rw[held, :]).any(0)
+        s2 = next((t for t in range(start, T) if ok[t:].all()), T)
+        if T - s2 >= 260:
+            start = s2
+    Nh = T - start
+    if Nh < 104:
+        return None
+    rfw = float(rf[T - 1])
+    W = years * 52
+    cma = dict(zip(held, _cma(E, T - 1, held, _cov(rw, T - 1, held)))) if held else {}
+    # --- return mingguan historis tiap portofolio, dipusatkan ke drift jangka panjang (capital market assumption)
+    Ls, info = {}, {}
+    for name, w in ports.items():
+        P = np.full(Nh, (1 - sum(w.values())) * rfw)
+        for k, wk in w.items():
+            if wk <= 0:
+                continue
+            x = rw[k, start:T]
+            e = np.nan_to_num(x - np.nanmean(x))
+            m = (rfw * 52 + cma[k]) / 52 - np.nanvar(x, ddof=1) / 2   # log drift mingguan dari CMA aritmetika
+            P = P + wk * np.expm1(m + e)
+        L = np.log1p(P)
+        se = float(L.std(ddof=1)) * np.sqrt(52) / np.sqrt(Nh / 52)   # ketidakpastian drift per tahun
+        Ls[name] = (L, se)
+        info[name] = {"w": {E["ids"][k]: round(v, 4) for k, v in w.items() if v > 0},
+                      "cma": {E["ids"][k]: round((cma[k] + rfw * 52) * 100, 2) for k, v in w.items() if v > 0}, "invested": round(float(sum(w.values())), 4),
+                      "mu": round(float(L.mean()) * 52 * 100, 2), "vol": round(float(L.std(ddof=1)) * np.sqrt(52) * 100, 2),
+                      "se": round(se * 100, 2)}
+    # --- jalur bootstrap (stationary bootstrap, Politis & Romano 1994)
+    nxt = _mb_vec((np.arange(paths, dtype=np.uint64) * np.uint64(2654435761) + np.uint64(12345)))
+    u1, u2 = nxt(), nxt()
+    z = np.sqrt(-2 * np.log(1 - u1)) * np.cos(2 * np.pi * u2)
+    idx = np.empty((paths, W), dtype=np.int64)
+    cur = np.floor(nxt() * Nh).astype(np.int64)
+    idx[:, 0] = cur
+    for t in range(1, W):
+        a, b = nxt(), nxt()
+        jump = a < 1.0 / block
+        cur = np.where(jump, np.floor(b * Nh).astype(np.int64), (cur + 1) % Nh)
+        idx[:, t] = cur
+    yrs = np.arange(1, years + 1)
+    ye = yrs * 52 - 1
+
+    def summarize(Wy: np.ndarray, mdd: np.ndarray, ddl: float | None) -> list:
+        out = []
+        for j, y in enumerate(yrs):
+            wq = _q(Wy[:, j])
+            cash = (1 + rfw) ** (52 * y)
+            o = {"y": int(y), "w": [round(v, 4) for v in wq], "cagr": [round((v ** (1 / y) - 1) * 100, 2) for v in wq],
+                 "p_loss": round(float(np.mean(Wy[:, j] < 1)), 4), "p_cash": round(float(np.mean(Wy[:, j] < cash)), 4),
+                 "mdd50": round(float(np.quantile(mdd[:, j], 0.5)) * 100, 1), "mdd5": round(float(np.quantile(mdd[:, j], 0.05)) * 100, 1)}
+            if ddl is not None:
+                o["p_dd"] = round(float(np.mean(mdd[:, j] <= -ddl)), 4)
+            out.append(o)
+        return out
+
+    res = {}
+    lw_main = None
+    for name, (L, se) in Ls.items():
+        lw = L[idx] + (z * se / 52)[:, None]
+        cum = np.cumsum(lw, axis=1)
+        peak = np.maximum.accumulate(np.maximum(cum, 0.0), axis=1)
+        mdd = np.expm1(np.minimum.accumulate(cum - peak, axis=1))
+        res[name] = {**info[name], "years": summarize(np.exp(cum[:, ye]), mdd[:, ye], (dd or {}).get(name))}
+        if name == main:
+            lw_main = lw
+            g = np.exp(L)[idx] * np.exp(z * se / 52)[:, None]   # = exp(lw), dihitung sama persis seperti di browser
+    # --- lump sum vs DCA (modal sama, horizon sama; uang yang belum masuk dapat yield kas)
+    dca = []
+    if lw_main is not None:
+        Wls = np.exp(np.cumsum(lw_main, axis=1))[:, ye]
+        for m in dca_months:
+            inst = {int(round(j * 52 / 12)) for j in range(m)}
+            cash, inv = np.ones(paths), np.zeros(paths)
+            pk, md = np.ones(paths), np.zeros(paths)
+            Wy, My = np.empty((paths, years)), np.empty((paths, years))
+            for t in range(W):
+                if t in inst:
+                    inv = inv + 1.0 / m
+                    cash = cash - 1.0 / m
+                inv = inv * g[:, t]
+                cash = cash * (1 + rfw)
+                tot = inv + cash
+                pk = np.maximum(pk, tot)
+                md = np.minimum(md, tot / pk - 1)
+                if t % 52 == 51:
+                    Wy[:, t // 52], My[:, t // 52] = tot, md
+            rows = summarize(Wy, My, None)
+            for j, r in enumerate(rows):
+                r["p_ls_win"] = round(float(np.mean(Wls[:, j] > Wy[:, j])), 4)
+            dca.append({"months": m, "years": rows})
+    return {"paths": paths, "years": years, "block": block, "hist_weeks": int(Nh), "hist_start": str(E["dates"][start].date()),
+            "rf": round(rfw * 52 * 100, 2), "main": main, "ports": res, "dca": dca}
+
+
 # ------------------------------------------------------------------ utama
+# dd = batas drawdown, p = peluang maks melewatinya (menentukan fraksi Kelly), vol = anggaran volatilitas tahunan.
+# Anggaran vol ≈ dd / 2,5: drawdown terburuk portofolio terdiversifikasi historis kira-kira 2–3× volatilitas tahunannya
+# (mis. 60/40 vol ±10% → ±30% di 2008); dicek ulang lewat Monte Carlo (p_dd).
+PROFILES = {"k": {"name": "Konservatif", "dd": 0.15, "p": 0.10, "vol": 0.06},
+            "m": {"name": "Moderat", "dd": 0.25, "p": 0.10, "vol": 0.10},
+            "a": {"name": "Agresif", "dd": 0.40, "p": 0.10, "vol": 0.16}}
+
+
 def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None,
-        base: float = 0.7, cap: float = 0.25, gross: float = 1.0, cost_bp: float = 10.0, carry: pd.DataFrame | None = None) -> dict:
+        profiles: dict | None = None, profile: str = "m", cap: float = 0.25, gross: float = 1.0, cost_bp: float = 10.0,
+        carry: pd.DataFrame | None = None, lr_years: int = 40, lr_paths: int = 1000) -> dict:
     """closes: {id: harga harian}; meta: {id: {"name","class"}}; Z: faktor likuiditas ter-z (mingguan, tanda sudah searah).
     Hasil default = semua aset. Kunci "_engine" berisi data untuk menghitung ulang alokasi di browser (pilihan kelas aset,
     profil risiko, filter rating)."""
+    profiles = {k: {**v, "frac": round(kelly_frac(v["dd"], v["p"]), 4)} for k, v in (profiles or PROFILES).items()}
+    P = profiles[profile]
     E = build_engine(closes, meta, Z, rf_daily, carry)
-    sim = simulate(E, None, base, cap, gross, cost_bp)
+    sim = simulate(E, None, P["frac"], P.get("vol"), cap, gross, cost_bp, dd=P["dd"])
+    strat = sim.pop("_strategic")
+    ports = {k: strat(v["frac"], v.get("vol")) for k, v in profiles.items()}
+    ports["kelly"] = strat(1.0, None)
+    lr = longrun(E, ports, profile, lr_years, lr_paths, dd={k: v["dd"] for k, v in profiles.items()})
     ids, T = E["ids"], len(E["dates"])
     i_now = T - 1
     fit = E["fit_now"]
@@ -474,10 +661,11 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf
             "n": f["n"],
             "carry_ann": None if f.get("carry") is None else round(float(np.expm1(f["carry"] * 13)) * 100, 2),
         })
-    params = {"base": base, "cap": cap, "gross": gross, "cost_bp": cost_bp, "horizon_w": H, "lag_days": LAG_DAYS}
+    params = {"profiles": profiles, "profile": profile, "cap": cap, "gross": gross, "cost_bp": cost_bp, "horizon_w": H,
+              "lag_days": LAG_DAYS, "lr_years": lr_years, "lr_paths": lr_paths}
     bt = sim["backtest"]
     if bt:
-        bt["rule"] = (f"Rebalance tiap {H} minggu, porsi dasar {base:.0%}, maks {cap:.0%} per aset sebelum diskalakan, total maks {gross:.0%}, "
+        bt["rule"] = (f"Rebalance tiap {H} minggu, Kelly fraksional {P['frac']:.2f}× (profil {P['name']}), maks {cap:.0%} per aset, total maks {gross:.0%}, "
                       f"biaya {cost_bp:g} bp per turnover, kas mendapat yield T-bill 3 bulan. Return dalam mata uang kuotasi masing-masing aset.")
     return {
         "as_of": str(E["dates"][i_now].date()),
@@ -486,5 +674,6 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf
         "ratings": [[g, th] for g, th in RATINGS],
         "assets": sorted(assets, key=lambda r: (-r["w"], -r["mu_ann"])),
         "backtest": bt,
+        "longrun": lr,
         "_engine": export_engine(E, params),
     }

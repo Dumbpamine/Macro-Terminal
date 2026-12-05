@@ -15,6 +15,8 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      return kondisional. Kalau bukti likuiditasnya lemah, porsi tetap di porsi dasar.
   6. Backtest: rebalance tiap 4 minggu, biaya transaksi per turnover, kas dapat yield T-bill 3 bulan.
      Pembanding: (a) metode yang sama tanpa sinyal likuiditas (porsi tetap = porsi dasar), (b) equal-weight.
+     Obligasi (aset dengan carry_tenor): drift = carry point-in-time (yield Treasury di tenor aset) + premi historis
+     di atas carry yang di-shrink ke nol; regresi likuiditas memakai return di atas carry.
   7. Rating per aset: Sharpe ex-ante = (expected return kondisional − yield kas) / volatilitas 3 tahun, dipetakan ke
      skala AAA…C (lihat RATINGS).
 
@@ -86,8 +88,12 @@ def _group(cls: str) -> str:
     return "idx" if cls.startswith("Indeks") else "fx" if cls == "Forex" else "cmd" if cls in ("Logam", "Komoditas") else cls
 
 
-def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict) -> dict:
-    """Estimasi per aset di posisi i (hanya target yang sudah terealisasi: j + H <= i)."""
+def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict, C4: pd.DataFrame | None = None) -> dict:
+    """Estimasi per aset di posisi i (hanya target yang sudah terealisasi: j + H <= i).
+
+    C4 (opsional): carry 4 minggu point-in-time per aset obligasi (yield Treasury di tenor aset / 13). Untuk aset ini
+    regresi memakai return di atas carry, lalu drift = carry sekarang + rata-rata kelebihan (di-shrink ke nol). Expected
+    return obligasi jadi ikut naik-turun dengan level suku bunga, bukan hanya rata-rata historis."""
     lo = max(0, i - WIN)
     hi = i - H + 1
     res = {}
@@ -95,6 +101,9 @@ def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict) -> dict:
     for a in R4.columns:
         y = R4[a].iloc[lo:hi]
         x = S.iloc[lo:hi]
+        has_c = C4 is not None and a in C4 and not np.isnan(C4[a].iloc[i])
+        if has_c:
+            y = y - C4[a].iloc[lo:hi]
         m = y.notna() & x.notna().all(axis=1)
         if m.sum() < MIN_TRAIN:
             continue
@@ -103,13 +112,17 @@ def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict) -> dict:
         b, t = _ols_nw(yv, X)
         sd = float(np.std(yv))
         res[a] = {"a": b[0], "b": b[1:], "t": t[1:], "t_a": t[0], "sd4": sd, "n": int(m.sum()),
-                  "mean": float(np.mean(yv))}
-        sh_cls.setdefault(_group(classes[a]), []).append(np.mean(yv) / sd if sd > 0 else 0.0)
+                  "mean": float(np.mean(yv)), "carry": float(C4[a].iloc[i]) if has_c else None}
+        if not has_c:
+            sh_cls.setdefault(_group(classes[a]), []).append(np.mean(yv) / sd if sd > 0 else 0.0)
     prior = {g: float(np.mean(v)) for g, v in sh_cls.items()}
     for a, r in res.items():
         w = r["n"] / (r["n"] + 260.0)                       # makin panjang histori, makin percaya drift sendiri
         sh = r["mean"] / r["sd4"] if r["sd4"] > 0 else 0.0
-        r["drift"] = (w * sh + (1 - w) * prior.get(_group(classes[a]), 0.0)) * r["sd4"]
+        if r["carry"] is not None:
+            r["drift"] = r["carry"] + w * r["mean"]          # carry + premi di atas Treasury (di-shrink ke 0)
+        else:
+            r["drift"] = (w * sh + (1 - w) * prior.get(_group(classes[a]), 0.0)) * r["sd4"]
         r["b_js"] = r["b"] * np.clip(1 - 1 / np.maximum(r["t"] ** 2, 1e-9), 0, None)
     return res
 
@@ -238,7 +251,8 @@ def _sig(x: float, d: int = 6) -> float:
 
 
 # ------------------------------------------------------------------ engine (bagian yang tidak bergantung pada pilihan aset)
-def build_engine(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None) -> dict:
+def build_engine(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None,
+                 carry: pd.DataFrame | None = None) -> dict:
     """Semua estimasi per aset per tanggal rebalance. Pilihan aset/kelas, porsi dasar, dan filter rating dihitung
     belakangan (di simulate, dan identik di browser) dari engine ini."""
     px = pd.DataFrame(closes).sort_index()
@@ -254,11 +268,16 @@ def build_engine(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.Data
     ids = list(px.columns)
     classes = {a: meta[a]["class"] for a in ids}
     R4 = sum(Rw.shift(-k) for k in range(1, H + 1))
+    C4 = None
+    if carry is not None and not carry.empty:
+        cw = carry.sort_index().resample("W-FRI").last().reindex(pw.index).ffill(limit=2)
+        C4 = np.log1p(cw / 100) * H / 52                  # yield % per tahun -> log return 4 minggu
+        C4 = C4[[c for c in C4.columns if c in ids]]
     fit_idx = (list(range(first, T - 1, H)) if first is not None else []) + [T - 1]
     fits = np.full((len(fit_idx), len(ids), 3), np.nan)
     fit_now = {}
     for r, i in enumerate(fit_idx):
-        f = _fit(R4, S, i, classes)
+        f = _fit(R4, S, i, classes, C4)
         for k, a in enumerate(ids):
             if a in f:
                 fits[r, k] = [_sig(f[a]["drift"]), _sig(f[a]["b_js"][0]), _sig(f[a]["b_js"][1])]
@@ -418,11 +437,11 @@ def simulate(E: dict, sel: set | None = None, base: float = 0.7, cap: float = 0.
 
 # ------------------------------------------------------------------ utama
 def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf_daily: pd.Series | None,
-        base: float = 0.7, cap: float = 0.25, gross: float = 1.0, cost_bp: float = 10.0) -> dict:
+        base: float = 0.7, cap: float = 0.25, gross: float = 1.0, cost_bp: float = 10.0, carry: pd.DataFrame | None = None) -> dict:
     """closes: {id: harga harian}; meta: {id: {"name","class"}}; Z: faktor likuiditas ter-z (mingguan, tanda sudah searah).
     Hasil default = semua aset. Kunci "_engine" berisi data untuk menghitung ulang alokasi di browser (pilihan kelas aset,
     profil risiko, filter rating)."""
-    E = build_engine(closes, meta, Z, rf_daily)
+    E = build_engine(closes, meta, Z, rf_daily, carry)
     sim = simulate(E, None, base, cap, gross, cost_bp)
     ids, T = E["ids"], len(E["dates"])
     i_now = T - 1
@@ -451,6 +470,7 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf
             "ret_exp": None if pd.isna(up) else round(float(np.expm1(up)) * 100, 2),
             "ret_con": None if pd.isna(dn) else round(float(np.expm1(dn)) * 100, 2),
             "n": f["n"],
+            "carry_ann": None if f.get("carry") is None else round(float(np.expm1(f["carry"] * 13)) * 100, 2),
         })
     params = {"base": base, "cap": cap, "gross": gross, "cost_bp": cost_bp, "horizon_w": H, "lag_days": LAG_DAYS}
     bt = sim["backtest"]

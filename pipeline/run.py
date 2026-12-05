@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import globalmacro as G  # noqa: E402
 import layers as L  # noqa: E402
 import quant as Q  # noqa: E402
+import rates as RT  # noqa: E402
 import validate as V  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,17 +106,18 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     issues: list[dict] = []
     gm = cfg.get("global_macro", {})
     gm_tk = [t for c in gm.get("countries", []) for t in (c.get("equity"), c.get("fx")) if t]
-    tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"]
+    tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"] + list((cfg.get("yield_curve") or {}).values())
     tickers = list(dict.fromkeys(tickers + gm_tk))
     if demo:
         from demo import make_demo, make_demo_extras
 
         fred, cot, prices, cal = make_demo(cfg)
         prices["close"]["^FVX"] = prices["close"]["^TNX"] * 0.9
+        prices["close"]["^TYX"] = prices["close"]["^TNX"] + 0.4
         ex = make_demo_extras(cfg, prices)
         return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": ex["options"],
                 "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {},
-                "global": G.demo_raw(gm.get("countries", []))}
+                "global": G.demo_raw(gm.get("countries", [])), "etf_yields": {}}
 
     import fetch as F
 
@@ -148,9 +150,12 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     cal = safe(issues, "Kalender FRED", F.fetch_fred_calendar) or []
     fed = safe(issues, "Polymarket", F.fetch_polymarket_fed) or []
     fomc = safe(issues, "Tanggal FOMC", F.fetch_release_dates, "FOMC Press Release") or []
+    bond_tk = [a["yahoo"] for a in cfg["assets"] if a["class"].startswith("Obligasi")]
+    ety = safe(issues, "Yield ETF obligasi", F.fetch_etf_yields, bond_tk) or {}
     cpi = safe(issues, "Tanggal CPI", F.fetch_release_dates, "Consumer Price Index") or []
     return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": opts,
-            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src, "global": graw}
+            "gdelt": None, "fed": fed, "fomc": fomc, "cpi": cpi, "fetch": F, "fred_src": fred_src, "global": graw,
+            "etf_yields": ety}
 
 
 def weekly_calendar(now: pd.Timestamp) -> list[dict]:
@@ -193,6 +198,19 @@ def clean(o):
     return o
 
 
+def dq_table(cfg: dict, dq: dict) -> list[dict]:
+    """Laporan kebersihan data per aset (untuk tab Data)."""
+    out = []
+    for a in cfg["assets"]:
+        r = dq.get(a["yahoo"])
+        if not r:
+            continue
+        out.append({"id": a["id"], "name": a["name"], "ticker": a["yahoo"], "obs": r.get("obs"), "first": r.get("first"),
+                    "last": r.get("last"), "coverage": r.get("coverage"), "gaps": r.get("gaps", 0), "max_gap": r.get("max_gap_bd"),
+                    "fixed": r.get("fixed", 0), "note": r.get("note")})
+    return out
+
+
 # =================================================================== MAIN
 def main():
     ap = argparse.ArgumentParser()
@@ -212,11 +230,24 @@ def main():
     D = get_data(cfg, args.demo, state_dir)
     fred, cot, prices, issues = D["fred"], D["cot"], D["prices"], D["issues"]
 
-    for sid, s in fred.items():
-        issues += V.check_series(s, sid, V.FRED_FREQ.get(sid, "daily"), now)
-    close, pv = V.check_prices(prices["close"], now)
-    issues += pv
-    high, low = prices["high"].reindex(close.index), prices["low"].reindex(close.index)
+    for sid in list(fred):
+        fred[sid], iv = V.check_series_values(fred[sid], sid, now)
+        issues += iv + V.check_series(fred[sid], sid, V.FRED_FREQ.get(sid, "daily"), now)
+    # harga model = Adj Close (memuat dividen/kupon; untuk indeks, futures, kurs sama dengan Close).
+    # high/low diskalakan dengan faktor penyesuaian yang sama supaya liquidity map konsisten.
+    raw_close = prices["close"]
+    adj = prices.get("adj_close")
+    close0, high0, low0 = raw_close.copy(), prices["high"].reindex(raw_close.index), prices["low"].reindex(raw_close.index)
+    if adj is not None and not adj.empty:
+        adj = adj.reindex(raw_close.index)
+        for c in raw_close.columns:
+            if c in adj and adj[c].notna().sum() >= 0.9 * raw_close[c].notna().sum() > 0:
+                f = (adj[c] / raw_close[c]).where(lambda x: (x > 0) & np.isfinite(x))
+                if (f.dropna() - 1).abs().max() > 1e-6:
+                    close0[c], high0[c], low0[c] = adj[c], high0[c] * f, low0[c] * f
+    crypto = {a["yahoo"] for a in cfg["assets"] if a["class"] == "Crypto"}
+    close, high, low, pv, dq = V.clean_prices(close0, high0, low0, crypto, now)
+    issues += pv + V.cross_check(fred, close)
     result: dict = {"meta": {}, "alerts": []}
 
     # ---------------- Layer 1 & 4
@@ -360,6 +391,14 @@ def main():
         flog = pd.concat([flog, nl]).drop_duplicates(subset=["run_date", "asset", "h"], keep="first") if not flog.empty else nl
         flog.to_csv(log_path, index=False)
 
+    # ---------------- suku bunga & obligasi
+    log("Suku bunga & obligasi...")
+    bonds = [a for a in cfg["assets"] if a["class"].startswith("Obligasi") and a["id"] in rows]
+    result["rates"] = safe(issues, "Suku bunga & obligasi", RT.run, close, bonds, cfg.get("yield_curve") or {}, fred,
+                           D.get("etf_yields"), rows)
+    cf = RT.curve_frame(close, cfg.get("yield_curve") or {}, fred.get("DGS2"))
+    carry = safe(issues, "Carry obligasi", RT.carry_frame, cf, bonds)
+
     # ---------------- alokasi berbasis likuiditas (pilihan aset + porsi investasi vs kas)
     log("Alokasi likuiditas...")
     import allocation as AL
@@ -373,7 +412,7 @@ def main():
             {a["id"]: {"name": a["name"], "class": a["class"]} for a in cfg["assets"]},
             liq["_Z"], close["^IRX"].dropna() if "^IRX" in close else None,
             base=al_cfg.get("base_invested", 0.7), cap=al_cfg.get("max_weight", 0.25),
-            gross=al_cfg.get("max_invested", 1.0), cost_bp=al_cfg.get("cost_bp", 10))
+            gross=al_cfg.get("max_invested", 1.0), cost_bp=al_cfg.get("cost_bp", 10), carry=carry)
     if result["allocation"]:
         # data untuk menghitung ulang alokasi di browser (pilihan kelas aset, profil risiko, filter rating)
         eng = result["allocation"].pop("_engine", None)
@@ -494,6 +533,7 @@ def main():
         "fred_source": D.get("fred_src", {}),
         "price_last": str(close.dropna(how="all").index[-1].date()),
         "issues": issues,
+        "data_quality": dq_table(cfg, dq),
         "runtime_s": round(time.time() - T0, 1),
         "models": {
             "M0 base rate": "aktif",

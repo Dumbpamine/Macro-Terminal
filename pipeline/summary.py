@@ -409,6 +409,12 @@ def asset(a: dict, res: dict) -> dict | None:
         pts.append(f"Suku bunga: durasi {b['dur']:.1f} thn (empiris {b.get('dur_emp') if b.get('dur_emp') is not None else '—'}), "
                    f"yield +1% → {b['scen']['+100']:+.1f}%, −1% → {b['scen']['-100']:+.1f}%"
                    + (f"; carry {b['carry_12m']:.1f}%/thn." if b.get("carry_12m") is not None else "."))
+    q = next((x for x in (res.get("factors") or {}).get("assets", []) if x["id"] == a["id"]), None)
+    r_ = next((x for x in (res.get("allocation") or {}).get("assets", []) if x["id"] == a["id"]), None)
+    if q and q.get("score") is not None:
+        pts.append(f"Model kuant: skor {q['score']:+.2f} ({q['label'].lower()}), momentum {_s(q.get('tsmom'), 2)}, value {_s(q.get('value'), 2)}"
+                   + (f", carry {q['carry_ann']:+.1f}%/thn" if q.get("carry_ann") is not None else "")
+                   + (f"; rating {r_['rating']} (Sharpe ex-ante {r_['sr']:+.2f})" if r_ and r_.get("rating") else "") + ".")
     k = f.get("kelly")
     if k and abs(k) >= 0.01:
         pts.append(f"Fractional Kelly: {'long' if k > 0 else 'short'} {_p(abs(k), 1)} modal.")
@@ -429,7 +435,48 @@ def asset(a: dict, res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so.strip()}
 
 
-SECTIONS = {"ringkasan": overview, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "obligasi": rates, "regime": regime, "vol": vol,
+def kuant(res: dict) -> dict | None:
+    F = res.get("factors") or {}
+    A = F.get("assets") or []
+    if not A:
+        return None
+    rated = {a["id"]: a for a in (res.get("allocation") or {}).get("assets", [])}
+    sc = [a for a in A if a.get("score") is not None]
+    top = sorted(sc, key=lambda a: -a["score"])[:4]
+    bot = sorted(sc, key=lambda a: a["score"])[:3]
+    pos = sum(1 for a in sc if a["score"] >= 0.25)
+    neg = sum(1 for a in sc if a["score"] <= -0.25)
+    head = (f"{len(A)} aset dinilai: {pos} skor kuant positif, {neg} negatif. "
+            f"Terkuat {', '.join(a['name'] for a in top[:3])}.")
+    pts = []
+    both = [a for a in top if (rated.get(a["id"]) or {}).get("rating") in ("AAA", "AA", "A")]
+    pts.append("Skor tertinggi: " + ", ".join(f"{a['name']} {a['score']:+.2f}" + (f" ({rated[a['id']]['rating']})" if rated.get(a["id"], {}).get("rating") else "")
+                                             for a in top) + ".")
+    pts.append("Terlemah: " + ", ".join(f"{a['name']} {a['score']:+.2f}" for a in bot) + ".")
+    tr = [a["name"] for a in A if a.get("mr_state") == "trending"]
+    mr = [a["name"] for a in A if a.get("mr_state") == "mean-reverting"]
+    if tr or mr:
+        pts.append(f"Variance ratio signifikan: trending {', '.join(tr[:5]) or 'tidak ada'}; mean-reverting {', '.join(mr[:5]) or 'tidak ada'}.")
+    ext = [a for a in A if a.get("ma_z") is not None and abs(a["ma_z"]) >= 2.5]
+    if ext:
+        pts.append("Jauh dari MA200 (|z| ≥ 2,5): " + ", ".join(f"{a['name']} z {a['ma_z']:+.1f}" for a in ext[:5]) + ".")
+    V = F.get("validation") or {}
+    ok = [v["label"].lower() for k, v in V.items() if k != "score" and v.get("ic_t") is not None and v["ic_t"] >= 2]
+    bad = [v["label"].lower() for k, v in V.items() if k != "score" and v.get("ic_t") is not None and v["ic_t"] <= -2]
+    s_ = V.get("score") or {}
+    so = ""
+    if s_.get("ic") is not None:
+        so += (f"Skor gabungan secara walk-forward: IC {s_['ic']:+.3f} (t {s_['ic_t']:+.1f})"
+               + (f", Sharpe arah {s_['dir']['sharpe']:.2f} vs long semua {(F.get('baseline_dir') or {}).get('sharpe')}" if s_.get("dir") else "") + ". ")
+    so += (f"Sinyal yang terbukti signifikan: {', '.join(ok)}. " if ok else "Belum ada sinyal tunggal yang signifikan secara statistik (|t| ≥ 2); pakai sebagai konfirmasi, bukan alasan utama. ")
+    if bad:
+        so += f"Terbalik signifikan (lebih baik dibaca kebalikannya): {', '.join(bad)}. "
+    if both:
+        so += f"Rating tinggi dan skor kuant kuat sekaligus: {', '.join(a['name'] for a in both)}."
+    return {"head": head, "points": pts, "so": so.strip()}
+
+
+SECTIONS = {"ringkasan": overview, "kuant": kuant, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "obligasi": rates, "regime": regime, "vol": vol,
             "narasi": narrative, "event": event, "kualitas": quality, "backtest": backtest, "data": data}
 
 

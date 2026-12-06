@@ -1,0 +1,32 @@
+name: tmp-test
+on:
+  push:
+    branches: ["claude/project-thread-hu4hk5"]
+    paths: ["tmp/**"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Run pipeline (data asli)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: timeout 28m python pipeline/run.py 2>&1 | tee /tmp/run.log || true
+      - name: Simpan hasil ke branch (sementara)
+        run: |
+          mkdir -p tmp/out
+          cp /tmp/run.log tmp/out/run.log
+          gzip -9 -c docs/data/latest.json > tmp/out/latest.json.gz || true
+          gzip -9 -c docs/data/alloc_latest.json > tmp/out/alloc_latest.json.gz || true
+          git config user.name "macro-terminal-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f tmp/out
+          git commit -m "tmp: hasil uji data asli [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

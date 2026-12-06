@@ -16,13 +16,24 @@ Dashboard makro cross-asset yang **update sendiri**: GitHub Actions menarik data
 | Track record | Semua forecast dicatat di `data/forecast_log.csv`, dinilai otomatis; bobot model adaptif setelah 30 forecast jatuh tempo |
 | Suku bunga & obligasi | Kurva yield Treasury AS (3B, 2Y, 5Y, 10Y, 30Y), spread 10Y−2Y / 10Y−3M, yield riil & breakeven, korelasi saham–obligasi; per ETF obligasi: durasi (asumsi & empiris), carry, skenario yield ±100 bp, titik impas. Di tab Alokasi expected return obligasi = carry point-in-time + premi historis yang di-shrink |
 | Alokasi | Objektif **CAGR maksimum dengan risiko terkendali**: Kelly fraksional (MacLean, Thorp & Ziemba 2010; Busseti, Ryu & Boyd 2016) dengan anggaran volatilitas per profil (Konservatif 6%, Moderat 10%, Agresif 16%), expected return bergantung likuiditas, rating AAA–C, aset bisa dipilih sesuai akses. Proyeksi 10–40 tahun: Monte Carlo 1.000 jalur stationary bootstrap (Politis & Romano 1994) + capital market assumption + ketidakpastian drift (Pástor & Stambaugh 2012): persentil CAGR, kekayaan, max drawdown. Lump sum vs DCA 3/6/12/24 bulan (Constantinides 1979; Vanguard 2012). Semua dihitung ulang di browser untuk pilihan kamu. |
+| Model kuant (tab Kuant) | Penilaian semua aset: rating AAA–C + skor kuant dari momentum time-series (Moskowitz, Ooi & Pedersen 2012), momentum cross-sectional dan value lintas aset (Asness, Moskowitz & Pedersen 2013), carry forex dari suku bunga BIS dan carry obligasi (Koijen dkk. 2018), reversal 1 bulan (Jegadeesh 1990); diagnostik mean-reversion (half-life Ornstein-Uhlenbeck, variance ratio Lo & MacKinlay 1988) dan regresi faktor makro (saham dunia, dolar, yield 10Y, komoditas; Chen, Roll & Ross 1986). Tiap sinyal divalidasi walk-forward bulanan: IC, t-stat, Sharpe long-short & arah. Pembanding risk parity (ERC, Maillard, Roncalli & Teïletche 2010) di backtest Alokasi |
 | Kebersihan data | Harga model = Adj Close (dividen/kupon ikut). Dibuang sebelum model: tick salah yang langsung berbalik, harga ≤ 0, harga basi berulang, baris akhir pekan non-crypto, tanggal duplikat/masa depan. Cek silang DGS10 vs ^TNX. Laporan per aset di tab Data |
 | Dashboard | Watchlist fokus (★), harga live Twelve Data, link langsung `#aset-XAUUSD`, alert Telegram, ringkasan pagi AI (opsional) |
 
 ## Cakupan global
-- **Aset (35)**: Amerika (Nasdaq 100, S&P 500, Bovespa), Eropa (DAX, Euro Stoxx 50, FTSE 100), Asia & EM (Nikkei, Hang Seng, Shanghai, Nifty 50, KOSPI, ASX 200, IHSG, MSCI EM), obligasi (US Treasury 1-3Y / 7-10Y / 20Y+, TIPS, korporasi IG, high yield, pemerintah global ex-AS, EM USD, EM mata uang lokal), forex (EUR, JPY, GBP, AUD, CNY, IDR), logam, minyak WTI & Brent, tembaga, Bitcoin.
+- **Aset (104)**:
+  - Indeks global: MSCI ACWI, MSCI EAFE, MSCI EM.
+  - Amerika: Nasdaq 100, S&P 500, Dow Jones, Russell 2000, S&P/TSX, IPC Meksiko, Bovespa.
+  - Eropa: DAX, Euro Stoxx 50, Stoxx 600, FTSE 100, CAC 40, SMI, IBEX 35, FTSE MIB, AEX.
+  - Asia-Pasifik: Nikkei, Hang Seng, Shanghai, Nifty 50, KOSPI, TAIEX, ASX 200, NZX 50, IHSG, STI, KLCI, SET, PSEi, Vietnam (VNM).
+  - Timur Tengah & Afrika: Tadawul, BIST 100, TA-125, Afrika Selatan (EZA).
+  - Saham AS per sektor (11 SPDR + semikonduktor), faktor (momentum, kualitas, volatilitas rendah, value, dividen), REIT AS & global.
+  - Obligasi: US Treasury 1-3Y / 7-10Y / 20Y+, TIPS, agregat AS, MBS, korporasi IG, high yield, pemerintah global ex-AS (unhedged & hedge USD), EM USD, EM mata uang lokal.
+  - Forex: DXY, EUR, JPY, GBP, AUD, NZD, CAD, CHF, CNY, IDR, INR, KRW, SGD, MXN, BRL, ZAR.
+  - Komoditas: emas, perak, platinum, palladium, WTI, Brent, gas alam, tembaga, indeks komoditas luas (DBC), jagung, gandum, kedelai, kopi, gula, kakao, kapas.
+  - Crypto: Bitcoin, Ethereum, Solana, XRP, BNB.
 - **SBN Indonesia**: belum ada ETF/indeks SBN dengan histori harian gratis di Yahoo (R-ABFII.JK tidak tersedia), jadi eksposur SBN lewat EM mata uang lokal (EMLC).
-- **Makro global** (BIS, tanpa key): suku bunga kebijakan, inflasi y/y, suku bunga riil, dan neraca bank sentral untuk AS, Kawasan Euro, Inggris, Jepang, Tiongkok, India, Indonesia, Korea, Australia, Brasil, Swiss.
+- **Makro global** (BIS, tanpa key): suku bunga kebijakan, inflasi y/y, suku bunga riil, dan neraca bank sentral untuk 20 ekonomi: AS, Kawasan Euro, Inggris, Jepang, Tiongkok, India, Indonesia, Korea, Australia, Brasil, Swiss, Kanada, Meksiko, Selandia Baru, Thailand, Malaysia, Filipina, Arab Saudi, Turki, Afrika Selatan.
 - **Likuiditas bank sentral global**: total aset Fed + ECB + BoJ + PBoC + BoE + SNB dalam USD; ikut jadi faktor di Global Liquidity Index.
 - Negara/aset baru cukup ditambah di `pipeline/config.yaml` (`assets` dan `global_macro.countries`).
 
@@ -78,7 +89,7 @@ python -m http.server -d docs 8000   # buka http://localhost:8000
 
 ## Struktur
 ```
-pipeline/  fetch.py (FRED, CFTC, Yahoo) · validate.py (pembersihan data) · rates.py (suku bunga & obligasi) · layers.py (model) · run.py (orkestrasi) · demo.py · config.yaml
+pipeline/  fetch.py (FRED, CFTC, Yahoo) · validate.py (pembersihan data) · rates.py (suku bunga & obligasi) · factors.py (model kuant) · allocation.py (alokasi) · layers.py (model) · run.py (orkestrasi) · demo.py · config.yaml
 docs/      index.html (dashboard) · data/latest.json (hasil run, tidak di-commit) · data/demo.json
 data/      forecast_log.csv (track record, di-commit)
 .github/workflows/update.yml
@@ -92,4 +103,6 @@ data/      forecast_log.csv (track record, di-commit)
 - Skor narasi memakai β prior di `config.yaml` (bisa kamu ubah), bukan hasil estimasi.
 - Data Yahoo untuk futures (GC=F, CL=F, dst.) adalah kontrak front-month kontinu: ada gap kecil saat roll.
 - State HMM historis memakai smoothed posterior, jadi conditioning historis di M2 sedikit optimistis. Track record live adalah ukuran yang jujur.
+- Model kuant tidak memakai parameter yang di-fit, jadi validasinya bebas look-ahead; tapi IC lintas aset biasanya kecil (±0,02–0,05). Pakai sebagai konfirmasi, dan lihat t-stat-nya sebelum percaya.
+- Carry komoditas dan saham (struktur futures, dividend yield) belum ada sumber gratis harian, jadi carry hanya untuk forex dan obligasi.
 - Output model, bukan saran investasi.

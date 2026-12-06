@@ -61,8 +61,8 @@ def asset_scores(themes: dict, metrics: dict, close: pd.DataFrame, assets: list[
             continue
         N = num / den
         flags = []
-        if t in close:
-            c = close[t].dropna()
+        c = close[t].dropna() if t in close else None
+        if c is not None and len(c) > 60:
             r20 = float(np.log(c.iloc[-1] / c.iloc[-21]))
             sd20 = float(np.log(c).diff().iloc[-60:].std() * np.sqrt(20)) or np.nan
             move = r20 / sd20 if sd20 else 0.0

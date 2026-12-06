@@ -58,6 +58,8 @@ def event_betas(close: pd.DataFrame, assets: list[dict], y2: pd.Series, fomc_dat
             continue
         r = (np.log(close[t]).diff() * 100).rename("r")
         df = pd.concat([r, dy], axis=1).dropna()
+        if len(df) < 20:
+            continue
         df = df[df.index >= df.index[-1] - pd.Timedelta(days=365 * 12)]
         sub = df[df.index.isin(days)] if days is not None and len(days) else df
         if len(sub) < 20:

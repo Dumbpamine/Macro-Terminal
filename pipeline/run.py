@@ -247,6 +247,12 @@ def main():
                     close0[c], high0[c], low0[c] = adj[c], high0[c] * f, low0[c] * f
     crypto = {a["yahoo"] for a in cfg["assets"] if a["class"] == "Crypto"}
     close, high, low, pv, dq = V.clean_prices(close0, high0, low0, crypto, now)
+    for a in cfg["assets"]:                 # histori sebelum `start` dibuang (mis. masa listing/bubble altcoin)
+        if a.get("start") and a["yahoo"] in close:
+            cut = close.index < pd.Timestamp(a["start"])
+            for df in (close, high, low):
+                if a["yahoo"] in df:
+                    df.loc[cut, a["yahoo"]] = np.nan
     issues += pv + V.cross_check(fred, close)
     result: dict = {"meta": {}, "alerts": []}
 
@@ -399,6 +405,17 @@ def main():
     cf = RT.curve_frame(close, cfg.get("yield_curve") or {}, fred.get("DGS2"))
     carry = safe(issues, "Carry obligasi", RT.carry_frame, cf, bonds)
 
+    # ---------------- model kuantitatif pendukung (faktor lintas aset, mean-reversion, regresi faktor)
+    log("Model kuant (faktor)...")
+    import factors as FX
+
+    qf_cfg = cfg.get("quant_factors") or {}
+    cm = safe(issues, "Carry (faktor)", FX.carry_monthly, qf_cfg.get("fx_carry") or {}, graw, carry,
+              close["^IRX"].dropna() if "^IRX" in close else None)
+    regf = {k: close[t] for k, t in (qf_cfg.get("regression") or {}).items() if k != "vol" and t in close}
+    result["factors"] = safe(issues, "Model kuant", FX.run, {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["id"] in rows},
+                             {a["id"]: {"name": a["name"], "class": a["class"]} for a in cfg["assets"]}, cm, regf)
+
     # ---------------- alokasi berbasis likuiditas (pilihan aset + porsi investasi vs kas)
     log("Alokasi likuiditas...")
     import allocation as AL
@@ -543,6 +560,8 @@ def main():
                                  + "; bobot 0 di horizon yang skill-nya tidak signifikan" if ml_ok else "gagal / dilewati"),
             "Narrative (GDELT)": f"aktif, {len(nar['themes'])} tema" if nar else "gagal / tidak ada data",
             "Scenario tree": "aktif" if result["scenario"]["fomc"] else "menunggu data Polymarket",
+            "Model kuant (faktor)": (lambda F: f"aktif, {len(F['assets'])} aset; IC skor gabungan {((F.get('validation') or {}).get('score') or {}).get('ic')}"
+                                     if F else "gagal")(result.get("factors")),
             "Distribusi FHS": ("dipakai di horizon " + ", ".join(f"{h}H" for h in H if use_fhs.get(h)) if any(use_fhs.values())
                                else "belum lebih baik dari return historis, pakai MC regime") if qv else "validasi gagal",
             "FRED API": (f"key terpasang, {sum(1 for v in D.get('fred_src', {}).values() if v == 'FRED')} seri dari FRED"

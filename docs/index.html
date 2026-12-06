@@ -171,7 +171,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-alokasi" data-p="alokasi">Alokasi</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
+  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-alokasi" data-p="alokasi">Alokasi</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-kuant" data-p="kuant">Kuant</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
 </div></nav>
 <main class="wrap">
 <div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
@@ -225,7 +225,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <div class="g2e" style="margin-top:24px">
     <div>
       <h3>Backtest walk-forward</h3>
-      <div class="legend"><span><i style="background:var(--slate)"></i>Dengan likuiditas</span><span><i style="background:var(--amber)"></i>Tanpa likuiditas</span><span><i style="background:var(--grey)"></i>Equal-weight</span></div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Dengan likuiditas</span><span><i style="background:var(--amber)"></i>Tanpa likuiditas</span><span><i style="background:var(--grey)"></i>Equal-weight</span><span><i style="background:#b388ff"></i>Risk parity</span></div>
       <div class="fig" id="alCurve"></div>
       <div class="scroll" style="margin-top:10px"><table id="alStats"></table></div>
     </div>
@@ -239,7 +239,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     </div>
   </div>
   </div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Objektif:</b> memaksimalkan laju pertumbuhan majemuk (CAGR) = r<sub>f</sub> + w′μ − ½w′Σw, yaitu kriteria Kelly (Kelly, 1956, <i>Bell System Technical Journal</i>; Breiman, 1961; Thorp, 2006). <b>Risiko:</b> Kelly fraksional, yang mengorbankan sedikit CAGR untuk drawdown yang jauh lebih kecil (MacLean, Thorp &amp; Ziemba, 2010, <i>Quantitative Finance</i>); fraksinya dari batas drawdown ala Risk-Constrained Kelly (Busseti, Ryu &amp; Boyd, 2016, <i>Journal of Investing</i>), ditambah anggaran volatilitas per profil. Porsi investasi otomatis mengikuti μ/σ² sehingga turun saat likuiditas menekan (sejalan dengan Moreira &amp; Muir, 2017, <i>Journal of Finance</i>). <b>Expected return:</b> sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi Newey-West (1987), shrinkage James-Stein; rating = Sharpe ex-ante (Sharpe, 1994). <b>Jangka panjang:</b> capital market assumption dengan prior Sharpe per kelas aset (Dimson, Marsh &amp; Staunton, 2002; Erb &amp; Harvey, 2006), Monte Carlo stationary bootstrap (Politis &amp; Romano, 1994, <i>JASA</i>) plus ketidakpastian drift (Pástor &amp; Stambaugh, 2012, <i>Journal of Finance</i>); median vs rata-rata kekayaan (Hughson, Stutzer &amp; Yung, 2006, <i>Financial Analysts Journal</i>). <b>Lump sum vs DCA:</b> Constantinides (1979, <i>JFQA</i>), Rozeff (1994, <i>Journal of Portfolio Management</i>), Williams &amp; Bacon (1993), Vanguard (Shtekhman, Tasopoulos &amp; Wimmer, 2012), alasan perilaku DCA (Statman, 1995). Optimasi: FISTA (Beck &amp; Teboulle, 2009). Semua estimasi backtest walk-forward, tanpa data masa depan.</p>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Objektif:</b> memaksimalkan laju pertumbuhan majemuk (CAGR) = r<sub>f</sub> + w′μ − ½w′Σw, yaitu kriteria Kelly (Kelly, 1956, <i>Bell System Technical Journal</i>; Breiman, 1961; Thorp, 2006). <b>Risiko:</b> Kelly fraksional, yang mengorbankan sedikit CAGR untuk drawdown yang jauh lebih kecil (MacLean, Thorp &amp; Ziemba, 2010, <i>Quantitative Finance</i>); fraksinya dari batas drawdown ala Risk-Constrained Kelly (Busseti, Ryu &amp; Boyd, 2016, <i>Journal of Investing</i>), ditambah anggaran volatilitas per profil. Porsi investasi otomatis mengikuti μ/σ² sehingga turun saat likuiditas menekan (sejalan dengan Moreira &amp; Muir, 2017, <i>Journal of Finance</i>). <b>Expected return:</b> sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi Newey-West (1987), shrinkage James-Stein; rating = Sharpe ex-ante (Sharpe, 1994). <b>Jangka panjang:</b> capital market assumption dengan prior Sharpe per kelas aset (Dimson, Marsh &amp; Staunton, 2002; Erb &amp; Harvey, 2006), Monte Carlo stationary bootstrap (Politis &amp; Romano, 1994, <i>JASA</i>) plus ketidakpastian drift (Pástor &amp; Stambaugh, 2012, <i>Journal of Finance</i>); median vs rata-rata kekayaan (Hughson, Stutzer &amp; Yung, 2006, <i>Financial Analysts Journal</i>). <b>Lump sum vs DCA:</b> Constantinides (1979, <i>JFQA</i>), Rozeff (1994, <i>Journal of Portfolio Management</i>), Williams &amp; Bacon (1993), Vanguard (Shtekhman, Tasopoulos &amp; Wimmer, 2012), alasan perilaku DCA (Statman, 1995). Optimasi: FISTA (Beck &amp; Teboulle, 2009). <b>Pembanding risk parity:</b> equal risk contribution (Maillard, Roncalli &amp; Teïletche, 2010, <i>Journal of Portfolio Management</i>), dihitung dengan coordinate descent (Griveau-Billion, Richard &amp; Roncalli, 2013). Semua estimasi backtest walk-forward, tanpa data masa depan.</p>
 </section>
 <section class="g2" id="likuiditas" data-page="makro">
   <div class="col">
@@ -373,6 +373,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
         <h3 style="margin-top:16px">Positioning</h3><div class="kv" id="posKv"></div>
         <h3 style="margin-top:16px">Opsi</h3><div class="kv" id="optKv"></div>
         <h3 style="margin-top:16px">Narasi</h3><div id="narKv" style="font-size:13px"></div>
+        <h3 style="margin-top:16px">Model kuant &amp; rating</h3><div class="kv" id="qfKv"></div>
       </div>
     </div>
     <h3 style="margin-top:18px">Backtest sinyal ML untuk aset ini</h3>
@@ -380,6 +381,23 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
     <div class="fig" id="aCurve"></div>
     <div id="aStats" class="kpis" style="margin-top:8px;border-top:1px solid var(--rule)"></div>
   </div>
+</section>
+
+<section id="kuant" data-page="kuant">
+  <h2 id="kTitle">Model kuant: penilaian semua aset</h2>
+  <div class="exec" data-ex="kuant"></div>
+  <p class="lede" id="kLede"></p>
+  <div class="tabs" id="kChips" role="tablist" aria-label="Kelompok aset"></div>
+  <div class="scroll"><table id="kTbl"></table></div>
+  <p class="lede" style="font-size:12.5px;margin-top:8px">Rating AAA–C = Sharpe ex-ante dari model alokasi (expected return kondisional likuiditas − yield kas, dibagi volatilitas 3 tahun), skala yang sama dengan tab Alokasi. Skor kuant = rata-rata momentum time-series (dibatasi ±2), momentum cross-sectional, value, dan carry, dalam satuan z (0 = rata-rata kelompok). Momentum, value, dan carry diperingkat di dalam kelompoknya (saham, obligasi, forex, komoditas, crypto). Return forex = spot + carry. MA200 z = jarak harga ke rata-rata 200 hari dibanding 3 tahun terakhir; VR = variance ratio 4 minggu (&gt;1 trending, &lt;1 mean-reverting; status hanya kalau signifikan 5%). Beta dari regresi return mingguan 3 tahun.</p>
+  <h3 style="margin-top:22px" id="kvTitle">Apakah sinyalnya terbukti? Validasi walk-forward</h3>
+  <p class="lede" style="font-size:12.5px" id="kvLede"></p>
+  <div class="kpis" id="kKpis"></div>
+  <div class="scroll" style="margin-top:16px"><table id="kVal"></table></div>
+  <h3 style="margin-top:18px">Kurva kumulatif sinyal (walk-forward)</h3>
+  <div class="legend" id="kLegend"></div>
+  <div class="fig" id="kCurve"></div>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Momentum time-series:</b> return 12 bulan dibagi volatilitas ex-ante EWMA (Moskowitz, Ooi &amp; Pedersen, 2012, <i>Journal of Financial Economics</i>). <b>Momentum cross-sectional</b> 12-1 bulan (Jegadeesh &amp; Titman, 1993, <i>Journal of Finance</i>) dan <b>value</b> = harga rata-rata 4,5–5,5 tahun lalu dibanding harga sekarang, keduanya diperingkat dalam kelas aset (Asness, Moskowitz &amp; Pedersen, 2013, "Value and Momentum Everywhere", <i>Journal of Finance</i>; De Bondt &amp; Thaler, 1985). <b>Carry:</b> selisih suku bunga kebijakan BIS untuk forex dan yield − T-bill untuk obligasi (Koijen, Moskowitz, Pedersen &amp; Vrugt, 2018, "Carry", <i>Journal of Financial Economics</i>). <b>Reversal 1 bulan</b> (Jegadeesh, 1990; Lehmann, 1990). <b>Mean-reversion:</b> half-life Ornstein-Uhlenbeck dari AR(1) deviasi harga ke MA200 (Poterba &amp; Summers, 1988) dan variance ratio dengan z tahan heteroskedastisitas (Lo &amp; MacKinlay, 1988, <i>Review of Financial Studies</i>). <b>Regresi faktor makro</b> (Chen, Roll &amp; Ross, 1986, <i>Journal of Business</i>) dengan standard error Newey-West (1987). <b>Risk parity</b> sebagai pembanding di tab Alokasi (Maillard, Roncalli &amp; Teïletche, 2010). Validasi: sinyal akhir bulan t hanya memakai data s/d t, diuji ke return bulan t+1 dalam satuan volatilitas; tidak ada parameter yang di-fit, jadi tidak ada look-ahead. IC = korelasi peringkat sinyal dengan return relatif dalam kelompok; |t| ≥ 2 kira-kira signifikan.</p>
 </section>
 
 <section id="kualitas" data-page="backtest">
@@ -700,9 +718,9 @@ const cols=[
   ['crowd','Crowding',a=>a.pos?.crowding],['pu','P(unwind)',a=>a.pos?.p_unwind],['narr','Narasi',a=>a.narr?.score],
   ['p21','P(naik)',a=>a.forecast?.['21d']?.pstar],['edge','Edge',a=>a.forecast?.['21d']?.edge],['bias','Tarikan',a=>a.liqmap?.bias]];
 const hideS=new Set(['c1d','c1m','narr','edge','bias']);
-const GRP=['Indeks','Obligasi','Mata uang','Komoditas','Crypto'];
-function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':c.startsWith('Obligasi')?'Obligasi':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas')?'Komoditas':c}
-function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c.startsWith('Obligasi ')?c.slice(9):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
+const GRP=['Indeks','Saham AS & REIT','Obligasi','Mata uang','Komoditas','Crypto'];
+function grp(a){const c=a.class||'';return c.startsWith('Indeks')?'Indeks':/^(Saham|Properti)/.test(c)?'Saham AS & REIT':c.startsWith('Obligasi')?'Obligasi':c==='Forex'?'Mata uang':(c==='Logam'||c==='Komoditas'||c==='Pertanian')?'Komoditas':c}
+function sub(a){const c=a.class||'';return c.startsWith('Indeks ')?c.slice(7):c==='Saham Sektor AS'?'Sektor':c==='Saham Faktor AS'?'Faktor':c==='Properti (REIT)'?'REIT':c.startsWith('Obligasi ')?c.slice(9):c==='Forex'?'Pair':c==='Komoditas'?'Energi & industri':c}
 function gidx(g){const i=GRP.indexOf(g);return i<0?GRP.length:i}
 function renderChips(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(a)-gidx(b)),tabs=[...gs,'Fokus','Semua'],fo=getFocus();
   if(!tabs.includes(cls_f))cls_f=gs[0];
@@ -773,6 +791,7 @@ function renderDetail(){
   $('#posKv').innerHTML=kv.map(([k,v])=>`<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
   const o=a.options;
   $('#optKv').innerHTML=o?[['ETF · spot',o.etf+' · '+fp(o.spot)],...Object.entries(o.horizons||{}).map(([h,v])=>[`P_Q naik ${h}H`,pc(v.p,1)+' · IV '+nf(v.iv,1)+'% · ±'+nf(v.move_pct,1)+'%']),['Skew 95/105',o.skew_95_105!=null?sg(o.skew_95_105,1)+' vol poin':'—'],['GEX',o.gex?sg(o.gex.total_bn,2)+' bn/1% · '+o.gex.regime:'—'],['Flip · call · put wall',o.gex?[fp(o.gex.flip),fp(o.gex.call_wall),fp(o.gex.put_wall)].join(' · '):'—']].map(([k,v])=>`<span>${esc(k)}</span><span>${esc(v)}</span>`).join(''):'<span>Opsi</span><span>tidak ada ETF proxy</span>';
+  $('#qfKv').innerHTML=qfDetail(a.id);
   const n=a.narr;
   $('#narKv').innerHTML=n?`Skor <b class="${cls(n.score)}">${sg(n.score)}</b><div style="margin-top:6px">${n.top.map(t=>`<div class="frow" style="grid-template-columns:minmax(0,1fr) 70px 3.5em"><span>${esc(t.label)}</span>${hbar(t.contrib,1)}<span class="num ${cls(t.contrib)}">${sg(t.contrib)}</span></div>`).join('')}</div>${(n.flags||[]).map(x=>`<span class="flag">${esc(x)}</span>`).join('')}`:'<span class="empty">Belum ada data narasi.</span>';
   const st=D.ml?.horizons?.['5']?.strategy?.per_asset?.[a.id];
@@ -837,6 +856,65 @@ function renderQuant(){
   $('#qAsset').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
 }
 
+/* ---------- model kuant: screener penilaian semua aset + validasi walk-forward ---------- */
+let kGrp=ls.get('mt_kgrp')||'Semua',kSort=ls.get('mt_ksort')||'score',kDir=-1;
+const KG_ORDER=['Saham','Obligasi','Forex','Komoditas','Crypto'];
+const alA=id=>(D.allocation?.assets||[]).find(a=>a.id===id);
+const RANK={AAA:9,AA:8,A:7,BBB:6,BB:5,B:4,CCC:3,CC:2,C:1};
+function kRows(){const Fq=D.factors;return Fq.assets.map(a=>{const r=alA(a.id)||{};return {...a,rating:r.rating,sr:r.sr,w:r.w}})}
+function renderKuant(){
+  const Fq=D.factors;
+  if(!Fq||!Fq.assets?.length){$('#kLede').textContent='Model kuant belum jalan di run ini.';['#kChips','#kTbl','#kKpis','#kCurve','#kVal','#kLegend'].forEach(x=>$(x).innerHTML='');return}
+  const all=kRows(),gs=[...new Set(all.map(a=>a.group))].sort((a,b)=>KG_ORDER.indexOf(a)-KG_ORDER.indexOf(b)),tabs=['Semua',...gs];
+  if(!tabs.includes(kGrp))kGrp='Semua';
+  const pos=all.filter(a=>a.score!=null&&a.score>=0.25).length,neg=all.filter(a=>a.score!=null&&a.score<=-0.25).length,rated=all.filter(a=>a.rating).length;
+  $('#kTitle').textContent=`Model kuant: ${all.length} aset dinilai, ${pos} skor positif, ${neg} negatif`;
+  $('#kLede').textContent=`Penilaian tiap aset dari dua sisi: rating AAA–C (Sharpe ex-ante model alokasi, ${rated} aset) dan model kuant pendukung berbasis riset: momentum, value, carry, mean-reversion, dan sensitivitas terhadap faktor makro. Sinyal per akhir bulan ${Fq.month.slice(0,7)} (data s/d ${Fq.as_of}). Klik judul kolom untuk mengurutkan, klik baris untuk detail aset.`;
+  $('#kChips').innerHTML=tabs.map(g=>`<button class="atab" type="button" role="tab" aria-selected="${g===kGrp}" data-g="${esc(g)}">${esc(g)}<span>${g==='Semua'?all.length:all.filter(a=>a.group===g).length}</span></button>`).join('');
+  $('#kChips').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{kGrp=b.dataset.g;ls.set('mt_kgrp',kGrp==='Semua'?null:kGrp);renderKuant()});
+  const C=[['name','Aset',a=>a.name,'l'],['rating','Rating',a=>a.rating?RANK[a.rating]+(a.sr||0)/10:null],['score','Skor kuant',a=>a.score],['tsmom','Mom. TS',a=>a.tsmom],['xsmom','Mom. XS',a=>a.xsmom,'hide-s'],['value','Value',a=>a.value,'hide-s'],['carry','Carry',a=>a.carry,'hide-s'],['ret12','Return 12 bln',a=>a.ret12,'hide-s'],['ma_z','MA200 z',a=>a.ma_z,'hide-s'],['vr','VR',a=>a.vr,'hide-s'],['beq','Beta saham',a=>a.reg?.beta?.equity,'hide-s'],['busd','Beta dolar',a=>a.reg?.beta?.dollar,'hide-s'],['r2','R²',a=>a.reg?.r2,'hide-s']];
+  const col=C.find(c=>c[0]===kSort)||C[2];
+  let rows=all.filter(a=>kGrp==='Semua'||a.group===kGrp);
+  rows.sort((a,b)=>{const x=col[2](a),y=col[2](b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return x===y?0:(x>y?1:-1)*kDir*(col[0]==='name'?-1:1)});
+  const zc=v=>v==null?'':v>=0.25?'up':v<=-0.25?'dn':'';
+  const zt=(v,d=2)=>v==null?'—':sg(v,d);
+  $('#kTbl').innerHTML=`<thead><tr>${C.map(c=>`<th class="${c[3]||''}"><button type="button" data-k="${c[0]}">${c[1]}${c[0]===kSort?(kDir<0?' ↓':' ↑'):''}</button></th>`).join('')}</tr></thead><tbody>`+rows.map(a=>`<tr class="click" tabindex="0" data-go="${esc(a.id)}">
+    <td class="nm"><b>${esc(a.name)}</b><span>${esc(a.class)}</span></td>
+    <td class="num">${rbadge(a.rating)}<span style="display:block;font-size:11px;color:var(--mute)">${a.sr!=null?'SR '+sx(a.sr,2):''}</span></td>
+    <td class="num ${zc(a.score)}"><b>${zt(a.score)}</b><span style="display:block;font-size:11px;color:var(--mute)">${esc(a.label||'')}</span></td>
+    <td class="num ${zc(a.tsmom)}">${zt(a.tsmom)}</td><td class="num hide-s ${zc(a.xsmom)}">${zt(a.xsmom)}</td><td class="num hide-s ${zc(a.value)}">${zt(a.value)}</td>
+    <td class="num hide-s ${zc(a.carry)}">${zt(a.carry)}${a.carry_ann!=null?`<span style="display:block;font-size:11px;color:var(--mute)">${sx(a.carry_ann,1)}%/thn</span>`:''}</td>
+    <td class="num hide-s ${cls(a.ret12)}">${sx(a.ret12,1,'%')}</td>
+    <td class="num hide-s ${Math.abs(a.ma_z||0)>=2?'hot':''}">${zt(a.ma_z,1)}${a.half_life!=null?`<span style="display:block;font-size:11px;color:var(--mute)">HL ${a.half_life} hr</span>`:''}</td>
+    <td class="num hide-s">${nf(a.vr,2)}<span style="display:block;font-size:11px;color:var(--mute)">${a.mr_state&&a.mr_state!=='acak'?esc(a.mr_state):'acak'}</span></td>
+    <td class="num hide-s">${nf(a.reg?.beta?.equity,2)}</td><td class="num hide-s">${nf(a.reg?.beta?.dollar,2)}</td><td class="num hide-s">${a.reg?.r2!=null?pc(a.reg.r2):'—'}</td></tr>`).join('')+'</tbody>';
+  $('#kTbl').querySelectorAll('th button').forEach(b=>b.onclick=()=>{if(kSort===b.dataset.k)kDir*=-1;else{kSort=b.dataset.k;kDir=-1}ls.set('mt_ksort',kSort);renderKuant()});
+  $('#kTbl').querySelectorAll('[data-go]').forEach(tr=>{const g=()=>go(tr.dataset.go);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
+  /* validasi */
+  const V=Fq.validation||{},B=Fq.baseline_dir||{},ord=['score','tsmom','xsmom','value','carry','str'];
+  const sig=t=>t==null?'':Math.abs(t)>=2?(t>0?'up':'dn'):'';
+  const sc=V.score||{},ts=V.tsmom||{};
+  $('#kvTitle').textContent=`Apakah sinyalnya terbukti? Validasi walk-forward sejak ${(sc.start||ts.start||'').slice(0,7)}`;
+  $('#kvLede').innerHTML=`Tiap akhir bulan sinyal dihitung hanya dari data sampai hari itu, lalu dicek ke return bulan berikutnya. <b>Peringkat</b> = apakah aset dengan sinyal lebih tinggi mengalahkan aset lain di kelompoknya (portofolio long-short netral per kelompok). <b>Arah</b> = apakah ikut tanda sinyal (long kalau positif, short kalau negatif) menguntungkan; pembandingnya long semua aset (Sharpe ${nf(B.sharpe,2)}).`;
+  $('#kKpis').innerHTML=ord.filter(k=>V[k]&&V[k].ic!=null).slice(0,5).map(k=>{const v=V[k];return `<div class="kpi"><div class="l">${esc(v.label)}</div><div class="v ${sig(v.ic_t)}">IC ${sg(v.ic,3)}</div><div class="d">t ${sg(v.ic_t,1)} · ${pc(v.ic_hit)} bulan positif<br>Sharpe long-short ${nf(v.ls?.sharpe,2)}${v.dir?` · arah ${nf(v.dir.sharpe,2)}`:''}</div></div>`}).join('');
+  $('#kVal').innerHTML=`<thead><tr><th>Sinyal</th><th title="Rata-rata korelasi peringkat sinyal dengan return bulan depan (relatif dalam kelompok)">IC</th><th>t</th><th class="hide-s">IC 5 thn</th><th title="Sharpe tahunan portofolio long-short netral per kelompok">Sharpe peringkat</th><th title="Sharpe tahunan ikut arah sinyal">Sharpe arah</th><th class="hide-s">Bulan</th></tr></thead><tbody>`+
+    ord.filter(k=>V[k]).map(k=>{const v=V[k];return `<tr><td>${esc(v.label)}</td><td class="num ${sig(v.ic_t)}"><b>${v.ic!=null?sg(v.ic,3):'—'}</b></td><td class="num">${v.ic_t!=null?sg(v.ic_t,1):'—'}</td><td class="num hide-s">${v.ic_5y!=null?sg(v.ic_5y,3):'—'}</td><td class="num ${sig(v.ls?.t)}">${nf(v.ls?.sharpe,2)}</td><td class="num ${sig(v.dir?.t)}">${v.dir?nf(v.dir.sharpe,2):'—'}</td><td class="num hide-s">${v.ls?.months??'—'}</td></tr>`}).join('')+
+    `<tr><td>Long semua aset (pembanding arah)</td><td class="num">—</td><td class="num">—</td><td class="num hide-s">—</td><td class="num">—</td><td class="num">${nf(B.sharpe,2)}</td><td class="num hide-s">${B.months??'—'}</td></tr></tbody>`;
+  const cv=Fq.curve||[],SER=[['score_ls','Skor kuant (peringkat)',css('--slate')],['tsmom_dir','Momentum TS (arah)',css('--amber')],['xsmom_ls','Momentum XS',PAL[3]],['value_ls','Value',PAL[4]],['carry_ls','Carry',PAL[7]]].filter(([k])=>cv.some(x=>x[k]!=null));
+  $('#kLegend').innerHTML=SER.map(([,n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+'<span>diskalakan ke vol 10%/thn</span>';
+  if(cv.length>1)lineChart($('#kCurve'),{xs:cv.map(x=>x.d),series:SER.map(([k,n,c])=>({name:n,values:cv.map(x=>x[k]??null),color:c})),yfmt:v=>v==null?'—':nf(v,2)+'×'});else $('#kCurve').innerHTML='';
+}
+function qfDetail(id){
+  const f=(D.factors?.assets||[]).find(x=>x.id===id),r=alA(id);
+  if(!f&&!r)return '<span>Model kuant</span><span>belum tersedia untuk aset ini</span>';
+  const g=f?.reg,kv=[];
+  if(r)kv.push(['Rating (Sharpe ex-ante)',`${r.rating||'—'} · SR ${sx(r.sr,2)} · E[r] ${sg(r.mu_ann,1)}%/thn`]);
+  if(f){kv.push(['Skor kuant',`${sg(f.score)} (${f.label||'—'})`],['Momentum TS · XS',`${sg(f.tsmom)} · ${sg(f.xsmom)} (return 12 bln ${sx(f.ret12,1,'%')})`],['Value · carry',`${sg(f.value)} · ${sg(f.carry)}${f.carry_ann!=null?` (${sx(f.carry_ann,1)}%/thn)`:''}`],
+    ['Jarak ke MA200',`${sx(f.ma_dev,1,'%')} · z ${sg(f.ma_z,1)}${f.half_life!=null?` · half-life ${f.half_life} hari`:''}`],['Variance ratio 4 mgg',`${nf(f.vr,2)} (z ${sg(f.vr_z,1)}, ${f.mr_state||'—'})`]);
+    if(g&&g.beta)kv.push(['β saham · dolar',`${nf(g.beta.equity,2)} (t ${sg(g.t.equity,1)}) · ${nf(g.beta.dollar,2)} (t ${sg(g.t.dollar,1)})`],['β yield 10Y · komoditas',`${nf(g.beta.rates,3)}/1pp (t ${sg(g.t.rates,1)}) · ${nf(g.beta.commodity,2)} (t ${sg(g.t.commodity,1)})`],['R² · alpha',`${pc(g.r2)} · ${sx(g.alpha,1)}%/thn (t ${sg(g.alpha_t,1)})`])}
+  return kv.map(([k,v])=>`<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+}
+
 /* ---------- alokasi fleksibel: mesin hitung di browser (cermin 1:1 pipeline/allocation.py → simulate) ---------- */
 const ALG=(()=>{
 const rnd32=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -898,7 +976,16 @@ function sharpeBoot(a,b,rf,block=13,reps=1000){
     if(sh(ea,idx)>sh(eb,idx))win++}
   return Math.round(win/reps*1000)/1000;
 }
-const grpOf=c=>c.startsWith('Indeks')?'idx':c==='Forex'?'fx':(c==='Logam'||c==='Komoditas')?'cmd':c;
+const grpOf=c=>/^(Indeks|Saham|Properti)/.test(c)?'idx':c==='Forex'?'fx':(c==='Logam'||c==='Komoditas'||c==='Pertanian')?'cmd':c;
+/* equal risk contribution (cermin _erc): cyclical coordinate descent pada bentuk Spinu, mulai inverse-vol */
+function erc(C,tol=1e-10,sweeps=500){
+  const n=C.length;if(!n)return [];const b=1/n;let x=C.map((r,i)=>1/Math.sqrt(r[i]));let sx=x.reduce((s,v)=>s+v,0);x=x.map(v=>v/sx);
+  for(let it=0;it<sweeps;it++){let mx=0;
+    for(let i=0;i<n;i++){const r=C[i],cii=r[i];let s=0;for(let j=0;j<n;j++)s+=r[j]*x[j];s-=cii*x[i];
+      const xi=(-s+Math.sqrt(s*s+4*cii*b))/(2*cii);mx=Math.max(mx,Math.abs(xi-x[i]));x[i]=xi}
+    if(mx<tol)break}
+  sx=x.reduce((s,v)=>s+v,0);return x.map(v=>v/sx);
+}
 /* capital market assumption jangka panjang (cermin _cma): expected return aritmetika di atas kas per tahun */
 function cma(G,i,cols,C){
   const F=G.fits[G.fpos.get(i)],rfa=G.rf[i]*52,P=G.params;
@@ -927,28 +1014,37 @@ function simulate(G,opt){
     Object.assign(info,{exposure:w.reduce((s,v)=>s+v,0),mu_p:w.reduce((s,v,j)=>s+v*mu[j],0),var_p:w.reduce((s,v,j)=>s+v*Cw[j],0),rf:rf[i]*52});
     return [new Map(cols.map((k,j)=>[k,w[j]])),info];
   }
-  const first=G.first,rets={liq:new Float64Array(T).fill(NaN),static:new Float64Array(T).fill(NaN),ew:new Float64Array(T).fill(NaN)},expHist=[],turn={liq:0,static:0};
-  if(first!=null&&use.length){const cur={liq:new Map(),static:new Map()};
+  function rpAt(i){
+    const F=G.fits[G.fpos.get(i)];let cols=use.filter(k=>F[k]&&!isN(rw[k][i])&&G.classes[k]!=='Forex');if(!cols.length)return new Map();
+    let C=cov(G,i,cols);const keep=cols.map((_,j)=>j).filter(j=>C[j][j]>0);if(!keep.length)return new Map();
+    cols=keep.map(j=>cols[j]);C=keep.map(a=>keep.map(b=>C[a][b]));
+    let w=erc(C);const Cr=cov(G,i,cols,G.params.cov_win,0),Cw=matvec(Cr,w),v=Math.sqrt(w.reduce((s,x,j)=>s+x*Cw[j],0));
+    const sc=vmax==null||v<=0?gross:Math.min(gross,vmax/v);w=w.map(x=>Math.min(x*sc,cap));
+    return new Map(cols.map((k,j)=>[k,w[j]]));
+  }
+  const first=G.first,rets={liq:new Float64Array(T).fill(NaN),static:new Float64Array(T).fill(NaN),ew:new Float64Array(T).fill(NaN),rp:new Float64Array(T).fill(NaN)},expHist=[],turn={liq:0,static:0,rp:0};
+  if(first!=null&&use.length){const cur={liq:new Map(),static:new Map(),rp:new Map()};
     for(let i=first;i<T-1;i++){
-      if((i-first)%H===0){for(const [k,ul] of [['liq',true],['static',false]]){const [wn]=weightsAt(i,ul);let tv=0;
+      if((i-first)%H===0){for(const [k,ul] of [['liq',true],['static',false],['rp',null]]){const wn=k==='rp'?rpAt(i):weightsAt(i,ul)[0];let tv=0;
           for(const a of new Set([...wn.keys(),...cur[k].keys()]))tv+=Math.abs((wn.get(a)||0)-(cur[k].get(a)||0));
           turn[k]+=tv;cur[k]=wn;rets[k][i+1]=-tv*cost_bp/1e4}
         let e=0;for(const v of cur.liq.values())e+=v;
         expHist.push({d:G.dates[i],exp:Math.round(e*1000)/1000,gli:isN(S[i][0])?null:Math.round(S[i][0]*100)/100})}
-      for(const k of ['liq','static']){let pr=0,sw=0;for(const [a,wa] of cur[k]){const r=Math.expm1(rw[a][i+1]);pr+=wa*(isN(r)?0:r);sw+=wa}
+      for(const k of ['liq','static','rp']){let pr=0,sw=0;for(const [a,wa] of cur[k]){const r=Math.expm1(rw[a][i+1]);pr+=wa*(isN(r)?0:r);sw+=wa}
         pr+=(1-sw)*rf[i+1];rets[k][i+1]=(isN(rets[k][i+1])?0:rets[k][i+1])+pr}
       let s=0,n=0;for(const a of use){const r=Math.expm1(rw[a][i+1]);if(!isN(r)){s+=r;n++}}rets.ew[i+1]=n?s/n:0}}
   const ok=[];for(let t=0;t<T;t++)if(!isN(rets.liq[t]))ok.push(t);
   let bt=null;
   if(ok.length>52){const r={},eq={},rfo=ok.map(t=>rf[t]),yrs=ok.length/52;
-    for(const k of ['liq','static','ew']){r[k]=ok.map(t=>rets[k][t]);let c=0;eq[k]=r[k].map(v=>Math.exp(c+=Math.log1p(v)))}
+    for(const k of ['liq','static','ew','rp']){r[k]=ok.map(t=>rets[k][t]);let c=0;eq[k]=r[k].map(v=>Math.exp(c+=Math.log1p(v)))}
     const step=Math.max(1,Math.floor(ok.length/260)),curve=[];
-    for(let j=0;j<ok.length;j+=step)curve.push({d:G.dates[ok[j]],liq:+eq.liq[j].toFixed(4),static:+eq.static[j].toFixed(4),ew:+eq.ew[j].toFixed(4)});
+    for(let j=0;j<ok.length;j+=step)curve.push({d:G.dates[ok[j]],liq:+eq.liq[j].toFixed(4),static:+eq.static[j].toFixed(4),ew:+eq.ew[j].toFixed(4),rp:+eq.rp[j].toFixed(4)});
     bt={start:G.dates[ok[0]],weeks:ok.length,
       liq:{...stats(r.liq,rfo),turnover:Math.round(turn.liq/yrs*100),avg_exp:expHist.length?Math.round(expHist.reduce((s,e)=>s+e.exp,0)/expHist.length*1000)/10:null},
       static:{...stats(r.static,rfo),turnover:Math.round(turn.static/yrs*100)},ew:stats(r.ew,rfo),
-      p_beats_static:sharpeBoot(r.liq,r.static,rfo),p_beats_ew:sharpeBoot(r.liq,r.ew,rfo),curve,exposure:expHist};}
-  const iNow=T-1,[wNow,info]=weightsAt(iNow,true),[wSt]=weightsAt(iNow,false),cols=[...wNow.keys()],wv=cols.map(k=>wNow.get(k));
+      rp:{...stats(r.rp,rfo),turnover:Math.round(turn.rp/yrs*100)},
+      p_beats_static:sharpeBoot(r.liq,r.static,rfo),p_beats_ew:sharpeBoot(r.liq,r.ew,rfo),p_beats_rp:sharpeBoot(r.liq,r.rp,rfo),curve,exposure:expHist};}
+  const iNow=T-1,[wNow,info]=weightsAt(iNow,true),[wSt]=weightsAt(iNow,false),wRp=rpAt(iNow),cols=[...wNow.keys()],wv=cols.map(k=>wNow.get(k));
   let pv=0;if(cols.length){const C=cov(G,iNow,cols,G.params.cov_win,0),Cw=matvec(C,wv);pv=Math.sqrt(wv.reduce((s,v,j)=>s+v*Cw[j],0))*100}
   const F=G.fits[G.fpos.get(iNow)],x=S[iNow],liqN=!isN(x[0])&&!isN(x[1]);
   const muNow=k=>(F[k][0]+(liqN?F[k][1]*x[0]+F[k][2]*x[1]:0))*13*100;
@@ -959,6 +1055,7 @@ function simulate(G,opt){
     if(dd!=null&&vp>0){const ex=2*(r0+mp)/vp-1;sz.p_dd=R(ex>0?(1-dd)**ex:1,4)}}
   else sz.exp_cagr=R(rfNow,2);
   return {w:Object.fromEntries(cols.map(k=>[G.ids[k],wNow.get(k)])),w_static:Object.fromEntries([...wSt].map(([k,v])=>[G.ids[k],v])),
+    w_rp:Object.fromEntries([...wRp].map(([k,v])=>[G.ids[k],v])),invested_rp:R([...wRp.values()].reduce((s,v)=>s+v,0),4),
     signal:{gli:liqN?R(x[0],2):null,mom:liqN?R(x[1],2):null},
     invested:R(inv_,4),invested_static:R([...wSt.values()].reduce((s,v)=>s+v,0),4),cash:R(1-inv_,4),rf_ann:R(rfNow,2),
     exp_ret:R(cols.reduce((s,k)=>s+wNow.get(k)*muNow(k),0)+(1-inv_)*rfNow,2),exp_vol:R(pv,2),
@@ -1029,7 +1126,7 @@ return {prep,simulate,vol,longrun,kellyFrac};
 const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1','#c3e88d','#f78c6c','#89ddff','#bb86fc','#ff5370'];
 const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
 const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
-const CLS_ORDER=['Indeks Amerika','Indeks Eropa','Indeks Asia','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Logam','Komoditas','Crypto','Forex'];
+const CLS_ORDER=['Indeks Global','Indeks Amerika','Indeks Eropa','Indeks Asia','Indeks Timur Tengah & Afrika','Saham Sektor AS','Saham Faktor AS','Properti (REIT)','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Logam','Komoditas','Pertanian','Crypto','Forex'];
 const alProfs=()=>(D.allocation.params||{}).profiles||{};
 const alDef=()=>(D.allocation.params||{}).profile||'m';
 const AL_HZ=[10,20,25,30,40];
@@ -1061,10 +1158,10 @@ function alBuild(G,st){
   const ports={};for(const [k,v] of Object.entries(p.profiles))ports[k]=r.strategic(v.frac,v.vol??null);ports.kelly=r.strategic(1,null);
   const longrun=ALG.longrun(G,ports,{main:st.prof,years:p.lr_years||40,paths:p.lr_paths||1000,dd:Object.fromEntries(Object.entries(p.profiles).map(([k,v])=>[k,v.dd]))});delete r.strategic;
   const R4=v=>Math.round((v||0)*1e4)/1e4;
-  const assets=Al0.assets.filter(a=>sel.has(a.id)).map(a=>({...a,w:R4(r.w[a.id]),w_static:R4(r.w_static[a.id])})).sort((a,b)=>b.w-a.w||b.mu_ann-a.mu_ann);
+  const assets=Al0.assets.filter(a=>sel.has(a.id)).map(a=>({...a,w:R4(r.w[a.id]),w_static:R4(r.w_static[a.id]),w_rp:R4(r.w_rp[a.id])})).sort((a,b)=>b.w-a.w||b.mu_ann-a.mu_ann);
   const cls=alClasses().map(c=>{const m=Al0.assets.filter(a=>a.class===c),on=m.filter(a=>sel.has(a.id)).length;return on?c+(on<m.length?' (sebagian)':''):null}).filter(Boolean);
   const bt=r.backtest&&{...r.backtest,rule:`Rebalance tiap ${p.horizon_w} minggu, Kelly fraksional ${nf(P.frac,2)}× (profil ${P.name}, anggaran vol ${pc(P.vol)}), maks ${pc(p.cap)} per aset, total maks ${pc(p.gross)}, biaya ${p.cost_bp} bp per turnover, kas mendapat yield T-bill 3 bulan. Hanya ${sel.size} aset pilihan kamu; equal-weight juga dari aset pilihan.`+(minSr!=null?` Filter rating ≥ ${st.min} diterapkan walk-forward (rating pada tiap tanggal rebalance).`:'')+' Return dalam mata uang kuotasi masing-masing aset.'};
-  return {...Al0,...r,w:undefined,w_static:undefined,assets,backtest:bt,longrun,
+  return {...Al0,...r,w:undefined,w_static:undefined,w_rp:undefined,assets,backtest:bt,longrun,
     custom:{n:sel.size,N:Al0.assets.length,cls:cls.join(', '),prof:P.name,min:st.min}};
 }
 function alCompute(){
@@ -1164,11 +1261,11 @@ function renderAlloc(){
   $('#alAll').textContent=alAll?'Tampilkan yang dibeli saja':`Tampilkan semua ${Al.assets.length} aset${ready?' pilihan':''}`;
   $('#alTbl').querySelectorAll('[data-go]').forEach(tr=>tr.onclick=()=>go(tr.dataset.go));
   renderLongrun(Al,st,hz,M);
-  if(bt){lineChart($('#alCurve'),{xs:bt.curve.map(x=>x.d),series:[{name:'Dengan likuiditas',values:bt.curve.map(x=>x.liq),color:css('--slate')},{name:'Tanpa likuiditas',values:bt.curve.map(x=>x.static),color:css('--amber')},{name:'Equal-weight',values:bt.curve.map(x=>x.ew),color:css('--grey')}],yfmt:v=>v==null?'—':nf(v,2)+'×'});
-    $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Max DD</th><th>Sharpe</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas',bt.static],['Equal-weight 100%',bt.ew]].map(([n,x])=>`<tr><td>${n}</td><td class="num"><b>${nf(x.cagr,1)}%</b></td><td class="num">${nf(x.vol,1)}%</td><td class="num">${nf(x.maxdd,1)}%</td><td class="num">${nf(x.sharpe,2)}</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
+  if(bt){lineChart($('#alCurve'),{xs:bt.curve.map(x=>x.d),series:[{name:'Dengan likuiditas',values:bt.curve.map(x=>x.liq),color:css('--slate')},{name:'Tanpa likuiditas',values:bt.curve.map(x=>x.static),color:css('--amber')},{name:'Equal-weight',values:bt.curve.map(x=>x.ew),color:css('--grey')},...(bt.rp?[{name:'Risk parity',values:bt.curve.map(x=>x.rp),color:'#b388ff'}]:[])],yfmt:v=>v==null?'—':nf(v,2)+'×'});
+    $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Max DD</th><th>Sharpe</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas',bt.static],['Equal-weight 100%',bt.ew],...(bt.rp?[['Risk parity (ERC)',bt.rp]]:[])].map(([n,x])=>`<tr><td>${n}</td><td class="num"><b>${nf(x.cagr,1)}%</b></td><td class="num">${nf(x.vol,1)}%</td><td class="num">${nf(x.maxdd,1)}%</td><td class="num">${nf(x.sharpe,2)}</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
     const E=bt.exposure||[];lineChart($('#alExp'),{xs:E.map(x=>x.d),series:[{name:'Porsi investasi',values:E.map(x=>x.exp*100),color:css('--slate')}],yfmt:v=>v==null?'—':nf(v,0)+'%',area:true});
     lineChart($('#alGli'),{xs:E.map(x=>x.d),series:[{name:'GLI',values:E.map(x=>x.gli),color:css('--amber')}],yfmt:v=>v==null?'—':nf(v,1),zero:true});
-    $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`}
+    $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`+(bt.rp?` Risk parity = tiap aset pilihan (selain forex) menyumbang risiko sama, diskalakan ke anggaran vol yang sama tanpa leverage; P(model ini lebih baik dari risk parity) ${pc(bt.p_beats_rp)}.`:'')}
   else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent=Al.assets.length?'Histori belum cukup untuk backtest.':'Pilih minimal satu aset untuk melihat backtest.'}
 }
 function renderLongrun(Al,st,hz,M){
@@ -1225,8 +1322,8 @@ function renderLists(){
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
-const PAGES=['ringkasan','alokasi','aset','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
+  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
+const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
   document.querySelectorAll('nav [data-p]').forEach(a=>{if(a.dataset.p===p){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});

@@ -29,6 +29,12 @@ def fetch(areas: list[str], get) -> dict:
     out = {}
     d = _bis("WS_CBPOL", f"D.{a}", "2023-01-01", get)
     out["rate"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
+    # histori panjang (bulanan) untuk carry forex di model kuant; kalau gagal, carry pakai histori harian di atas
+    try:
+        d = _bis("WS_CBPOL", f"M.{a}", "2005-01", get)
+        out["rate_m"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
+    except Exception as e:
+        print(f"  ! BIS CBPOL bulanan: {e}", flush=True)
     d = _bis("WS_LONG_CPI", f"M.{a}.771", "2022-01", get)
     out["cpi"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
     d = _bis("WS_CBTA", f"M.{a}..USD.", "2007-01", get)
@@ -129,5 +135,6 @@ def demo_raw(countries: list[dict], seed: int = 3) -> dict:
         rate[k] = np.round(base + np.cumsum(rng.choice([0, 0, 0, -0.25, 0.25], len(d), p=[.97, .0, .0, .015, .015])), 2)
         cpi[k] = np.clip(base * 0.6 + np.cumsum(rng.normal(0, 0.15, len(mth))) * 0.2, -1, 12)
         cb[k] = np.abs(rng.uniform(200, 7000) * np.exp(np.cumsum(rng.normal(0.004, 0.02, len(mth)))))
-    return {"rate": pd.DataFrame(rate, index=d), "cpi": pd.DataFrame(cpi, index=mth),
-            "cbta": pd.DataFrame(cb, index=mth)}
+    R = pd.DataFrame(rate, index=d)
+    rm = pd.DataFrame({k: np.clip(R[k].iloc[0] + np.cumsum(rng.normal(0, 0.15, len(mth))), 0, 25) for k in R}, index=mth)
+    return {"rate": R, "rate_m": rm, "cpi": pd.DataFrame(cpi, index=mth), "cbta": pd.DataFrame(cb, index=mth)}

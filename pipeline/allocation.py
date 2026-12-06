@@ -29,6 +29,11 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      Pembanding: (a) metode yang sama tanpa sinyal likuiditas (porsi tetap = porsi dasar), (b) equal-weight.
      Obligasi (aset dengan carry_tenor): drift = carry point-in-time (yield Treasury di tenor aset) + premi historis
      di atas carry yang di-shrink James-Stein ke nol; regresi likuiditas memakai return di atas carry.
+     Pembanding tambahan (c) risk parity: equal risk contribution, tiap aset menyumbang risiko yang sama
+     (Maillard, Roncalli & Teïletche 2010), diselesaikan dengan cyclical coordinate descent pada bentuk konveks Spinu
+     (Griveau-Billion, Richard & Roncalli 2013), lalu diskalakan ke anggaran volatilitas profil (tanpa leverage; forex
+     tidak ikut). Tanpa expected return,
+     jadi menguji apakah estimasi return (drift + likuiditas) menambah nilai di atas diversifikasi risiko murni.
   7. Rating per aset: Sharpe ex-ante = (expected return kondisional − yield kas) / volatilitas 3 tahun, dipetakan ke
      skala AAA…C (lihat RATINGS).
 
@@ -97,7 +102,10 @@ def _ols_nw(y: np.ndarray, X: np.ndarray, lag: int = H) -> tuple[np.ndarray, np.
 
 
 def _group(cls: str) -> str:
-    return "idx" if cls.startswith("Indeks") else "fx" if cls == "Forex" else "cmd" if cls in ("Logam", "Komoditas") else cls
+    """Kelompok aset untuk prior drift & CMA. Saham sektor/faktor dan REIT ikut kelompok indeks saham."""
+    if cls.startswith(("Indeks", "Saham", "Properti")):
+        return "idx"
+    return "fx" if cls == "Forex" else "cmd" if cls in ("Logam", "Komoditas", "Pertanian") else cls
 
 
 def _fit(R4: pd.DataFrame, S: pd.DataFrame, i: int, classes: dict, C4: pd.DataFrame | None = None) -> dict:
@@ -167,6 +175,29 @@ def _optimize(mu: np.ndarray, cov: np.ndarray, kappa: float, cap: float, gross: 
             t = t_new
         w = w_new
     return w
+
+
+def _erc(C: np.ndarray, tol: float = 1e-10, sweeps: int = 500) -> np.ndarray:
+    """Bobot equal risk contribution (jumlah 1). Spinu: min ½x'Σx − Σ b·ln x (b = 1/n), w = x/Σx; tiap koordinat punya
+    solusi tertutup x_i = (−s + √(s² + 4σ_ii·b)) / (2σ_ii), s = Σ_{j≠i} σ_ij x_j (Griveau-Billion, Richard & Roncalli 2013).
+    Mulai dari inverse-vol. Dicerminkan 1:1 di browser (ALG.erc)."""
+    n = len(C)
+    if n == 0:
+        return np.zeros(0)
+    b = 1.0 / n
+    x = 1.0 / np.sqrt(np.diag(C))
+    x = x / x.sum()
+    for _ in range(sweeps):
+        mx = 0.0
+        for i in range(n):
+            cii = C[i, i]
+            s_ = float(C[i] @ x) - cii * x[i]
+            xi = (-s_ + np.sqrt(s_ * s_ + 4 * cii * b)) / (2 * cii)
+            mx = max(mx, abs(xi - x[i]))
+            x[i] = xi
+        if mx < tol:
+            break
+    return x / x.sum()
 
 
 def _project(v: np.ndarray, cap: float, gross: float) -> np.ndarray:
@@ -409,16 +440,37 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
         info.update(exposure=float(w.sum()), mu_p=float(w @ mu), var_p=float(w @ Cr @ w), rf=float(rf[i] * 52))
         return {k: float(wk) for k, wk in zip(cols, w)}, info
 
+    def rp_at(i: int) -> dict:
+        """Risk parity (ERC) atas aset terpilih yang punya data di i, diskalakan ke anggaran vol, maks `gross`/`cap`.
+        Forex tidak ikut: risk parity klasik membagi risiko antar kelas aset yang punya premi (saham, obligasi, komoditas);
+        pair forex bervolatilitas rendah tanpa premi struktural akan menyedot bobot terbesar."""
+        F = E["fits"][fpos[i]]
+        cols = [k for k in use if not np.isnan(F[k, 0]) and not np.isnan(rw[k, i]) and E["classes"][k] != "Forex"]
+        if not cols:
+            return {}
+        C = _cov(rw, i, cols)
+        keep = [j for j in range(len(cols)) if C[j, j] > 0]
+        if not keep:
+            return {}
+        cols = [cols[j] for j in keep]
+        C = C[np.ix_(keep, keep)]
+        w = _erc(C)
+        Cr = _cov(rw, i, cols, COV_WIN, 0.0)
+        v = float(np.sqrt(w @ Cr @ w))
+        sc = gross if vmax is None or v <= 0 else min(gross, vmax / v)
+        w = np.minimum(w * sc, cap)
+        return {k: float(wk) for k, wk in zip(cols, w)}
+
     # ---------------- backtest walk-forward
     first = E["first"]
-    rets = {k: np.full(T, np.nan) for k in ("liq", "static", "ew")}
-    exp_hist, turn = [], {"liq": 0.0, "static": 0.0}
+    rets = {k: np.full(T, np.nan) for k in ("liq", "static", "ew", "rp")}
+    exp_hist, turn = [], {"liq": 0.0, "static": 0.0, "rp": 0.0}
     if first is not None and use:
-        cur = {"liq": {}, "static": {}}
+        cur = {"liq": {}, "static": {}, "rp": {}}
         for i in range(first, T - 1):
             if (i - first) % H == 0:
-                for k, ul in (("liq", True), ("static", False)):
-                    w_new, _ = weights_at(i, ul)
+                for k, ul in (("liq", True), ("static", False), ("rp", None)):
+                    w_new = rp_at(i) if k == "rp" else weights_at(i, ul)[0]
                     tv = sum(abs(w_new.get(a, 0.0) - cur[k].get(a, 0.0)) for a in set(w_new) | set(cur[k]))
                     turn[k] += tv
                     cur[k] = w_new
@@ -426,7 +478,7 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
                 exp_hist.append({"d": str(E["dates"][i].date()), "exp": round(sum(cur["liq"].values()), 3),
                                  "gli": None if np.isnan(S[i, 0]) else round(float(S[i, 0]), 2)})
             r_next = np.expm1(rw[:, i + 1])
-            for k in ("liq", "static"):
+            for k in ("liq", "static", "rp"):
                 w = cur[k]
                 pr = sum(wa * (0.0 if np.isnan(r_next[a]) else r_next[a]) for a, wa in w.items()) + (1 - sum(w.values())) * rf[i + 1]
                 rets[k][i + 1] = (0.0 if np.isnan(rets[k][i + 1]) else rets[k][i + 1]) + pr
@@ -447,9 +499,11 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
                     "avg_exp": round(float(np.mean([e["exp"] for e in exp_hist])) * 100, 1) if exp_hist else None},
             "static": {**_stats(r["static"], rfo), "turnover": round(float(turn["static"] / yrs * 100), 0)},
             "ew": _stats(r["ew"], rfo),
+            "rp": {**_stats(r["rp"], rfo), "turnover": round(float(turn["rp"] / yrs * 100), 0)},
             "p_beats_static": _sharpe_boot(r["liq"], r["static"], rfo),
             "p_beats_ew": _sharpe_boot(r["liq"], r["ew"], rfo),
-            "curve": [{"d": str(dates[j].date()), **{k: round(float(eq[k][j]), 4) for k in ("liq", "static", "ew")}}
+            "p_beats_rp": _sharpe_boot(r["liq"], r["rp"], rfo),
+            "curve": [{"d": str(dates[j].date()), **{k: round(float(eq[k][j]), 4) for k in ("liq", "static", "ew", "rp")}}
                       for j in range(0, len(dates), step)],
             "exposure": exp_hist,
         }
@@ -458,6 +512,7 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
     i_now = T - 1
     w_now, info = weights_at(i_now, True)
     w_st, _ = weights_at(i_now, False)
+    w_rp = rp_at(i_now)
     cols = list(w_now)
     wv = np.array([w_now[k] for k in cols])
     port_vol = float(np.sqrt(wv @ _cov(rw, i_now, cols, COV_WIN, 0.0) @ wv)) * 100 if cols else 0.0
@@ -481,6 +536,7 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
         sz.update(exp_cagr=round(rf_now, 2))
     return {
         "w": {ids[k]: v for k, v in w_now.items()}, "w_static": {ids[k]: v for k, v in w_st.items()},
+        "w_rp": {ids[k]: v for k, v in w_rp.items()}, "invested_rp": round(float(sum(w_rp.values())), 4),
         "signal": {"gli": None if np.isnan(x[0]) else round(float(x[0]), 2), "mom": None if np.isnan(x[1]) else round(float(x[1]), 2)},
         "invested": round(inv, 4), "invested_static": round(float(sum(w_st.values())), 4), "cash": round(1 - inv, 4),
         "rf_ann": round(rf_now, 2),
@@ -660,6 +716,7 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf
         assets.append({
             "id": a, "name": E["names"][k], "class": E["classes"][k],
             "w": round(float(sim["w"].get(a, 0.0)), 4), "w_static": round(float(sim["w_static"].get(a, 0.0)), 4),
+            "w_rp": round(float(sim["w_rp"].get(a, 0.0)), 4),
             "mu_ann": round(mu4 * 13 * 100, 2), "mu_drift_ann": round(f["drift"] * 13 * 100, 2), "mu_liq_ann": round(liq_part * 13 * 100, 2),
             "vol_ann": None if np.isnan(vol[j]) else round(float(vol[j]) * 100, 1),
             "sr": None if srj is None else round(srj, 3), "rating": rating(srj),
@@ -678,7 +735,7 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], Z: pd.DataFrame, rf
                       f"biaya {cost_bp:g} bp per turnover, kas mendapat yield T-bill 3 bulan. Return dalam mata uang kuotasi masing-masing aset.")
     return {
         "as_of": str(E["dates"][i_now].date()),
-        **{k: sim[k] for k in ("signal", "invested", "invested_static", "cash", "rf_ann", "exp_ret", "exp_vol", "sizing")},
+        **{k: sim[k] for k in ("signal", "invested", "invested_static", "invested_rp", "cash", "rf_ann", "exp_ret", "exp_vol", "sizing")},
         "params": params,
         "ratings": [[g, th] for g, th in RATINGS],
         "assets": sorted(assets, key=lambda r: (-r["w"], -r["mu_ann"])),

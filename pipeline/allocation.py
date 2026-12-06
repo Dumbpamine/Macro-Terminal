@@ -31,7 +31,8 @@ Langkah (semuanya walk-forward: tiap tanggal hanya memakai data yang sudah terbi
      di atas carry yang di-shrink James-Stein ke nol; regresi likuiditas memakai return di atas carry.
      Pembanding tambahan (c) risk parity: equal risk contribution, tiap aset menyumbang risiko yang sama
      (Maillard, Roncalli & Teïletche 2010), diselesaikan dengan cyclical coordinate descent pada bentuk konveks Spinu
-     (Griveau-Billion, Richard & Roncalli 2013), lalu diskalakan ke anggaran volatilitas profil. Tanpa expected return,
+     (Griveau-Billion, Richard & Roncalli 2013), lalu diskalakan ke anggaran volatilitas profil (tanpa leverage; forex
+     tidak ikut). Tanpa expected return,
      jadi menguji apakah estimasi return (drift + likuiditas) menambah nilai di atas diversifikasi risiko murni.
   7. Rating per aset: Sharpe ex-ante = (expected return kondisional − yield kas) / volatilitas 3 tahun, dipetakan ke
      skala AAA…C (lihat RATINGS).
@@ -440,9 +441,11 @@ def simulate(E: dict, sel: set | None = None, frac: float = 0.22, vmax: float | 
         return {k: float(wk) for k, wk in zip(cols, w)}, info
 
     def rp_at(i: int) -> dict:
-        """Risk parity (ERC) atas aset terpilih yang punya data di i, diskalakan ke anggaran vol, maks `gross`/`cap`."""
+        """Risk parity (ERC) atas aset terpilih yang punya data di i, diskalakan ke anggaran vol, maks `gross`/`cap`.
+        Forex tidak ikut: risk parity klasik membagi risiko antar kelas aset yang punya premi (saham, obligasi, komoditas);
+        pair forex bervolatilitas rendah tanpa premi struktural akan menyedot bobot terbesar."""
         F = E["fits"][fpos[i]]
-        cols = [k for k in use if not np.isnan(F[k, 0]) and not np.isnan(rw[k, i])]
+        cols = [k for k in use if not np.isnan(F[k, 0]) and not np.isnan(rw[k, i]) and E["classes"][k] != "Forex"]
         if not cols:
             return {}
         C = _cov(rw, i, cols)

@@ -68,14 +68,15 @@ assets:
   - {id: TAIEX,  name: TAIEX (Taiwan), class: Indeks Asia, yahoo: "^TWII",     twelve: "",        cot: null, etf: EWT}
   - {id: STI,    name: Straits Times (Singapura), class: Indeks Asia, yahoo: "^STI", twelve: "",  cot: null}
   - {id: KLCI,   name: FTSE KLCI (Malaysia), class: Indeks Asia, yahoo: "^KLSE", twelve: "",       cot: null}
-  - {id: SET,    name: SET (Thailand), class: Indeks Asia,  yahoo: "^SET.BK",   twelve: "",        cot: null}
-  - {id: PSEI,   name: PSEi (Filipina), class: Indeks Asia, yahoo: "PSEI.PS",   twelve: "",        cot: null}
+  - {id: THAI,   name: Thailand (ETF THD), class: Indeks Asia, yahoo: "THD",    twelve: "THD",     cot: null}
+  - {id: PHIL,   name: Filipina (ETF EPHE), class: Indeks Asia, yahoo: "EPHE",  twelve: "EPHE",    cot: null}
   - {id: VIETNAM,name: Vietnam (ETF VNM), class: Indeks Asia, yahoo: "VNM",     twelve: "VNM",     cot: null}
   - {id: NZX50,  name: NZX 50 (Selandia Baru), class: Indeks Asia, yahoo: "^NZ50", twelve: "",     cot: null}
   - {id: EEM,    name: MSCI Emerging Markets, class: Indeks Asia, yahoo: "EEM", twelve: "EEM",    cot: null, etf: EEM}
   # --- Timur Tengah & Afrika
-  - {id: TASI,   name: Tadawul (Arab Saudi), class: Indeks Timur Tengah & Afrika, yahoo: "^TASI.SR", twelve: "", cot: null}
-  - {id: BIST100,name: BIST 100 (Turki), class: Indeks Timur Tengah & Afrika, yahoo: "XU100.IS", twelve: "", cot: null}
+  # Turki lewat ETF USD (BIST 100 dalam lira terdistorsi inflasi ±50%/thn); Saudi lewat ETF karena ^TASI.SR kosong di Yahoo
+  - {id: SAUDI,  name: Arab Saudi (ETF KSA), class: Indeks Timur Tengah & Afrika, yahoo: "KSA", twelve: "KSA", cot: null}
+  - {id: TURKEY, name: Turki (ETF TUR), class: Indeks Timur Tengah & Afrika, yahoo: "TUR", twelve: "TUR", cot: null}
   - {id: TA125,  name: TA-125 (Israel), class: Indeks Timur Tengah & Afrika, yahoo: "^TA125.TA", twelve: "", cot: null}
   - {id: SAFRICA,name: Afrika Selatan (ETF EZA), class: Indeks Timur Tengah & Afrika, yahoo: "EZA", twelve: "EZA", cot: null}
   # --- Global
@@ -136,9 +137,11 @@ assets:
   - {id: COTTON, name: Kapas,       class: Pertanian,    yahoo: "CT=F",      twelve: "",        cot: "033661"}
   - {id: BTC,    name: Bitcoin,     class: Crypto,       yahoo: "BTC-USD",   twelve: "BTC/USD", cot: "133741", etf: IBIT}
   - {id: ETH,    name: Ethereum,    class: Crypto,       yahoo: "ETH-USD",   twelve: "ETH/USD", cot: "146021"}
-  - {id: SOL,    name: Solana,      class: Crypto,       yahoo: "SOL-USD",   twelve: "SOL/USD", cot: null}
-  - {id: XRP,    name: XRP,         class: Crypto,       yahoo: "XRP-USD",   twelve: "XRP/USD", cot: null}
-  - {id: BNB,    name: BNB,         class: Crypto,       yahoo: "BNB-USD",   twelve: "BNB/USD", cot: null}
+  # start: histori sebelum tanggal ini dibuang. Altcoin dipotong dari 2022 supaya kenaikan ribuan persen di masa awal
+  # listing/bubble 2017–2021 (bias survivorship: koin yang gagal tidak ada di data) tidak dianggap expected return.
+  - {id: SOL,    name: Solana,      class: Crypto,       yahoo: "SOL-USD",   twelve: "SOL/USD", cot: null, start: "2022-01-01"}
+  - {id: XRP,    name: XRP,         class: Crypto,       yahoo: "XRP-USD",   twelve: "XRP/USD", cot: null, start: "2022-01-01"}
+  - {id: BNB,    name: BNB,         class: Crypto,       yahoo: "BNB-USD",   twelve: "BNB/USD", cot: null, start: "2022-01-01"}
   # --- Obligasi (ETF, harga total return = Adj Close termasuk kupon). dur = durasi efektif perkiraan (tahun),
   #     carry_tenor = tenor kurva Treasury (tahun) untuk carry point-in-time di model alokasi; kosong = tanpa carry
   #     (obligasi non-USD: yield lokal tidak tersedia gratis dengan histori harian).
@@ -175,10 +178,10 @@ global_macro:
     - {bis: CA, name: Kanada,          equity: "^GSPTSE",   fx: "CAD=X",  fx_invert: true}
     - {bis: MX, name: Meksiko,         equity: "^MXX",      fx: "MXN=X",  fx_invert: true}
     - {bis: NZ, name: Selandia Baru,   equity: "^NZ50",     fx: "NZDUSD=X"}
-    - {bis: TH, name: Thailand,        equity: "^SET.BK",   fx: "THB=X",  fx_invert: true}
+    - {bis: TH, name: Thailand,        equity: "THD",   fx: "THB=X",  fx_invert: true}
     - {bis: MY, name: Malaysia,        equity: "^KLSE",     fx: "MYR=X",  fx_invert: true}
-    - {bis: PH, name: Filipina,        equity: "PSEI.PS",   fx: "PHP=X",  fx_invert: true}
-    - {bis: SA, name: Arab Saudi,      equity: "^TASI.SR",  fx: "SAR=X",  fx_invert: true}
+    - {bis: PH, name: Filipina,        equity: "EPHE",   fx: "PHP=X",  fx_invert: true}
+    - {bis: SA, name: Arab Saudi,      equity: "KSA",  fx: "SAR=X",  fx_invert: true}
     - {bis: TR, name: Turki,           equity: "XU100.IS",  fx: "TRY=X",  fx_invert: true}
     - {bis: ZA, name: Afrika Selatan,  equity: "EZA",       fx: "ZAR=X",  fx_invert: true}
 
@@ -243,7 +246,7 @@ themes:
     label: Geopolitik / konflik
     wiki: [World_War_III, Nuclear_warfare, Economic_sanctions]
     query: '(war OR missile OR airstrike OR sanctions OR invasion) sourcelang:english'
-    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3, UST10: 0.5, UST30: 0.5, USHY: -0.4, EMUSD: -0.4, EMLOC: -0.5, XLE: 0.6, NATGAS: 0.8, WHEAT: 0.7, CORN: 0.4, DBC: 0.6, DXY: 0.4, USDCHF: -0.5, TASI: 0.3, TA125: -0.8, BIST100: -0.5, ACWI: -0.7, EAFE: -0.7}
+    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3, UST10: 0.5, UST30: 0.5, USHY: -0.4, EMUSD: -0.4, EMLOC: -0.5, XLE: 0.6, NATGAS: 0.8, WHEAT: 0.7, CORN: 0.4, DBC: 0.6, DXY: 0.4, USDCHF: -0.5, SAUDI: 0.3, TA125: -0.8, TURKEY: -0.5, ACWI: -0.7, EAFE: -0.7}
   ai_boom:
     label: AI capex boom
     wiki: [Artificial_intelligence, Nvidia, Data_center]
@@ -253,7 +256,7 @@ themes:
     label: Stimulus China
     wiki: [Economy_of_China, People's_Bank_of_China]
     query: '(China OR Beijing OR PBOC) (stimulus OR easing OR "rate cut") sourcelang:english'
-    beta: {HSI: 1, COPPER: 1, AUDUSD: 0.8, XAGUSD: 0.4, WTI: 0.5, DAX: 0.4, XAUUSD: 0.3, NIKKEI: 0.3, XLB: 0.4, DBC: 0.5, SOYB: 0.4, PLAT: 0.3, KLCI: 0.4, SET: 0.3, TAIEX: 0.3, SAFRICA: 0.5, EEM: 0.7, NZDUSD: 0.5}
+    beta: {HSI: 1, COPPER: 1, AUDUSD: 0.8, XAGUSD: 0.4, WTI: 0.5, DAX: 0.4, XAUUSD: 0.3, NIKKEI: 0.3, XLB: 0.4, DBC: 0.5, SOYB: 0.4, PLAT: 0.3, KLCI: 0.4, THAI: 0.3, TAIEX: 0.3, SAFRICA: 0.5, EEM: 0.7, NZDUSD: 0.5}
   tariffs:
     label: Tarif / perang dagang
     wiki: [Tariff, Trade_war]
@@ -263,7 +266,7 @@ themes:
     label: OPEC / pasokan minyak dipangkas
     wiki: [OPEC, Price_of_oil]
     query: '(OPEC OR "oil output" OR "oil production") (cut OR cuts OR curb) sourcelang:english'
-    beta: {WTI: 1, USDJPY: 0.2, NAS100: -0.2, XLE: 0.8, BRENT: 1, DBC: 0.5, TASI: 0.5, USDCAD: -0.3}
+    beta: {WTI: 1, USDJPY: 0.2, NAS100: -0.2, XLE: 0.8, BRENT: 1, DBC: 0.5, SAUDI: 0.5, USDCAD: -0.3}
   crypto_flows:
     label: Arus masuk / adopsi crypto
     wiki: [Bitcoin, Cryptocurrency]

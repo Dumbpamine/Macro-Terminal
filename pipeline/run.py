@@ -247,6 +247,12 @@ def main():
                     close0[c], high0[c], low0[c] = adj[c], high0[c] * f, low0[c] * f
     crypto = {a["yahoo"] for a in cfg["assets"] if a["class"] == "Crypto"}
     close, high, low, pv, dq = V.clean_prices(close0, high0, low0, crypto, now)
+    for a in cfg["assets"]:                 # histori sebelum `start` dibuang (mis. masa listing/bubble altcoin)
+        if a.get("start") and a["yahoo"] in close:
+            cut = close.index < pd.Timestamp(a["start"])
+            for df in (close, high, low):
+                if a["yahoo"] in df:
+                    df.loc[cut, a["yahoo"]] = np.nan
     issues += pv + V.cross_check(fred, close)
     result: dict = {"meta": {}, "alerts": []}
 

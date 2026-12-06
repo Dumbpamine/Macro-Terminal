@@ -11,6 +11,7 @@ Sinyal (per aset, akhir bulan):
           (Jegadeesh & Titman 1993; Asness, Moskowitz & Pedersen 2013, "Value and Momentum Everywhere", JF).
   VALUE   Value lintas aset: log(rata-rata harga 4,5–5,5 tahun lalu / harga sekarang), diperingkat di dalam kelompok
           (definisi AMP 2013 untuk komoditas & mata uang; reversal jangka panjang ala De Bondt & Thaler 1985).
+  Return forex di semua sinyal & validasi = spot + carry (return posisi forward), bukan kurs spot saja.
   CARRY   Carry: forex = selisih suku bunga kebijakan (BIS) mata uang yang dibeli vs dijual; obligasi = yield Treasury di
           tenor aset − T-bill 3 bulan. Dibagi vol, diperingkat di dalam kelompok (Koijen, Moskowitz, Pedersen & Vrugt
           2018, "Carry", JFE).
@@ -202,6 +203,16 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], carry_m: pd.DataFra
         vol_d[a] = np.sqrt(r.pow(2).ewm(com=COM, min_periods=60).mean() * ppy)
     V = pd.DataFrame(vol_d).resample("ME").last()
     PM = P.resample("ME").last()
+    cm = None
+    if carry_m is not None and not carry_m.empty:
+        cm = carry_m.reindex(PM.index).ffill(limit=2).reindex(columns=ids)
+        # forex: harga Yahoo = kurs spot saja. Posisi forex sungguhan (forward/futures) juga menerima selisih bunga, jadi
+        # return total = spot + carry bulan sebelumnya / 12. Tanpa ini, sinyal carry diuji ke return yang salah (KMPV 2018).
+        # Obligasi tidak perlu: Adj Close ETF sudah memuat kupon.
+        fx = [a for a in ids if groups[a] == "Forex" and a in cm and cm[a].notna().any()]
+        if fx:
+            acc = (cm[fx].shift(1).fillna(0) / 100 / 12).where(PM[fx].notna(), 0).cumsum()
+            PM[fx] = PM[fx] * np.exp(acc)
     # bulan berjalan dihitung sampai data terakhir (sinyal "sekarang"); bulan yang belum lengkap tidak dipakai di validasi
     L = np.log(PM)
     r1 = L - L.shift(1)
@@ -210,8 +221,7 @@ def run(closes: dict[str, pd.Series], meta: dict[str, dict], carry_m: pd.DataFra
     val_raw = np.log(PM.rolling(13, min_periods=10).mean().shift(54)) - L
     S = {"tsmom": (r12 / V).clip(-4, 4), "xsmom": _gz(r12_1 / V, groups), "value": _gz(val_raw, groups),
          "str": _gz(-r1 / V, groups)}
-    if carry_m is not None and not carry_m.empty:
-        cm = carry_m.reindex(PM.index).ffill(limit=2).reindex(columns=ids)
+    if cm is not None:
         S["carry_raw"] = cm
         S["carry"] = _gz(cm / (V * 100), groups)
     else:

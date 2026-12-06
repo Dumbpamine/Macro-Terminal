@@ -389,7 +389,7 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
   <p class="lede" id="kLede"></p>
   <div class="tabs" id="kChips" role="tablist" aria-label="Kelompok aset"></div>
   <div class="scroll"><table id="kTbl"></table></div>
-  <p class="lede" style="font-size:12.5px;margin-top:8px">Rating AAA–C = Sharpe ex-ante dari model alokasi (expected return kondisional likuiditas − yield kas, dibagi volatilitas 3 tahun), skala yang sama dengan tab Alokasi. Skor kuant = rata-rata momentum time-series (dibatasi ±2), momentum cross-sectional, value, dan carry, dalam satuan z (0 = rata-rata kelompok). Momentum, value, dan carry diperingkat di dalam kelompoknya (saham, obligasi, forex, komoditas, crypto). MA200 z = jarak harga ke rata-rata 200 hari dibanding 3 tahun terakhir; VR = variance ratio 4 minggu (&gt;1 trending, &lt;1 mean-reverting; status hanya kalau signifikan 5%). Beta dari regresi return mingguan 3 tahun.</p>
+  <p class="lede" style="font-size:12.5px;margin-top:8px">Rating AAA–C = Sharpe ex-ante dari model alokasi (expected return kondisional likuiditas − yield kas, dibagi volatilitas 3 tahun), skala yang sama dengan tab Alokasi. Skor kuant = rata-rata momentum time-series (dibatasi ±2), momentum cross-sectional, value, dan carry, dalam satuan z (0 = rata-rata kelompok). Momentum, value, dan carry diperingkat di dalam kelompoknya (saham, obligasi, forex, komoditas, crypto). Return forex = spot + carry. MA200 z = jarak harga ke rata-rata 200 hari dibanding 3 tahun terakhir; VR = variance ratio 4 minggu (&gt;1 trending, &lt;1 mean-reverting; status hanya kalau signifikan 5%). Beta dari regresi return mingguan 3 tahun.</p>
   <h3 style="margin-top:22px" id="kvTitle">Apakah sinyalnya terbukti? Validasi walk-forward</h3>
   <p class="lede" style="font-size:12.5px" id="kvLede"></p>
   <div class="kpis" id="kKpis"></div>
@@ -1015,7 +1015,7 @@ function simulate(G,opt){
     return [new Map(cols.map((k,j)=>[k,w[j]])),info];
   }
   function rpAt(i){
-    const F=G.fits[G.fpos.get(i)];let cols=use.filter(k=>F[k]&&!isN(rw[k][i]));if(!cols.length)return new Map();
+    const F=G.fits[G.fpos.get(i)];let cols=use.filter(k=>F[k]&&!isN(rw[k][i])&&G.classes[k]!=='Forex');if(!cols.length)return new Map();
     let C=cov(G,i,cols);const keep=cols.map((_,j)=>j).filter(j=>C[j][j]>0);if(!keep.length)return new Map();
     cols=keep.map(j=>cols[j]);C=keep.map(a=>keep.map(b=>C[a][b]));
     let w=erc(C);const Cr=cov(G,i,cols,G.params.cov_win,0),Cw=matvec(Cr,w),v=Math.sqrt(w.reduce((s,x,j)=>s+x*Cw[j],0));
@@ -1265,7 +1265,7 @@ function renderAlloc(){
     $('#alStats').innerHTML=`<thead><tr><th></th><th>CAGR</th><th>Vol</th><th>Max DD</th><th>Sharpe</th><th class="hide-s">Turnover/thn</th></tr></thead><tbody>`+[['Dengan likuiditas',bt.liq],['Tanpa likuiditas',bt.static],['Equal-weight 100%',bt.ew],...(bt.rp?[['Risk parity (ERC)',bt.rp]]:[])].map(([n,x])=>`<tr><td>${n}</td><td class="num"><b>${nf(x.cagr,1)}%</b></td><td class="num">${nf(x.vol,1)}%</td><td class="num">${nf(x.maxdd,1)}%</td><td class="num">${nf(x.sharpe,2)}</td><td class="num hide-s">${x.turnover!=null?nf(x.turnover,0)+'%':'—'}</td></tr>`).join('')+'</tbody>';
     const E=bt.exposure||[];lineChart($('#alExp'),{xs:E.map(x=>x.d),series:[{name:'Porsi investasi',values:E.map(x=>x.exp*100),color:css('--slate')}],yfmt:v=>v==null?'—':nf(v,0)+'%',area:true});
     lineChart($('#alGli'),{xs:E.map(x=>x.d),series:[{name:'GLI',values:E.map(x=>x.gli),color:css('--amber')}],yfmt:v=>v==null?'—':nf(v,1),zero:true});
-    $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`+(bt.rp?` Risk parity = tiap aset pilihan menyumbang risiko sama, diskalakan ke anggaran vol yang sama; P(model ini lebih baik dari risk parity) ${pc(bt.p_beats_rp)}.`:'')}
+    $('#alRule').textContent=`Backtest sejak ${bt.start} (${bt.weeks} minggu). ${bt.rule} Rata-rata porsi investasi ${nf(bt.liq.avg_exp,0)}%.`+(bt.rp?` Risk parity = tiap aset pilihan (selain forex) menyumbang risiko sama, diskalakan ke anggaran vol yang sama tanpa leverage; P(model ini lebih baik dari risk parity) ${pc(bt.p_beats_rp)}.`:'')}
   else{['#alCurve','#alStats','#alExp','#alGli'].forEach(s=>$(s).innerHTML='');$('#alRule').textContent=Al.assets.length?'Histori belum cukup untuk backtest.':'Pilih minimal satu aset untuk melihat backtest.'}
 }
 function renderLongrun(Al,st,hz,M){

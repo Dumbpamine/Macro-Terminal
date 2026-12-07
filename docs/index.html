@@ -156,26 +156,120 @@ tr.zero td{color:var(--grey)}
 footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 @media(max-width:900px){.g2,.g2e,.dtl,.g3,.datag{grid-template-columns:minmax(0,1fr)!important}.kpi{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
 @media(max-width:600px){.hide-s{display:none}.cbar{display:none}table{font-size:13px}th,td{padding:7px 5px}th button:after{content:''}.kpi .v{font-size:22px}}
+
+/* ===== IDX-terminal skin (selaras dumbpamine.github.io/idx-quant-terminal) ===== */
+:root{--panel:#0a0a0a;--line:#262626;--warnbg:#1f1606}
+html{scroll-padding-top:52px}
+body{font-size:13.5px}
+header{padding:0}header.wrap{padding:0}
+.tbar{display:flex;align-items:center;gap:14px;min-height:58px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tbar .brand{margin:0;gap:10px}.tbar .brand svg{width:22px;height:22px}
+.tbar .brand .wm{font-weight:700;font-size:16px;letter-spacing:.32em}
+.tbar .brand .sub{border-left:0;padding-left:4px;font-size:13px;letter-spacing:.18em}
+.cmd{flex:1 1 300px;max-width:560px;display:flex;align-items:center;border:1px solid var(--line);background:#050505;height:34px}
+.cmd:focus-within{border-color:var(--brand)}
+.cmdp{color:var(--brand);font-weight:700;padding:0 6px 0 10px}
+.cmd input{flex:1;background:transparent;border:0;outline:0;height:100%;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.cmd input::placeholder{color:#5c5c5c;text-transform:uppercase}
+.go{all:unset;cursor:pointer;background:var(--brand);color:#fff;font-weight:700;font-size:12px;letter-spacing:.06em;padding:3px 8px;margin-right:6px}
+.go:focus-visible{outline:2px solid #fff}
+.xbtn{border:1px solid var(--brand);color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:.16em;font-size:12.5px;padding:6px 12px;text-transform:uppercase;white-space:nowrap}
+.xbtn:hover{background:var(--brand);color:#fff}
+.badge{font-size:12px;letter-spacing:.12em;padding:3px 9px}.badge:not(.demo):before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pos);margin-right:6px;vertical-align:1px;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.badge:before{animation:none!important}}
+.tbar .meta{margin:0 0 0 auto;font-size:12.5px;gap:14px;white-space:nowrap}
+.clock{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.warn{background:var(--warnbg);color:var(--amber);border-bottom:1px solid #3a2a08;font-size:12.5px;padding:7px max(16px,3vw)}.warn a{color:var(--amber)}
+.tape{overflow:hidden;border-bottom:1px solid var(--line);background:#000;white-space:nowrap;height:34px;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.tape-in>a{flex:none}.tape-in{display:inline-flex;gap:34px;padding-left:20px;animation:tape var(--tdur,90s) linear infinite;will-change:transform}
+.tape:hover .tape-in{animation-play-state:paused}
+.tape a{color:var(--ink);text-decoration:none;font-weight:700;font-size:13.5px}.tape a i{font-weight:400;margin-left:8px;font-style:italic}
+@keyframes tape{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.tape-in{animation:none}.tape{overflow-x:auto}}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.hrow h1{font-size:15px;font-weight:500;color:var(--ink);letter-spacing:.02em}.hrow h1:before{content:"MSG ";color:var(--brand);font-weight:700;letter-spacing:.1em}
+.hbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute)}.hbtns .btn{min-height:30px;padding:4px 10px;font-size:12px;letter-spacing:.08em}
+nav{border-top:0;border-bottom:1px solid var(--line);background:#000}
+nav .wrap{gap:6px;padding-top:8px;padding-bottom:8px}
+nav a{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 10px 5px 5px;font-size:13.5px;letter-spacing:.08em;color:var(--ink);background:#050505}
+nav a b{background:var(--brand);color:#fff;font-size:11.5px;padding:1px 5px;letter-spacing:.02em;font-weight:700}
+nav a:hover{border-color:#555;border-bottom-color:#555}
+nav a[aria-current=page]{border-color:var(--brand);border-bottom-color:var(--brand);background:#120303}
+main.wrap{padding-top:14px}
+section{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--brand);padding:14px 16px 18px;margin:0 0 14px;position:relative}
+h2,h2[style]{font-size:13.5px!important;letter-spacing:.3em;font-weight:700;text-transform:uppercase;padding:0 0 10px;margin:0 0 12px;border-bottom:1px solid var(--line);line-height:1.35}
+h2:before{display:none}
+.datag h2{margin-top:0}
+h3{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:#d0d0d0}
+.ph{position:absolute;top:14px;right:16px;color:var(--mute);font-size:12px;letter-spacing:.06em}
+.lede{font-size:13px}
+.exec{margin:0 0 14px}
+.kpis{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--brand);margin-bottom:14px}
+.kpi{padding:12px 14px!important}.kpi .l{letter-spacing:.14em;font-size:11.5px}
+section .kpis{border-left:1px solid var(--line);background:#000}
+.card,.panel,.alctl,.calrow div{background:#000;border-color:var(--line)}
+.brief{margin:0 0 14px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px}
+.mgrid section{margin-bottom:14px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px}
+.ht{display:block;text-decoration:none;color:#fff;padding:9px 11px;min-height:86px;border:1px solid rgba(255,255,255,.04)}
+.ht:hover{outline:1px solid #fff;outline-offset:-1px}.ht:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.ht b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht strong{display:block;font-size:20px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums}
+.ht small{display:block;font-size:11.5px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heat .hgrp{grid-column:1/-1;margin:-4px 0 8px}
+.ph button{all:unset;cursor:pointer;padding:0 5px;color:var(--mute)}.ph button[aria-pressed=true]{color:#fff;background:var(--brand)}.ph button:focus-visible{outline:1px solid #fff}
+.spk{display:grid}
+.sr{display:grid;grid-template-columns:6.2em minmax(4.5em,auto) minmax(60px,1fr) 4.6em;gap:10px;align-items:center;padding:5px 0;text-decoration:none;color:var(--ink);font-size:13.5px;border-bottom:1px solid #141414}
+.sr:hover{background:#111}.sr .t{color:var(--brand);font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr svg{width:100%;height:24px;display:block}.sr .num{font-variant-numeric:tabular-nums}
+footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14px max(16px,3vw) 10px}.mgrid{align-items:start}
+@media(max-width:1100px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.tbar .meta{margin-left:0}}
+@media(max-width:700px){
+ .tbar{gap:8px 10px;min-height:0}.tbar .brand .sub{display:none}.tbar .brand .wm{font-size:14px;letter-spacing:.24em}
+ .cmd{order:9;flex:1 1 100%;max-width:none}.xbtn{padding:4px 8px;font-size:11px;letter-spacing:.1em}
+ .tbar .meta{order:8;width:100%;justify-content:space-between;font-size:11.5px}.tbar .meta #updated{overflow:hidden;text-overflow:ellipsis}
+ .hrow h1{font-size:13.5px}.hbtns #live{display:none}
+ nav a{font-size:12.5px;padding:4px 8px 4px 4px}
+ section{padding:12px 12px 14px}.ph{position:static;display:block;margin:-6px 0 10px}
+ .heat{grid-template-columns:repeat(2,minmax(0,1fr))}.ht{min-height:74px}.ht strong{font-size:17px}
+ .sr{grid-template-columns:5.6em auto minmax(40px,1fr) 4.2em;gap:8px;font-size:12.5px}
+ h2,h2[style]{letter-spacing:.2em}
+}
 </style>
 </head>
 <body>
-<header class="wrap" id="ringkasan">
-  <a class="brand" href="./" aria-label="Dumbpamine Macro Terminal, beranda"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span class="wm">DUMBPAMINE</span><span class="sub">Macro Terminal</span></a>
-  <div class="top">
-    <h1 id="headline">Memuat data…</h1>
-    <div style="display:flex;gap:8px">
-      <a class="btn" href="https://dumbpamine.github.io/idx-quant-terminal/" title="Pindah ke Dumbpamine IDX Terminal (saham Indonesia)" style="text-decoration:none;display:inline-flex;align-items:center">IDX Terminal ↗</a>
-      <button class="btn" id="refresh" type="button">Muat ulang</button>
-      <button class="btn" id="setbtn" type="button">Harga live</button>
-    </div>
+<header id="ringkasan">
+  <div class="tbar wrap">
+    <a class="brand" href="./" aria-label="Dumbpamine Macro Terminal, beranda"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span class="wm">DUMBPAMINE</span><span class="sub">Macro Terminal</span></a>
+    <form class="cmd" id="cmd" role="search" autocomplete="off"><label for="cmdIn" class="cmdp">&gt;</label><input id="cmdIn" list="cmdList" spellcheck="false" placeholder="NAS100 · XAUUSD · ALOKASI · MAKRO · VOL · DATA" aria-label="Perintah: kode aset atau nama tab"><datalist id="cmdList"></datalist><button type="submit" class="go">&lt;GO&gt;</button></form>
+    <a class="xbtn" href="https://dumbpamine.github.io/idx-quant-terminal/" title="Pindah ke Dumbpamine IDX Terminal (saham Indonesia)">IDX Terminal ↗</a>
+    <span id="mode" class="badge">—</span>
+    <span class="meta"><span id="updated">—</span><span id="clock" class="clock">--:--:-- WIB</span></span>
   </div>
-  <div class="meta"><span id="mode" class="badge">—</span><span id="updated">—</span><span id="live">Harga live: off</span><span id="health"></span></div>
+  <div class="warn" id="warn" hidden></div>
+  <div class="tape" aria-label="Ticker harga"><div class="tape-in" id="tape"></div></div>
+  <div class="wrap hrow">
+    <h1 id="headline">Memuat data…</h1>
+    <div class="hbtns"><span id="live">Harga live: off</span><span id="health"></span><button class="btn" id="refresh" type="button">Muat ulang</button><button class="btn" id="setbtn" type="button">Harga live</button></div>
+  </div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#p-ringkasan" data-p="ringkasan">Ringkasan</a><a href="#p-alokasi" data-p="alokasi">Alokasi</a><a href="#p-aset" data-p="aset">Aset</a><a href="#p-kuant" data-p="kuant">Kuant</a><a href="#p-makro" data-p="makro">Makro &amp; likuiditas</a><a href="#p-vol" data-p="vol">Vol &amp; opsi</a><a href="#p-narasi" data-p="narasi">Narasi</a><a href="#p-event" data-p="event">Event</a><a href="#p-backtest" data-p="backtest">Kualitas forecast</a><a href="#p-data" data-p="data">Data</a>
+  <a href="#p-ringkasan" data-p="ringkasan" data-key="F1"><b>F1</b>MKT</a><a href="#p-alokasi" data-p="alokasi" data-key="F2"><b>F2</b>ALOKASI</a><a href="#p-aset" data-p="aset" data-key="F3"><b>F3</b>ASET</a><a href="#p-kuant" data-p="kuant" data-key="F4"><b>F4</b>KUANT</a><a href="#p-makro" data-p="makro" data-key="F5"><b>F5</b>MAKRO</a><a href="#p-vol" data-p="vol" data-key="F6"><b>F6</b>VOL</a><a href="#p-narasi" data-p="narasi" data-key="F7"><b>F7</b>NARASI</a><a href="#p-event" data-p="event" data-key="F8"><b>F8</b>EVENT</a><a href="#p-backtest" data-p="backtest" data-key="F9"><b>F9</b>FORECAST</a><a href="#p-data" data-p="data" data-key="F10"><b>F10</b>DATA</a>
 </div></nav>
 <main class="wrap">
 <div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
+<div class="mgrid" data-page="ringkasan">
+<section id="peta">
+  <h2>Peta pasar · perubahan <span id="hmLbl">1H</span></h2><span class="ph" id="hmH" role="group" aria-label="Periode"></span>
+  <div class="heat" id="heat"></div>
+</section>
+<section id="pasar">
+  <h2>Pasar &amp; makro</h2><span class="ph">120 hari bursa · 1H</span>
+  <div class="spk" id="spk"></div>
+</section>
+</div>
 <section id="fokus" data-page="ringkasan">
   <h2>Fokus</h2>
   <p class="lede">Watchlist kamu. Tambah atau hapus dengan ☆ di tabel aset; tersimpan di browser ini.</p>
@@ -537,7 +631,6 @@ function renderHeader(){
   if(R.current)parts.push(`pasar ${R.current} (${pc(regP)})`);if(top&&top.zI>1)parts.push(`narasi ${top.label.toLowerCase()} memanas`);else if(Q.top)parts.push(`makro condong ${Q.top}`);
   $('#headline').textContent=parts.length?parts.join(', '):'Data sebagian belum tersedia';
   const md=$('#mode');md.textContent=m.mode==='demo'?'DATA DEMO (sintetis)':'LIVE';md.className='badge'+(m.mode==='demo'?' demo':'');
-  $('#updated').textContent='Diperbarui '+wib(m.generated_at_utc)+' · harga s/d '+m.price_last;
   const errs=(m.issues||[]).filter(x=>x.level==='error').length,warns=(m.issues||[]).length-errs;
   $('#health').innerHTML=errs?`<a href="#data" class="hot">${errs} error data</a>`:warns?`<a href="#data">${warns} peringatan data</a>`:'Data sehat';
   const k=[
@@ -1321,9 +1414,54 @@ function renderLists(){
   $('#issues').innerHTML=(m.issues||[]).length?m.issues.slice(0,30).map(x=>`<li><span class="${x.level==='error'?'hot':''}" style="white-space:normal">${esc(x.source)}</span><span>${esc(x.msg)}</span></li>`).join(''):'<li><span>OK</span><span>Tidak ada data bolong, basi, atau lonjakan aneh.</span></li>';
 }
 
+/* ---------- terminal chrome: ticker, peta pasar, sparkline, perintah, jam ---------- */
+const HP={'1d':['1H','1 hari',3],'1w':['1MG','1 minggu',6],'1m':['1BL','1 bulan',12],'3m':['3BL','3 bulan',25]};
+let hmP=HP[ls.get('mt_hmp')]?ls.get('mt_hmp'):'1d',hmG=ls.get('mt_hmg')||'Indeks';
+const pct=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+Number(v).toFixed(Math.abs(v)>=100?0:2)+'%';
+function heatBg(v,sc){if(v==null)return '#141414';const t=Math.min(1,Math.abs(v)/sc)**.7;const L=(a,b)=>Math.round(a+(b-a)*t);
+  return v>=0?`rgb(${L(10,24)},${L(38,130)},${L(22,58)})`:`rgb(${L(44,150)},${L(10,24)},${L(12,30)})`}
+function sparkPath(v,W,H){v=(v||[]).filter(x=>x!=null&&isFinite(x));if(v.length<2)return '';const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1;
+  return v.map((x,i)=>(i?'L':'M')+(i/(v.length-1)*W).toFixed(1)+' '+(H-1-(x-lo)/r*(H-2)).toFixed(1)).join('')}
+function renderTape(){const ids=['SPX','NAS100','DJIA','IHSG','NIKKEI','HSI','DAX','FTSE','DXY','USDIDR','EURUSD','USDJPY','XAUUSD','XAGUSD','BRENT','WTI','COPPER','UST10','BTC','ETH'];
+  let as=ids.map(A).filter(Boolean);if(as.length<6)as=D.assets.slice(0,24);
+  const one=as.map(a=>{const c=a.chg?.['1d'];return `<a href="#aset-${esc(a.id)}">${esc(a.id)} <span id="tp-${esc(a.id)}">${fp(live[a.id]??a.last)}</span><i class="${cls(c)}">${pct(c)}</i></a>`}).join('');
+  const el=$('#tape');el.innerHTML=one+one.replace(/ id="tp-[^"]+"/g,'');el.style.setProperty('--tdur',Math.max(40,as.length*4.5)+'s')}
+function renderHeat(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(a)-gidx(b));if(!gs.includes(hmG))hmG=gs[0];
+  $('#hmLbl').textContent=HP[hmP][1];
+  $('#hmH').innerHTML=Object.entries(HP).map(([k,[l]])=>`<button type="button" data-k="${k}" aria-pressed="${k===hmP}">${l}</button>`).join('');
+  const tabs=`<div class="tabs hgrp" role="tablist" aria-label="Kelompok peta">`+gs.map(g=>`<button class="atab" role="tab" type="button" data-g="${esc(g)}" aria-selected="${g===hmG}">${esc(g)}</button>`).join('')+'</div>';
+  const sc=HP[hmP][2],rows=D.assets.filter(a=>grp(a)===hmG);
+  $('#heat').innerHTML=tabs+rows.map(a=>{const c=a.chg||{},v=c[hmP],o=Object.keys(HP).filter(k=>k!==hmP).slice(0,1).map(k=>`${HP[k][0]} ${c[k]==null?'—':(c[k]>0?'+':'')+Number(c[k]).toFixed(1)+'%'}`).join(' ');
+    return `<a class="ht" href="#aset-${esc(a.id)}" style="background:${heatBg(v,sc)}" title="${esc(a.name)}"><b>${esc(a.name)}</b><strong>${pct(v)}</strong><small>${esc(a.id)} ${fp(live[a.id]??a.last)}</small><small>${o}</small></a>`}).join('');
+  $('#hmH').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmP=b.dataset.k;ls.set('mt_hmp',hmP);renderHeat()};
+  $('#heat .hgrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmG=b.dataset.g;ls.set('mt_hmg',hmG);renderHeat()}}
+function renderSpk(){const ids=['SPX','NAS100','DAX','NIKKEI','IHSG','EEM','DXY','EURUSD','USDJPY','USDIDR','XAUUSD','XAGUSD','BRENT','WTI','COPPER','UST10','USHY','BTC','ETH'];
+  let as=ids.map(A).filter(Boolean);if(as.length<4)as=getFocus().map(A).filter(Boolean);
+  $('#spk').innerHTML=as.map(a=>{const c=a.chg?.['1d'],c3=a.chg?.['3m'];const col=c3==null?'var(--ink)':c3>=0?'var(--pos)':'var(--neg)';
+    return `<a class="sr" href="#aset-${esc(a.id)}" title="${esc(a.name)}"><span class="t">${esc(a.id)}</span><span class="num">${fp(live[a.id]??a.last)}</span><svg viewBox="0 0 120 24" preserveAspectRatio="none"><path d="${sparkPath(a.spark,120,24)}" fill="none" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><span class="num ${cls(c)}">${pct(c)}</span></a>`}).join('')}
+function renderChrome(){
+  const m=D.meta||{},errs=(m.issues||[]).filter(x=>x.level==='error');
+  $('#updated').textContent='Data '+(m.price_last||'—')+' · upd '+wib(m.generated_at_utc).replace(/ WIB$/,'');
+  const w=$('#warn');
+  if(m.mode==='demo'){w.hidden=false;w.innerHTML='⚠ Mode demo: data sintetis, bukan harga pasar.'}
+  else if(errs.length){w.hidden=false;w.innerHTML=`⚠ ${esc(errs[0].source)}: ${esc(errs[0].msg)}`+(errs.length>1?` · <a href="#data">+${errs.length-1} lainnya</a>`:'')}
+  else w.hidden=true;
+  $('#cmdList').innerHTML=PAGES.map(p=>`<option value="${p.toUpperCase()}">`).join('')+D.assets.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  renderTape();renderHeat();renderSpk()}
+const CMD={MKT:'ringkasan',RINGKASAN:'ringkasan',HOME:'ringkasan',ALOKASI:'alokasi',ALLOC:'alokasi',PORT:'alokasi',ASET:'aset',KUANT:'kuant',QUANT:'kuant',MAKRO:'makro',MACRO:'makro',LIKUIDITAS:'makro',VOL:'vol',OPSI:'vol',NARASI:'narasi',SENT:'narasi',EVENT:'event',KALENDER:'event',FORECAST:'backtest',BACKTEST:'backtest',KUALITAS:'backtest',DATA:'data'};
+$('#cmd').onsubmit=e=>{e.preventDefault();const q=$('#cmdIn').value.trim().toUpperCase().split(/\s+/)[0];if(!q)return;
+  if(CMD[q])location.hash='p-'+CMD[q];
+  else if(D){const a=D.assets.find(x=>x.id.toUpperCase()===q)||D.assets.find(x=>x.id.toUpperCase().startsWith(q)||x.name.toUpperCase().includes(q));
+    if(a){location.hash='aset-'+a.id}else{$('#cmdIn').value='';$('#cmdIn').placeholder='Tidak ditemukan: '+q;return}}
+  $('#cmdIn').value='';$('#cmdIn').blur()};
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const t=e.target;
+  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){e.preventDefault();$('#cmdIn').focus();return}
+  const a=document.querySelector(`nav [data-key="${e.key}"]`);if(a&&!$('#dlg').open){e.preventDefault();location.hash='p-'+a.dataset.p}});
+const tick=()=>{$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'};tick();setInterval(tick,1000);
+
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
 const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
@@ -1356,7 +1494,7 @@ function connectLive(){
   ws=sock;
   sock.onopen=()=>{sock.send(JSON.stringify({action:'subscribe',params:{symbols:Object.keys(map).join(',')}}));$('#live').textContent='Harga live: tersambung ('+Object.keys(map).length+' simbol)'};
   sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event==='price'&&map[m.symbol]){const id=map[m.symbol];live[id]=+m.price;
-    for(const el of [document.getElementById('px-'+id),document.getElementById('cp-'+id)]){if(el){el.textContent=fp(live[id]);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}}};
+    for(const el of [document.getElementById('px-'+id),document.getElementById('cp-'+id),document.getElementById('tp-'+id)]){if(el){el.textContent=fp(live[id]);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}}};
   sock.onerror=()=>{$('#live').textContent='Harga live: gagal tersambung'};
   sock.onclose=()=>{if(ws===sock){ws=null;setTimeout(connectLive,15000)}};
 }

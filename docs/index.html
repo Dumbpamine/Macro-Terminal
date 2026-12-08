@@ -237,6 +237,25 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
  .sr{grid-template-columns:5.6em auto minmax(40px,1fr) 4.2em;gap:8px;font-size:12.5px}
  h2,h2[style]{letter-spacing:.2em}
 }
+
+/* ===== Kuant 3D ===== */
+.v3g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.v3p{border:1px solid var(--line);background:#000;padding:12px 14px;display:flex;flex-direction:column;min-width:0}
+.v3w{grid-column:1/-1}
+.v3s{font-size:12.5px;margin-bottom:8px}
+.v3c{position:relative;height:400px;border:1px solid #141414;background:radial-gradient(ellipse at 50% 40%,#0b0b0b,#000 70%);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.v3w .v3c{height:460px}
+.v3c canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline:0}
+.v3c canvas:active{cursor:grabbing}.v3c canvas:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.v3k{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:3px;z-index:1}
+.v3k button{all:unset;box-sizing:border-box;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);background:#050505;color:var(--mute);font-size:13px;cursor:pointer;font-family:var(--mono)}
+.v3k button:hover{color:#fff;border-color:var(--brand)}.v3k button[aria-pressed=true]{color:#fff;background:var(--brand);border-color:var(--brand)}.v3k button:focus-visible{outline:2px solid var(--brand)}
+.v3m{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12.5px;text-align:center;padding:20px;pointer-events:none}
+.v3n{font-size:13px;margin:8px 0 0;color:var(--ink)}.v3n:empty{display:none}.v3n b{color:var(--slate);font-weight:600}
+.v3sel{background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:6px 8px;font-size:13px;max-width:100%}
+.v3p .chips{margin-bottom:8px}
+@media(max-width:900px){.v3g{grid-template-columns:minmax(0,1fr)}.v3c,.v3w .v3c{height:340px}}
+@media(max-width:600px){.v3p{padding:10px}.v3c,.v3w .v3c{height:320px}.v3k button{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -256,7 +275,7 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   </div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
-  <a href="#p-ringkasan" data-p="ringkasan" data-key="F1"><b>F1</b>MKT</a><a href="#p-alokasi" data-p="alokasi" data-key="F2"><b>F2</b>ALOKASI</a><a href="#p-aset" data-p="aset" data-key="F3"><b>F3</b>ASET</a><a href="#p-kuant" data-p="kuant" data-key="F4"><b>F4</b>KUANT</a><a href="#p-makro" data-p="makro" data-key="F5"><b>F5</b>MAKRO</a><a href="#p-vol" data-p="vol" data-key="F6"><b>F6</b>VOL</a><a href="#p-narasi" data-p="narasi" data-key="F7"><b>F7</b>NARASI</a><a href="#p-event" data-p="event" data-key="F8"><b>F8</b>EVENT</a><a href="#p-backtest" data-p="backtest" data-key="F9"><b>F9</b>FORECAST</a><a href="#p-data" data-p="data" data-key="F10"><b>F10</b>DATA</a>
+  <a href="#p-ringkasan" data-p="ringkasan" data-key="F1"><b>F1</b>MKT</a><a href="#p-alokasi" data-p="alokasi" data-key="F2"><b>F2</b>ALOKASI</a><a href="#p-aset" data-p="aset" data-key="F3"><b>F3</b>ASET</a><a href="#p-kuant" data-p="kuant" data-key="F4"><b>F4</b>KUANT</a><a href="#p-makro" data-p="makro" data-key="F5"><b>F5</b>MAKRO</a><a href="#p-vol" data-p="vol" data-key="F6"><b>F6</b>VOL</a><a href="#p-narasi" data-p="narasi" data-key="F7"><b>F7</b>NARASI</a><a href="#p-event" data-p="event" data-key="F8"><b>F8</b>EVENT</a><a href="#p-backtest" data-p="backtest" data-key="F9"><b>F9</b>FORECAST</a><a href="#p-data" data-p="data" data-key="F10"><b>F10</b>DATA</a><a href="#p-3d" data-p="3d" data-key="F11"><b>F11</b>3D</a>
 </div></nav>
 <main class="wrap">
 <div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
@@ -551,6 +570,46 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   <h2>Kebersihan data harga</h2>
   <p class="lede" id="dqLede">Harga Yahoo dibersihkan sebelum masuk model: tick salah yang langsung berbalik, harga ≤ 0, harga basi yang berulang, dan baris akhir pekan dibuang (tidak diisi tebakan). Harga ETF memakai Adj Close supaya dividen/kupon ikut dihitung.</p>
   <div class="scroll"><table id="dqTbl"></table></div>
+</section>
+<section id="kuant3d" data-page="3d">
+  <h2>Kuant 3D</h2><span class="ph">geser = putar · +/− = zoom</span>
+  <p class="lede" id="v3Lede">Lima tampilan 3D dari data model yang sama dengan tab lain. Geser grafik ke kiri/kanan untuk memutar (di HP: geser horizontal, scroll halaman tetap jalan), tombol ▲▼ untuk sudut pandang, +/− untuk zoom. Arahkan kursor atau ketuk titik untuk angka persisnya.</p>
+  <div class="v3g">
+    <div class="v3p v3w">
+      <h3>Efficient frontier × likuiditas</h3>
+      <p class="lede v3s">Return tertinggi yang bisa dicapai di tiap tingkat volatilitas (portofolio long-only + kas, batas per aset sama dengan tab Alokasi), digeser sepanjang skenario Global Liquidity Index. Garis putih = kondisi likuiditas sekarang, titik putih = portofolio alokasi sekarang.</p>
+      <div class="v3c" id="v3Front"></div>
+      <p class="v3n" id="v3FrontN"></p>
+    </div>
+    <div class="v3p">
+      <h3>Korelasi antar aset</h3>
+      <div class="chips" id="v3CorrW" role="group" aria-label="Jendela korelasi"></div>
+      <div class="v3c" id="v3Corr"></div>
+      <div class="legend"><span><i style="background:#ff3b5c"></i>Korelasi positif (bergerak bersama)</span><span><i style="background:#00e5ff"></i>Negatif (saling meredam)</span></div>
+      <p class="v3n" id="v3CorrN"></p>
+    </div>
+    <div class="v3p">
+      <h3>Peta aset 3D</h3>
+      <div class="chips" id="v3SpP" role="group" aria-label="Sumbu"></div>
+      <div class="v3c" id="v3Sp"></div>
+      <div class="legend" id="v3SpL"></div>
+      <p class="v3n" id="v3SpN"></p>
+    </div>
+    <div class="v3p">
+      <h3>Distribusi Monte Carlo 63 hari</h3>
+      <div class="modal" style="margin:0 0 8px"><label for="v3McA">Aset</label><select id="v3McA" class="v3sel"></select></div>
+      <div class="v3c" id="v3Mc"></div>
+      <div class="legend"><span><i style="background:var(--slate)"></i>Kepadatan peluang harga</span><span><i style="background:var(--amber)"></i>Persentil 5 / 95</span><span><i style="background:var(--ink)"></i>Median</span></div>
+      <p class="v3n" id="v3McN"></p>
+    </div>
+    <div class="v3p" id="v3IvBox">
+      <h3>Permukaan volatilitas implisit</h3>
+      <p class="lede v3s">IV at-the-money per jatuh tempo (7–91 hari) untuk ETF proxy tiap aset, diurutkan dari IV 30 hari terendah ke tertinggi.</p>
+      <div class="v3c" id="v3Iv"></div>
+      <p class="v3n" id="v3IvN"></p>
+    </div>
+  </div>
+  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Frontier:</b> expected return kondisional likuiditas dari regresi per aset yang sama dengan tab Alokasi (E[r] = a + b·GLI + c·momentum likuiditas, Newey-West + James-Stein), kovarians 3 tahun mingguan dengan korelasi di-shrink 50% untuk optimasi dan kovarians mentah untuk mengukur volatilitas; tiap titik = solusi mean-variance Markowitz (1952, <i>Journal of Finance</i>) untuk satu tingkat toleransi risiko, dibatasi long-only dan maksimum per aset. <b>Korelasi:</b> Pearson return log mingguan, pasangan lengkap saja. <b>Distribusi:</b> kepadatan split-normal di skala log yang dicocokkan ke persentil 5/25/50/75/95 hasil simulasi (FHS / regime MC) di tab Aset. Semua dihitung ulang di browser dari data run terakhir.</p>
 </section>
 </main>
 <footer class="wrap brandfoot"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span>Dumbpamine · Macro Terminal</span></footer>
@@ -1213,7 +1272,7 @@ function longrun(G,ports,o){
       const rows=summarize(Wy,My,null);rows.forEach((r,j)=>r.p_ls_win=R(win[j]/paths,4));dcaOut.push({months:m,years:rows})}}
   return {paths,years,block,hist_weeks:Nh,hist_start:G.dates[start],rf:R(rfw*52*100,2),main,ports:res,dca:dcaOut};
 }
-return {prep,simulate,vol,longrun,kellyFrac};
+return {prep,simulate,vol,longrun,kellyFrac,cov,optimize,matvec};
 })();
 
 /* ---------- alokasi ---------- */
@@ -1448,7 +1507,301 @@ function renderChrome(){
   else w.hidden=true;
   $('#cmdList').innerHTML=PAGES.map(p=>`<option value="${p.toUpperCase()}">`).join('')+D.assets.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
   renderTape();renderHeat();renderSpk()}
-const CMD={MKT:'ringkasan',RINGKASAN:'ringkasan',HOME:'ringkasan',ALOKASI:'alokasi',ALLOC:'alokasi',PORT:'alokasi',ASET:'aset',KUANT:'kuant',QUANT:'kuant',MAKRO:'makro',MACRO:'makro',LIKUIDITAS:'makro',VOL:'vol',OPSI:'vol',NARASI:'narasi',SENT:'narasi',EVENT:'event',KALENDER:'event',FORECAST:'backtest',BACKTEST:'backtest',KUALITAS:'backtest',DATA:'data'};
+/* ---------- Kuant 3D: mesin kanvas kecil (proyeksi perspektif + painter's algorithm), tanpa library ---------- */
+const V3=(()=>{
+  const RM=matchMedia('(prefers-reduced-motion:reduce)');
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const ramp=stops=>{const S=stops.map(hex);return t=>{t=Math.max(0,Math.min(1,isFinite(t)?t:0))*(S.length-1);const i=Math.min(S.length-2,Math.floor(t)),f=t-i,a=S[i],b=S[i+1];
+    return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(',')})`}};
+  const views=new Set();let mono=null;const MONO=()=>mono||(mono=css('--mono'));
+  let raf=0;
+  function loop(){raf=0;let any=false;
+    for(const v of views){if(v.spin&&v.vis&&!document.hidden&&!RM.matches&&v.el.isConnected){v.yaw+=0.0035;v.draw();any=true}}
+    if(any)raf=requestAnimationFrame(loop)}
+  const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+  document.addEventListener('visibilitychange',kick);
+  const io=new IntersectionObserver(es=>{for(const e of es){const v=e.target._v3;if(v){v.vis=e.isIntersecting;if(v.vis)kick()}}});
+  /* host: elemen .v3c; o: {label, yaw, pitch, axes:{x,y,z:{t,ticks:[[pos,label]]}}, tip(h)->html, click(h)} */
+  function make(host,o){
+    if(host._v3)return host._v3.set(o);
+    host.innerHTML=`<canvas tabindex="0" role="img"></canvas><div class="v3k"><button type="button" data-a="zi" aria-label="Perbesar">+</button><button type="button" data-a="zo" aria-label="Perkecil">−</button><button type="button" data-a="up" aria-label="Lihat dari atas">▲</button><button type="button" data-a="dn" aria-label="Lihat dari samping">▼</button><button type="button" data-a="sp" aria-label="Putar otomatis">⟳</button><button type="button" data-a="rs" aria-label="Reset sudut">⌂</button></div><div class="v3m" hidden></div>`;
+    const cv=host.querySelector('canvas'),ctx=cv.getContext('2d'),msg=host.querySelector('.v3m');
+    const v={el:host,yaw:-0.75,pitch:0.42,zoom:1,spin:!RM.matches,vis:false,items:[],hits:[],hot:null,o:{},w:0,h:0};
+    host._v3=v;
+    v.set=o2=>{v.o=o2;v.items=o2.items||[];v.hot=null;cv.setAttribute('aria-label',o2.label||'Grafik 3D');msg.hidden=!o2.msg;msg.textContent=o2.msg||'';
+      if(o2.reset||v.o0!==o2.key){v.o0=o2.key;v.yaw=o2.yaw??-0.75;v.pitch=o2.pitch??0.42;v.zoom=1}v.draw();return v};
+    const spinBtn=host.querySelector('[data-a=sp]');
+    const setSpin=on=>{v.spin=on;spinBtn.setAttribute('aria-pressed',on);if(on)kick()};
+    setSpin(v.spin);
+    host.querySelector('.v3k').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
+      if(a==='zi')v.zoom=Math.min(2.6,v.zoom*1.2);else if(a==='zo')v.zoom=Math.max(0.5,v.zoom/1.2);
+      else if(a==='up')v.pitch=Math.min(1.5,v.pitch+0.18);else if(a==='dn')v.pitch=Math.max(-0.05,v.pitch-0.18);
+      else if(a==='sp')setSpin(!v.spin);else if(a==='rs'){v.yaw=v.o.yaw??-0.75;v.pitch=v.o.pitch??0.42;v.zoom=1}
+      v.draw()};
+    cv.onkeydown=e=>{const k=e.key,m={ArrowLeft:[-0.12,0],ArrowRight:[0.12,0],ArrowUp:[0,0.1],ArrowDown:[0,-0.1]}[k];
+      if(m){e.preventDefault();setSpin(false);v.yaw+=m[0];v.pitch=Math.max(-0.05,Math.min(1.5,v.pitch+m[1]));v.draw()}
+      else if(k==='+'||k==='='){v.zoom=Math.min(2.6,v.zoom*1.2);v.draw()}else if(k==='-'){v.zoom=Math.max(0.5,v.zoom/1.2);v.draw()}};
+    let drag=null;
+    cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,mv:0,t:e.pointerType};if(e.pointerType==='mouse')cv.setPointerCapture(e.pointerId)};
+    cv.onpointermove=e=>{
+      if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.mv+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+        if(drag.mv>4){setSpin(false);v.yaw-=dx*0.009;if(drag.t==='mouse')v.pitch=Math.max(-0.05,Math.min(1.5,v.pitch+dy*0.007));hideTip();v.hot=null;v.draw();return}}
+      if(e.pointerType==='mouse')hover(e)};
+    const end=e=>{if(drag&&drag.mv<=4&&e.type==='pointerup'){hover(e);if(v.hot&&v.o.click)v.o.click(v.hot.d)}drag=null};
+    cv.onpointerup=end;cv.onpointercancel=end;
+    cv.onpointerleave=e=>{if(e.pointerType==='mouse'){hideTip();if(v.hot){v.hot=null;v.draw()}}};
+    function hover(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=e.pointerType==='mouse'?16:24;
+      for(const h of v.hits){const d=Math.hypot(h.sx-x,h.sy-y);if(d<bd){bd=d;best=h}}
+      const ch=best!==v.hot;v.hot=best;
+      if(best&&v.o.tip)showTip(e,v.o.tip(best.d));else hideTip();
+      if(ch)v.draw()}
+    /* proyeksi: yaw di sekitar sumbu z, lalu pitch; kedalaman besar = jauh */
+    function P(p){const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw),cp=Math.cos(v.pitch),sp=Math.sin(v.pitch);
+      const x1=p[0]*cy-p[1]*sy,y1=p[0]*sy+p[1]*cy,dep=y1*cp-p[2]*sp,up=y1*sp+p[2]*cp,f=5/(5+dep),S=Math.min(v.w*(v.w<500?0.23:0.27),v.h*0.3)*v.zoom;
+      return [(v.w-36)/2+x1*f*S,v.h*0.46-up*f*S,dep,f]}
+    v.P=P;
+    v.draw=()=>{
+      const dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+      if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+      v.w=w;v.h=h;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      const L=[],top=[];v.hits=[];
+      axes(L,top);
+      for(const it of v.items){
+        if(it.t==='q'){const q=it.p.map(P);L.push({z:q.reduce((s,a)=>s+a[2],0)/q.length+(it.zb||0),f(){ctx.beginPath();q.forEach((a,i)=>i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1]));ctx.closePath();
+          if(it.fill){ctx.globalAlpha=it.a??1;ctx.fillStyle=it.fill;ctx.fill();ctx.globalAlpha=1}if(it.stroke){ctx.strokeStyle=it.stroke;ctx.lineWidth=it.lw||0.6;ctx.stroke()}}})}
+        else if(it.t==='l'){const q=it.p.map(P);L.push({z:q.reduce((s,a)=>s+a[2],0)/q.length-(it.zb||0),f(){ctx.beginPath();q.forEach((a,i)=>i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1]));
+          ctx.strokeStyle=it.c;ctx.lineWidth=it.w||1;ctx.globalAlpha=it.a??1;if(it.dash)ctx.setLineDash(it.dash);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}})}
+        else if(it.t==='p'){const a=P(it.p);const hh={sx:a[0],sy:a[1],d:it.d};if(it.d)v.hits.push(hh);
+          if(it.r)L.push({z:a[2]-0.001-(it.zb||0),f(){const r=it.r*a[3]*(v.hot===hh?1.7:1);ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.fillStyle=it.c;ctx.fill();ctx.strokeStyle=v.hot===hh?'#fff':'#000';ctx.lineWidth=v.hot===hh?1.5:0.8;ctx.stroke()}})}
+        else if(it.t==='tx'){const a=P(it.p);top.push(()=>{ctx.font=`${it.b?'700 ':''}${it.s||11}px ${MONO()}`;ctx.fillStyle=it.c||'#8c8c8c';ctx.textAlign=it.al||'center';ctx.textBaseline='middle';
+          if(it.bg){const m=ctx.measureText(it.s0||it.v).width;ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(a[0]+(it.dx||0)-(it.al==='left'?2:m/2+3),a[1]+(it.dy||0)-8,m+6,16);ctx.fillStyle=it.c||'#8c8c8c'}
+          ctx.fillText(it.v,a[0]+(it.dx||0),a[1]+(it.dy||0))})}}
+      L.sort((a,b)=>b.z-a.z);for(const it of L)it.f();
+      for(const f of top)f();
+      if(v.hot&&!v.hot.d.noRing){ctx.beginPath();ctx.arc(v.hot.sx,v.hot.sy,7,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke()}
+    };
+    /* kotak sumbu: lantai + dua dinding belakang (dipilih menurut sudut pandang), label tick di tepi depan */
+    function axes(L,top){
+      const A=v.o.axes;if(!A)return;
+      const far=(i,s)=>{const p=[0,0,0];p[i]=s;return P(p)[2]};
+      const xw=far(0,1)>far(0,-1)?1:-1,yw=far(1,1)>far(1,-1)?1:-1,zf=A.zfloor??-1;
+      const ln=(a,b,c,w=0.6)=>L.push({z:Math.max(P(a)[2],P(b)[2])+0.5,f(){const p=P(a),q=P(b);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}});
+      const G='#1c1c1c',E='#3a3a3a';
+      for(const [t] of A.x.ticks){ln([t,-1,zf],[t,1,zf],G);ln([t,yw,-1],[t,yw,1],G)}
+      for(const [t] of A.y.ticks){ln([-1,t,zf],[1,t,zf],G);ln([xw,t,-1],[xw,t,1],G)}
+      for(const [t] of A.z.ticks){ln([-1,yw,t],[1,yw,t],G);ln([xw,-1,t],[xw,1,t],G)}
+      ln([-1,-yw,zf],[1,-yw,zf],E,1);ln([-xw,-1,zf],[-xw,1,zf],E,1);ln([xw,-yw,-1],[xw,-yw,1],E,1);
+      const font=v.w<480?10:11,tx=(p,s,al,c,b)=>{const a=P(p);top.push(()=>{ctx.font=`${b?'700 ':''}${font}px ${MONO()}`;ctx.fillStyle=c||'#8c8c8c';ctx.textAlign='center';ctx.textBaseline='middle';const m=ctx.measureText(s).width/2+2;ctx.fillText(s,Math.max(m,Math.min(v.w-38-m,a[0])),a[1])})};
+      const thin=(T,n)=>{if(T.length<=n)return T;const k=Math.ceil(T.length/n);return T.filter((_,i)=>i%k===0)};
+      const nT=v.w<480?5:8;
+      for(const [t,s] of thin(A.x.ticks,A.x.n||nT))tx([t,-yw*1.16,zf],s);
+      for(const [t,s] of thin(A.y.ticks,A.y.n||nT))tx([-xw*1.16,t,zf],s);
+      const zx=xw,zy=-yw;for(const [t,s] of A.z.ticks)tx([zx*1.08,zy*1.08,t],s,'center');
+      tx([0,-yw*1.42,zf],A.x.t,'center','#d0d0d0',1);tx([-xw*1.42,0,zf],A.y.t,'center','#d0d0d0',1);tx([zx*1.08,zy*1.08,1.2],A.z.t,'center','#d0d0d0',1);
+    }
+    new ResizeObserver(()=>v.draw()).observe(host);io.observe(host);views.add(v);kick();
+    return v.set(o);
+  }
+  /* skala linear data → [-1,1] dan tick yang rapi */
+  function scale(lo,hi,n=5,fmt=x=>x){if(!(hi>lo)){hi=lo+1}
+    const span=hi-lo,st0=span/n,mag=10**Math.floor(Math.log10(st0)),st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=st0)||10*mag;
+    const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,f=x=>(x-a)/(b-a)*2-1,ticks=[];
+    for(let x=a;x<=b+st*1e-6;x+=st)ticks.push([f(x),fmt(+x.toFixed(10))]);
+    return {f,ticks,lo:a,hi:b}}
+  /* permukaan grid Z[i][j] (sudah di [-1,1]) → quad berwarna */
+  function surface(items,X,Y,Z,col,o={}){
+    for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++){const z=[Z[i][j],Z[i+1][j],Z[i+1][j+1],Z[i][j+1]];if(z.some(v=>v==null||!isFinite(v)))continue;
+      items.push({t:'q',p:[[X[i],Y[j],z[0]],[X[i+1],Y[j],z[1]],[X[i+1],Y[j+1],z[2]],[X[i],Y[j+1],z[3]]],fill:col((z[0]+z[1]+z[2]+z[3])/4),stroke:o.stroke||'rgba(0,0,0,.55)',lw:0.5,a:o.a??0.92})}}
+  return {make,scale,ramp,surface};
+})();
+
+const V3S={corrW:+ls.get('mt_v3cw')||156,sp:ls.get('mt_v3sp')||'rr',mc:null,front:null};
+function render3D(){
+  if(page!=='3d'||!D)return;
+  for(const f of [v3Front,v3Corr,v3Scatter,v3Mc,v3Iv]){try{f()}catch(e){console.error(f.name,e)}}
+}
+const v3Ramp=V3.ramp(['#06222a','#0a6c80','#00e5ff','#b6f7ff','#ffb000']);
+
+/* 1. efficient frontier × skenario likuiditas, dihitung dari mesin alokasi (data/alloc_*.json) */
+function v3Front(){
+  const host=$('#v3Front'),Al=D.allocation;
+  if(!Al||!Al.engine){V3.make(host,{msg:'Frontier butuh data alokasi; belum tersedia di run ini.',items:[]});$('#v3FrontN').textContent='';return}
+  if(V3S.front&&V3S.front.stamp===stamp)return v3FrontDraw(V3S.front);
+  V3.make(host,{msg:'Menghitung frontier untuk 9 skenario likuiditas…',items:[]});
+  if(V3S.frontBusy===stamp)return;V3S.frontBusy=stamp;
+  alEngine().then(G=>{
+    if(!G){V3.make(host,{msg:ALX.err||'Data alokasi gagal dimuat.',items:[]});V3S.frontBusy=null;return}
+    const i=G.fit_idx[G.fit_idx.length-1],F=G.fits[G.fpos.get(i)],p=Al.params||{},cap=p.cap??0.25,rf=G.rf[i]*52,x=G.S[i];
+    const gNow=isNaN(x[0])?0:x[0],mom=isNaN(x[1])?0:x[1];
+    let cols=G.ids.map((_,k)=>k).filter(k=>F[k]&&!isNaN(G.rw[k][i]));
+    const vk=new Map(cols.map(k=>[k,ALG.vol(G,i,k)]));cols=cols.filter(k=>vk.get(k)>0);
+    const mu4=(k,g)=>F[k][0]+F[k][1]*g+F[k][2]*mom;
+    const held=new Set((Al.assets||[]).filter(a=>a.w>0).map(a=>G.ids.indexOf(a.id)).filter(k=>cols.includes(k)));
+    const srk=k=>(mu4(k,gNow)*13-rf)/vk.get(k);
+    cols=[...held,...cols.filter(k=>!held.has(k)).sort((a,b)=>srk(b)-srk(a))].slice(0,Math.max(30,held.size));
+    const C=ALG.cov(G,i,cols),Cr=ALG.cov(G,i,cols,G.params.cov_win,0);
+    const Gs=[-2,-1.5,-1,-0.5,0,0.5,1,1.5,2],K=[0.02,0.04,0.07,0.1,0.14,0.2,0.28,0.4,0.55,0.75,1,1.4,2,3,5,9,20];
+    const rows=[];let gi=0;
+    const pv=(w,mu)=>{const Cw=ALG.matvec(Cr,w);return [Math.sqrt(w.reduce((s,v,j)=>s+v*Cw[j],0))*100,(rf+w.reduce((s,v,j)=>s+v*mu[j],0))*100]};
+    const step=()=>{
+      if(gi<Gs.length){const g=Gs[gi++],mu=cols.map((k,j)=>mu4(k,g)*13+C[j][j]/2-rf);
+        const pts=[[0,rf*100]];for(const kp of K){const w=ALG.optimize(mu,C,kp,cap,1);if(w.some(v=>v>0))pts.push(pv(w,mu))}
+        rows.push({g,pts});setTimeout(step,0);return}
+      let port=null;const W=cols.map(k=>{const a=(Al.assets||[]).find(a=>a.id===G.ids[k]);return a?a.w:0});
+      if(W.some(v=>v>0)){const mu=cols.map((k,j)=>mu4(k,gNow)*13+C[j][j]/2-rf);port=pv(W,mu)}
+      V3S.front={stamp,rows,gNow,port,rf:rf*100,n:cols.length};V3S.frontBusy=null;if(page==='3d')v3FrontDraw(V3S.front)};
+    step();
+  });
+}
+function v3FrontDraw(R){
+  const host=$('#v3Front');
+  /* frontier tiap skenario: amplop atas (vol, return), diinterpolasi ke grid vol bersama */
+  const vmax=Math.min(40,Math.max(...R.rows.map(r=>Math.max(...r.pts.map(p=>p[0]))))),NV=22,VG=[...Array(NV)].map((_,j)=>vmax*j/(NV-1));
+  const env=pts=>pts.slice().sort((a,b)=>a[0]-b[0]).reduce((acc,p)=>{if(!acc.length||p[1]>acc[acc.length-1][1])acc.push(p);return acc},[]);
+  const at=(E,v)=>{if(v<=E[0][0])return E[0][1];for(let j=1;j<E.length;j++)if(v<=E[j][0]){const a=E[j-1],b=E[j];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]||1)}return E[E.length-1][1]};
+  const Zr=R.rows.map(r=>{const E=env(r.pts),mx=E[E.length-1][0];return VG.map(v=>v<=mx+1e-9?at(E,v):null)});
+  const flat=Zr.flat().filter(v=>v!=null);
+  const sx=V3.scale(0,vmax,5,v=>v+'%'),sy=V3.scale(-2,2,4,v=>(v>0?'+':'')+v+'σ'),sz=V3.scale(Math.min(...flat),Math.max(...flat),4,v=>v+'%');
+  const X=VG.map(sx.f),Y=R.rows.map(r=>sy.f(r.g)),Z=Zr.map(r=>r.map(v=>v==null?null:sz.f(v)));
+  /* transpose: surface(X=vol, Y=g) */
+  const Zt=X.map((_,a)=>Y.map((_,b)=>Z[b][a]));
+  const items=[],col=t=>v3Ramp((t+1)/2);
+  V3.surface(items,X,Y,Zt,col);
+  for(let b=0;b<Y.length;b++)for(let a=0;a<X.length;a+=3)if(Zr[b][a]!=null)items.push({t:'p',p:[X[a],Y[b],Z[b][a]],d:{noRing:false,v:VG[a],g:R.rows[b].g,r:Zr[b][a]}});
+  /* garis kondisi sekarang */
+  const gN=Math.max(-2,Math.min(2,R.gNow)),now=[];
+  let lo=0;while(lo<R.rows.length-2&&R.rows[lo+1].g<gN)lo++;const fr=(gN-R.rows[lo].g)/(R.rows[lo+1].g-R.rows[lo].g);
+  const Znow=VG.map((_,a)=>{const p=Zr[lo][a],q=Zr[lo+1][a];return p==null||q==null?null:p+(q-p)*fr});
+  for(let a=0;a<VG.length-1;a++)if(Znow[a]!=null&&Znow[a+1]!=null)items.push({t:'l',p:[[X[a],sy.f(gN),sz.f(Znow[a])+0.01],[X[a+1],sy.f(gN),sz.f(Znow[a+1])+0.01]],c:'#fff',w:2.2,zb:0.05});
+  if(R.port&&R.port[0]<=sx.hi){const pp=[sx.f(R.port[0]),sy.f(gN),sz.f(R.port[1])];
+    items.push({t:'l',p:[pp,[pp[0],pp[1],-1]],c:'#fff',w:1,dash:[3,3],a:0.7},{t:'p',p:pp,r:5.5,c:'#fff',zb:9,d:{port:1,v:R.port[0],r:R.port[1]}},{t:'tx',p:pp,v:'PORTOFOLIO',s:10,c:'#fff',b:1,dy:-14,bg:1})}
+  V3.make(host,{key:'front',label:`Permukaan efficient frontier: return maksimum per volatilitas dan skenario likuiditas, ${R.n} aset`,yaw:-0.95,pitch:0.38,items,
+    axes:{x:{t:'VOLATILITAS',ticks:sx.ticks},y:{t:'GLI',ticks:sy.ticks},z:{t:'E[RETURN]/THN',ticks:sz.ticks}},
+    tip:d=>d.port?`<b>Portofolio alokasi sekarang</b><br>Volatilitas ${nf(d.v,1)}% · E[return] ${nf(d.r,1)}%/thn`:`<b>GLI ${sg(d.g,1)}σ</b><br>Volatilitas ${nf(d.v,1)}%<br>Return maksimum ${nf(d.r,1)}%/thn`});
+  const at10=r=>{const j=VG.findIndex(v=>v>=10);return j<0?null:r[j]},r10=at10(Znow),lo10=at10(Zr[0]),hi10=at10(Zr[Zr.length-1]);
+  $('#v3FrontN').innerHTML=r10==null?'':`Di likuiditas sekarang (GLI ${sg(R.gNow,2)}σ), portofolio terbaik dengan volatilitas 10% punya ekspektasi <b>${nf(r10,1)}%/thn</b> (kas ${nf(R.rf,1)}%). Skenario GLI −2σ: ${lo10!=null?nf(lo10,1)+'%':'—'}; GLI +2σ: ${hi10!=null?nf(hi10,1)+'%':'—'}.${R.port?` Portofolio alokasi sekarang: volatilitas ${nf(R.port[0],1)}%, ekspektasi ${nf(R.port[1],1)}%/thn.`:''} Dihitung dari ${R.n} aset dengan Sharpe ex-ante tertinggi plus semua aset yang sedang dipegang.`;
+}
+
+/* 2. korelasi 3D: batang per pasangan aset */
+const V3_CORR=['SPX','NAS100','RUT','DAX','NIKKEI','HSI','IHSG','EEM','XAUUSD','WTI','COPPER','BTC','DXY','USDIDR','UST10','USHY','EMUSD'];
+function v3Corr(){
+  const W=[[52,'1 thn'],[156,'3 thn'],[520,'10 thn']];
+  $('#v3CorrW').innerHTML=W.map(([w,l])=>`<button class="chip" type="button" aria-pressed="${V3S.corrW===w}" data-w="${w}">${l}</button>`).join('');
+  $('#v3CorrW').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{V3S.corrW=+b.dataset.w;ls.set('mt_v3cw',V3S.corrW);v3Corr()});
+  const host=$('#v3Corr');
+  if(!D.allocation?.engine){V3.make(host,{msg:'Korelasi butuh data return mingguan; belum tersedia di run ini.',items:[]});return}
+  if(!ALX.G||ALX.stamp!==stamp){V3.make(host,{msg:'Memuat return mingguan…',items:[]});alEngine().then(G=>{if(G&&page==='3d')v3Corr()});return}
+  const G=ALX.G,T=G.T,ids=V3_CORR.filter(a=>G.ids.includes(a)).slice(0,16),ix=ids.map(a=>G.ids.indexOf(a)),lo=Math.max(0,T-V3S.corrW);
+  const n=ids.length,M=ids.map(()=>new Array(n).fill(null));
+  for(let a=0;a<n;a++)for(let b=a;b<n;b++){const ra=G.rw[ix[a]],rb=G.rw[ix[b]];let k=0,sa=0,sb=0,saa=0,sbb=0,sab=0;
+    for(let t=lo;t<T;t++){const x=ra[t],y=rb[t];if(isNaN(x)||isNaN(y))continue;k++;sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y}
+    if(k>=20){const c=(sab-sa*sb/k)/Math.sqrt((saa-sa*sa/k)*(sbb-sb*sb/k));M[a][b]=M[b][a]=isFinite(c)?c:null}}
+  const items=[],pos=V3.ramp(['#2a0a10','#ff3b5c']),neg=V3.ramp(['#06222a','#00e5ff']),cell=2/n,hw=cell*0.36,zs=v=>v*0.9;
+  const shade=(c,f)=>c.replace(/\d+/g,m=>Math.round(m*f));
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++){const c=M[a][b];if(c==null)continue;
+    const cx=-1+cell*(a+.5),cy=-1+cell*(b+.5),z0=0,z1=zs(c),base=a===b?'rgb(45,45,45)':c>=0?pos(c):neg(-c);
+    const P=(dx,dy,z)=>[cx+dx,cy+dy,z];
+    items.push({t:'q',p:[P(-hw,-hw,z1),P(hw,-hw,z1),P(hw,hw,z1),P(-hw,hw,z1)],fill:base,stroke:'rgba(0,0,0,.6)',lw:.5});
+    for(const [d1,d2,f] of [[[-hw,-hw],[hw,-hw],0.75],[[hw,-hw],[hw,hw],0.6],[[hw,hw],[-hw,hw],0.75],[[-hw,hw],[-hw,-hw],0.6]])
+      items.push({t:'q',p:[P(d1[0],d1[1],z0),P(d2[0],d2[1],z0),P(d2[0],d2[1],z1),P(d1[0],d1[1],z1)],fill:shade(base,f),stroke:'rgba(0,0,0,.5)',lw:.4});
+    if(a!==b)items.push({t:'p',p:[cx,cy,z1],d:{a:ids[a],b:ids[b],c}})}
+  items.push({t:'q',p:[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],stroke:'#3a3a3a',lw:1,zb:0.3});
+  const tk=ids.map((a,i)=>[-1+cell*(i+.5),a]);
+  const wl=W.find(w=>w[0]===V3S.corrW)?.[1]||'';
+  V3.make(host,{key:'corr',label:`Korelasi return mingguan ${wl} antar ${n} aset utama`,yaw:-0.75,pitch:0.55,items,
+    axes:{x:{t:'',ticks:tk,n:v3Small()?6:n},y:{t:'',ticks:tk,n:v3Small()?6:n},z:{t:'KORELASI',ticks:[[-0.9,'−1'],[-0.45,'−0,5'],[0,'0'],[0.45,'+0,5'],[0.9,'+1']]},zfloor:-1},
+    tip:d=>`<b>${esc(d.a)} × ${esc(d.b)}</b><br>Korelasi ${wl}: ${sg(d.c,2)}`,click:d=>{location.hash='aset-'+d.b}});
+  const pr=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(M[a][b]!=null)pr.push([ids[a],ids[b],M[a][b]]);pr.sort((x,y)=>y[2]-x[2]);
+  const sp=ids.indexOf('SPX'),hed=sp<0?[]:ids.map((a,i)=>[a,M[sp][i]]).filter(r=>r[0]!=='SPX'&&r[1]!=null).sort((x,y)=>x[1]-y[1]);
+  const ih=ids.indexOf('IHSG'),ihs=ih<0?[]:ids.map((a,i)=>[a,M[ih][i]]).filter(r=>r[0]!=='IHSG'&&r[1]!=null).sort((x,y)=>y[1]-x[1]);
+  $('#v3CorrN').innerHTML=pr.length?`Paling bergerak bersama (${wl}): <b>${pr.slice(0,3).map(r=>`${esc(r[0])}–${esc(r[1])} ${sg(r[2],2)}`).join(', ')}</b>.${hed.length?` Peredam terbaik untuk S&amp;P 500: ${hed.slice(0,3).map(r=>`${esc(r[0])} ${sg(r[1],2)}`).join(', ')}.`:''}${ihs.length?` IHSG paling dekat dengan ${ihs.slice(0,2).map(r=>`${esc(r[0])} ${sg(r[1],2)}`).join(' dan ')}.`:''}`:'';
+}
+
+/* 3. peta aset 3D: scatter dari model kuant + alokasi */
+const V3_SP={rr:{l:'Risiko · return · skor',x:['vol','VOLATILITAS',v=>v+'%'],y:['mu','E[RETURN]',v=>v+'%'],z:['score','SKOR KUANT',v=>v]},
+  fac:{l:'Momentum · value · carry',x:['tsmom','MOM. TS',v=>v],y:['value','VALUE',v=>v],z:['xsmom','MOM. XS',v=>v]}};
+function v3Scatter(){
+  const host=$('#v3Sp'),Fq=D.factors;
+  $('#v3SpP').innerHTML=Object.entries(V3_SP).map(([k,o])=>`<button class="chip" type="button" aria-pressed="${V3S.sp===k}" data-k="${k}">${o.l}</button>`).join('');
+  $('#v3SpP').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{V3S.sp=b.dataset.k;ls.set('mt_v3sp',V3S.sp);v3Scatter()});
+  if(!Fq?.assets?.length){V3.make(host,{msg:'Model kuant belum jalan di run ini.',items:[]});$('#v3SpL').innerHTML='';return}
+  const al=new Map((D.allocation?.assets||[]).map(a=>[a.id,a])),Pz=V3_SP[V3S.sp]||V3_SP.rr;
+  const rows=Fq.assets.map(f=>{const a=al.get(f.id)||{};return {...f,vol:a.vol_ann??f.vol,mu:a.mu_ann,rating:a.rating,sr:a.sr}})
+    .filter(r=>[Pz.x[0],Pz.y[0],Pz.z[0]].every(k=>r[k]!=null&&isFinite(r[k])));
+  if(rows.length<3){V3.make(host,{msg:'Data belum cukup untuk sumbu ini.',items:[]});return}
+  /* potong ekstrem (crypto) di persentil 2–98 supaya titik lain tidak menumpuk */
+  const rng=k=>{const v=rows.map(r=>r[k]).sort((a,b)=>a-b);return [v[Math.floor(v.length*.02)],v[Math.ceil(v.length*.98)-1]]};
+  const [x0,x1]=rng(Pz.x[0]),[y0,y1]=rng(Pz.y[0]),[z0,z1]=rng(Pz.z[0]);
+  const sx=V3.scale(x0,x1,5,Pz.x[2]),sy=V3.scale(y0,y1,5,Pz.y[2]),sz=V3.scale(z0,z1,4,Pz.z[2]);
+  const cl=v=>Math.max(-1,Math.min(1,v));
+  const groups=[...new Set(rows.map(r=>r.group))].sort(),gc=Object.fromEntries(groups.map((g,i)=>[g,PAL[i%PAL.length]]));
+  const items=[];
+  for(const r of rows){const p=[cl(sx.f(r[Pz.x[0]])),cl(sy.f(r[Pz.y[0]])),cl(sz.f(r[Pz.z[0]]))];
+    items.push({t:'l',p:[p,[p[0],p[1],-1]],c:gc[r.group],w:0.7,a:0.35},{t:'p',p:[p[0],p[1],-1],r:1.3,c:'#333'},{t:'p',p,r:4.2,c:gc[r.group],d:r})}
+  const top=rows.slice().sort((a,b)=>(b.score??-9)-(a.score??-9)).slice(0,4);
+  for(const r of top)items.push({t:'tx',p:[cl(sx.f(r[Pz.x[0]])),cl(sy.f(r[Pz.y[0]])),cl(sz.f(r[Pz.z[0]]))],v:r.id,s:10,c:'#fff',dy:-12,bg:1});
+  V3.make(host,{key:'sp'+V3S.sp,label:`Scatter 3D ${rows.length} aset: ${Pz.x[1]}, ${Pz.y[1]}, ${Pz.z[1]}`,yaw:-0.7,pitch:0.32,items,
+    axes:{x:{t:Pz.x[1],ticks:sx.ticks},y:{t:Pz.y[1],ticks:sy.ticks},z:{t:Pz.z[1],ticks:sz.ticks}},
+    tip:r=>`<b>${esc(r.name)}</b> <span style="color:var(--mute)">${esc(r.id)}</span><br>${r.rating?`Rating ${esc(r.rating)} · `:''}Skor kuant ${sg(r.score)}<br>E[r] ${r.mu!=null?sg(r.mu,1)+'%':'—'} · vol ${nf(r.vol,1)}%<br>Mom TS ${sg(r.tsmom)} · XS ${sg(r.xsmom)} · value ${sg(r.value)}<br><span style="color:var(--mute)">Klik untuk detail</span>`,
+    click:r=>{location.hash='aset-'+r.id}});
+  $('#v3SpL').innerHTML=groups.map(g=>`<span><i style="background:${gc[g]}"></i>${esc(g)} (${rows.filter(r=>r.group===g).length})</span>`).join('');
+  const eff=rows.filter(r=>r.mu!=null&&r.vol>0).sort((a,b)=>b.mu/b.vol-a.mu/a.vol).slice(0,3);
+  $('#v3SpN').innerHTML=V3S.sp==='rr'?`Kanan-belakang-atas = return tinggi dan skor kuant kuat; yang ideal tinggi tapi tidak jauh ke kanan (volatilitas). Return per risiko terbaik sekarang: <b>${eff.map(r=>esc(r.id)).join(', ')}</b>. Skor kuant tertinggi: ${top.map(r=>`${esc(r.id)} ${sg(r.score)}`).join(', ')}.`
+    :`Aset di sudut momentum tinggi + value tinggi jarang muncul (keduanya biasanya berlawanan); kalau ada, sinyalnya saling menguatkan. Skor kuant tertinggi: <b>${top.map(r=>`${esc(r.id)} ${sg(r.score)}`).join(', ')}</b>.`;
+}
+
+/* 4. kepadatan distribusi Monte Carlo (dari persentil fan chart) */
+function v3Mc(){
+  const opts=D.assets.filter(a=>a.fan?.q50?.length>5);
+  const selA=$('#v3McA');
+  if(!opts.length){V3.make($('#v3Mc'),{msg:'Simulasi belum tersedia.',items:[]});return}
+  const want=V3S.mc||ls.get('mt_v3mc')||(typeof sel!=='undefined'&&sel)||getFocus()[0];
+  const cur=opts.find(a=>a.id===want)||opts[0];V3S.mc=cur.id;
+  selA.innerHTML=opts.map(a=>`<option value="${esc(a.id)}"${a.id===cur.id?' selected':''}>${esc(a.id)} · ${esc(a.name)}</option>`).join('');
+  selA.onchange=()=>{V3S.mc=selA.value;ls.set('mt_v3mc',V3S.mc);v3Mc()};
+  const f=cur.fan,days=f.days,N=days.length,dps=[];for(let j=Math.min(5,N-1);j<N;j+=Math.max(1,Math.round(N/20)))dps.push(j);if(dps[dps.length-1]!==N-1)dps.push(N-1);
+  const L=k=>Math.log(f[k][dps[dps.length-1]]);
+  const lo=Math.log(Math.min(...dps.map(j=>f.q05[j]))),hi=Math.log(Math.max(...dps.map(j=>f.q95[j]))),pad=(hi-lo)*0.25,y0=lo-pad,y1=hi+pad,NY=36;
+  const YG=[...Array(NY)].map((_,i)=>y0+(y1-y0)*i/(NY-1));
+  const dens=j=>{const m=Math.log(f.q50[j]),sl=((m-Math.log(f.q05[j]))/1.645+(m-Math.log(f.q25[j]))/0.674)/2,sr=((Math.log(f.q95[j])-m)/1.645+(Math.log(f.q75[j])-m)/0.674)/2,k=2/(Math.sqrt(2*Math.PI)*(sl+sr));
+    return YG.map(y=>{const s=y<m?sl:sr;return s>0?k*Math.exp(-((y-m)**2)/(2*s*s)):0})};
+  const Dn=dps.map(j=>dens(j).map(v=>Math.sqrt(v))),dmax=Math.max(...Dn.flat())||1;
+  const fp0=v=>{const p=Math.exp(v);return p>=1000?Math.round(p).toLocaleString('id-ID'):p>=10?p.toFixed(1):p.toPrecision(3)};
+  const sx=V3.scale(0,days[N-1],5,v=>v?v+'h':''),Y=YG.map(y=>(y-y0)/(y1-y0)*2-1),X=dps.map(j=>sx.f(days[j]));
+  const yt=[0,.25,.5,.75,1].map(t=>[t*2-1,fp0(y0+(y1-y0)*t)]);
+  const items=[];
+  V3.surface(items,X,Y,Dn.map(r=>r.map(v=>v/dmax*1.9-1)),t=>v3Ramp((t+1)/2*0.85),{a:0.9});
+  const yl=v=>(Math.log(v)-y0)/(y1-y0)*2-1,path=(k,c,w)=>{for(let a=0;a<dps.length-1;a++)items.push({t:'l',p:[[X[a],yl(f[k][dps[a]]),-1],[X[a+1],yl(f[k][dps[a+1]]),-1]],c,w,zb:0.2})};
+  path('q05','#ffb000',1.4);path('q95','#ffb000',1.4);path('q50','#f2f2f2',1.6);
+  items.push({t:'l',p:[[-1,yl(f.q50[0]),-1],[1,yl(f.q50[0]),-1]],c:'#5c5c5c',w:1,dash:[4,4]});
+  for(let a=0;a<dps.length;a+=2){const j=dps[a],r=Dn[a],im=r.indexOf(Math.max(...r));items.push({t:'p',p:[X[a],Y[im],r[im]/dmax*1.9-1],d:{noRing:false,j,day:days[j],q05:f.q05[j],q50:f.q50[j],q95:f.q95[j]}})}
+  V3.make($('#v3Mc'),{key:'mc'+cur.id,label:`Kepadatan distribusi harga ${cur.name} sampai ${days[N-1]} hari bursa`,yaw:-0.55,pitch:0.4,items,
+    axes:{x:{t:'HARI KE DEPAN',ticks:sx.ticks},y:{t:'HARGA',ticks:yt},z:{t:'KEPADATAN (√)',ticks:[[-1,''],[0.9,'tinggi']]}},
+    tip:d=>`<b>Hari ke-${d.day}</b><br>Median ${fp0(Math.log(d.q50))}<br>Rentang 90%: ${fp0(Math.log(d.q05))} – ${fp0(Math.log(d.q95))}`});
+  const last=f.q50[0],chg=v=>sg((v/last-1)*100,1)+'%';
+  $('#v3McN').innerHTML=`${esc(cur.name)} dalam ${days[N-1]} hari bursa: median <b>${fp0(L('q50'))}</b> (${chg(f.q50[N-1])}), rentang 90% ${fp0(L('q05'))} sampai ${fp0(L('q95'))} (${chg(f.q05[N-1])} / ${chg(f.q95[N-1])}). Gunung makin pendek dan lebar ke belakang = ketidakpastian membesar seiring waktu.${f.src?` Model: ${f.src==='fhs'?'Filtered Historical Simulation':f.src==='mc'?'Monte Carlo regime-switching':esc(String(f.src))}. Tinggi permukaan = akar kepadatan supaya ekor distribusi tetap terlihat.`:''}`;
+}
+
+/* 5. permukaan IV: jatuh tempo × aset */
+function v3Iv(){
+  const box=$('#v3IvBox'),rows=D.assets.filter(a=>(a.options?.term||[]).filter(t=>t.iv>0).length>=3);
+  box.hidden=rows.length<3;if(box.hidden)return;
+  const dte=[7,14,21,30,63,91],iv=(a,d)=>{const T=a.options.term.filter(t=>t.iv>0).sort((x,y)=>x.dte-y.dte);if(d<=T[0].dte)return T[0].iv;
+    for(let j=1;j<T.length;j++)if(d<=T[j].dte){const p=T[j-1],q=T[j];return p.iv+(q.iv-p.iv)*(d-p.dte)/(q.dte-p.dte)}return T[T.length-1].iv};
+  const R=rows.map(a=>({a,v:dte.map(d=>iv(a,d))})).sort((x,y)=>x.v[3]-y.v[3]);
+  const all=R.flatMap(r=>r.v),sz=V3.scale(Math.min(...all),Math.max(...all),4,v=>v+'%'),X=dte.map(d=>d/91*2-1),n=R.length,Y=R.map((_,i)=>-1+2*i/(n-1));
+  const items=[];V3.surface(items,X,Y,X.map((_,a)=>R.map(r=>sz.f(r.v[a]))),t=>v3Ramp((t+1)/2));
+  for(let i=0;i<n;i++)for(let a=0;a<dte.length;a++)items.push({t:'p',p:[X[a],Y[i],sz.f(R[i].v[a])],d:{id:R[i].a.id,name:R[i].a.name,etf:R[i].a.options.etf,d:dte[a],iv:R[i].v[a]}});
+  const yt=R.map((r,i)=>[Y[i],r.a.id]);
+  V3.make($('#v3Iv'),{key:'iv',label:`Permukaan volatilitas implisit ${n} aset`,yaw:-0.6,pitch:0.4,items,
+    axes:{x:{t:'HARI JATUH TEMPO',ticks:dte.map((d,i)=>[X[i],String(d)])},y:{t:'',ticks:yt,n:v3Small()?8:14},z:{t:'IV',ticks:sz.ticks}},
+    tip:d=>`<b>${esc(d.name)}</b> (${esc(d.etf||d.id)})<br>IV ${d.d} hari: ${nf(d.iv,1)}%`,click:d=>{location.hash='aset-'+d.id}});
+  const inv=R.filter(r=>r.v[0]>r.v[4]+0.5);
+  $('#v3IvN').innerHTML=`IV 30 hari terendah: <b>${R.slice(0,3).map(r=>`${esc(r.a.id)} ${nf(r.v[3],1)}%`).join(', ')}</b>; tertinggi: ${R.slice(-3).reverse().map(r=>`${esc(r.a.id)} ${nf(r.v[3],1)}%`).join(', ')}.${inv.length?` Kurva terbalik (IV jangka pendek di atas 63 hari, tanda pasar tegang) di ${inv.slice(0,5).map(r=>esc(r.a.id)).join(', ')}.`:' Tidak ada kurva IV yang terbalik: pasar opsi tidak menandakan tekanan jangka pendek.'}`;
+}
+const v3Small=()=>innerWidth<600;
+
+const CMD={MKT:'ringkasan',RINGKASAN:'ringkasan',HOME:'ringkasan',ALOKASI:'alokasi',ALLOC:'alokasi',PORT:'alokasi',ASET:'aset',KUANT:'kuant',QUANT:'kuant',MAKRO:'makro',MACRO:'makro',LIKUIDITAS:'makro',VOL:'vol',OPSI:'vol',NARASI:'narasi',SENT:'narasi',EVENT:'event',KALENDER:'event',FORECAST:'backtest',BACKTEST:'backtest',KUALITAS:'backtest',DATA:'data','3D':'3d',GRAFIK3D:'3d',FRONTIER:'3d',KORELASI:'3d',CORR:'3d'};
 $('#cmd').onsubmit=e=>{e.preventDefault();const q=$('#cmdIn').value.trim().toUpperCase().split(/\s+/)[0];if(!q)return;
   if(CMD[q])location.hash='p-'+CMD[q];
   else if(D){const a=D.assets.find(x=>x.id.toUpperCase()===q)||D.assets.find(x=>x.id.toUpperCase().startsWith(q)||x.name.toUpperCase().includes(q));
@@ -1461,12 +1814,12 @@ const tick=()=>{$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{t
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec]){try{f()}catch(e){console.error(f.name,e)}}}
-const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event','backtest','data'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
+  for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec,render3D]){try{f()}catch(e){console.error(f.name,e)}}}
+const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event','backtest','data','3d'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
   document.querySelectorAll('nav [data-p]').forEach(a=>{if(a.dataset.p===p){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
-  const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView();else if(ch||anchor===''){const n=$('nav');if(scrollY>n.offsetTop)scrollTo(0,n.offsetTop)}}
+  if(p==='3d'&&D)requestAnimationFrame(render3D);const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView();else if(ch||anchor===''){const n=$('nav');if(scrollY>n.offsetTop)scrollTo(0,n.offsetTop)}}
 function route(){const h=decodeURIComponent(location.hash.slice(1));let m;
   if((m=h.match(/^aset-([A-Za-z0-9]+)$/))){showPage('aset',null);if(D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);if(cls_f!=='Semua'&&!(cls_f==='Fokus'&&getFocus().includes(sel)))cls_f=grp(A(sel));renderChips();renderTable();renderDetail();$('#detail').scrollIntoView()}}
   else if((m=h.match(/^p-(\w+)$/)))showPage(m[1],'');

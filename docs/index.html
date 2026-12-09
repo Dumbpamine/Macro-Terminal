@@ -177,7 +177,8 @@ header{padding:0}header.wrap{padding:0}
 .xbtn:hover{background:var(--brand);color:#fff}
 .badge{font-size:12px;letter-spacing:.12em;padding:3px 9px}.badge:not(.demo):before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pos);margin-right:6px;vertical-align:1px;animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.badge:before{animation:none!important}}
-.tbar .meta{margin:0 0 0 auto;font-size:12.5px;gap:14px;white-space:nowrap}
+.hrow .meta{margin:0;font-size:12.5px;gap:14px;white-space:nowrap;display:flex;align-items:center;color:var(--mute)}
+.tbar #mode{margin-left:auto}
 .clock{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .warn{background:var(--warnbg);color:var(--amber);border-bottom:1px solid #3a2a08;font-size:12.5px;padding:7px max(16px,3vw)}.warn a{color:var(--amber)}
 .tape{overflow:hidden;border-bottom:1px solid var(--line);background:#000;white-space:nowrap;height:34px;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
@@ -225,11 +226,11 @@ section .kpis{border-left:1px solid var(--line);background:#000}
 .sr svg{width:100%;height:24px;display:block}.sr .num{font-variant-numeric:tabular-nums}
 footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14px max(16px,3vw) 10px}.mgrid{align-items:start}
 @media(max-width:1100px){.mgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.tbar .meta{margin-left:0}}
 @media(max-width:700px){
  .tbar{gap:8px 10px;min-height:0}.tbar .brand .sub{display:none}.tbar .brand .wm{font-size:14px;letter-spacing:.24em}
  .cmd{order:9;flex:1 1 100%;max-width:none}.xbtn{padding:4px 8px;font-size:11px;letter-spacing:.1em}
- .tbar .meta{order:8;width:100%;justify-content:space-between;font-size:11.5px}.tbar .meta #updated{overflow:hidden;text-overflow:ellipsis}
+ .tbar #mode{font-size:11px;padding:2px 7px;letter-spacing:.08em}
+ .hrow{padding-top:8px;padding-bottom:8px;gap:6px}.hbtns{width:100%;justify-content:space-between}.hrow .meta{font-size:11.5px;gap:10px;flex:1 1 100%;justify-content:space-between}.hrow .meta #updated{overflow:hidden;text-overflow:ellipsis}
  .hrow h1{font-size:13.5px}.hbtns #live{display:none}
  nav a{font-size:12.5px;padding:4px 8px 4px 4px}
  section{padding:12px 12px 14px}.ph{position:static;display:block;margin:-6px 0 10px}
@@ -256,6 +257,33 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
 .v3p .chips{margin-bottom:8px}
 @media(max-width:900px){.v3g{grid-template-columns:minmax(0,1fr)}.v3c,.v3w .v3c{height:340px}}
 @media(max-width:600px){.v3p{padding:10px}.v3c,.v3w .v3c{height:320px}.v3k button{width:32px;height:32px}}
+
+/* ===== Tata letak v2: lompat bagian, penggerak, daftar ringkas, metode dilipat ===== */
+.jump{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.jump::-webkit-scrollbar{display:none}.jump span{color:var(--mute);flex:none}
+.jump a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:4px 9px;background:#050505}
+.jump a:hover{border-color:var(--brand);color:#fff}.jump a:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.mside{display:flex;flex-direction:column;min-width:0}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 18px}
+.mv h3{font-size:11.5px;color:var(--mute);margin:0 0 4px}.mvb{grid-column:1/-1;margin:8px 0 0;font-size:12.5px}
+.mr{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.4em;gap:2px 8px;align-items:center;padding:4px 0;border-bottom:1px solid #141414;text-decoration:none;color:var(--ink);font-size:13px}
+.mr:hover{background:#111}.mr .t{color:var(--brand);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .n{display:none}.mr .b{height:6px;background:#141414;position:relative}.mr .b i{position:absolute;left:0;top:0;bottom:0}
+.chip.more{margin-top:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.rgrid+.chip.more{margin:-10px 0 18px}
+details.method{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.method summary{cursor:pointer;color:var(--mute);font-size:12px;letter-spacing:.14em;text-transform:uppercase;list-style:none}
+details.method summary::-webkit-details-marker{display:none}details.method summary:before{content:"+ ";color:var(--brand);font-weight:700}
+details.method[open] summary:before{content:"− "}details.method summary:hover{color:var(--ink)}details.method summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+details.method p{font-size:12.5px;margin:8px 0 0}
+#gcbChart{max-height:440px}
+.hbtns{margin-left:auto}.hrow h1{flex:1 1 420px}
+#tbl tbody tr.click td{padding-top:5px;padding-bottom:5px}
+@media(max-width:1100px){.mside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 14px}}
+@media(max-width:700px){
+ .heat{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.ht{min-height:0;padding:6px 7px}.ht b{font-size:11.5px}.ht strong{font-size:15px;margin:1px 0}.ht small{font-size:10.5px}.ht small+small{display:none}
+ .jump{margin:0 0 10px}section .exec{padding:10px 12px;margin-left:-4px;margin-right:-4px}.exec ul{padding-left:16px}.mr{font-size:12.5px}.mv{gap:4px 12px}.mr{grid-template-columns:4.8em minmax(0,1fr) 4em}
+}
 </style>
 </head>
 <body>
@@ -263,33 +291,39 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   <div class="tbar wrap">
     <a class="brand" href="./" aria-label="Dumbpamine Macro Terminal, beranda"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span class="wm">DUMBPAMINE</span><span class="sub">Macro Terminal</span></a>
     <form class="cmd" id="cmd" role="search" autocomplete="off"><label for="cmdIn" class="cmdp">&gt;</label><input id="cmdIn" list="cmdList" spellcheck="false" placeholder="NAS100 · XAUUSD · ALOKASI · MAKRO · VOL · DATA" aria-label="Perintah: kode aset atau nama tab"><datalist id="cmdList"></datalist><button type="submit" class="go">&lt;GO&gt;</button></form>
-    <a class="xbtn" href="https://dumbpamine.github.io/idx-quant-terminal/" title="Pindah ke Dumbpamine IDX Terminal (saham Indonesia)">IDX Terminal ↗</a>
+    <a class="xbtn" href="https://dumbpamine.github.io/idx-quant-terminal/" title="Pindah ke Dumbpamine IDX Terminal (saham Indonesia)">IDX<span class="hide-s"> Terminal</span> ↗</a>
     <span id="mode" class="badge">—</span>
-    <span class="meta"><span id="updated">—</span><span id="clock" class="clock">--:--:-- WIB</span></span>
   </div>
   <div class="warn" id="warn" hidden></div>
   <div class="tape" aria-label="Ticker harga"><div class="tape-in" id="tape"></div></div>
   <div class="wrap hrow">
     <h1 id="headline">Memuat data…</h1>
-    <div class="hbtns"><span id="live">Harga live: off</span><span id="health"></span><button class="btn" id="refresh" type="button">Muat ulang</button><button class="btn" id="setbtn" type="button">Harga live</button></div>
+    <div class="hbtns"><span class="meta"><span id="updated">—</span><span id="clock" class="clock">--:--:-- WIB</span></span><span id="live">Harga live: off</span><span id="health"></span><button class="btn" id="refresh" type="button">Muat ulang</button><button class="btn" id="setbtn" type="button">Harga live</button></div>
   </div>
 </header>
 <nav aria-label="Bagian"><div class="wrap">
   <a href="#p-ringkasan" data-p="ringkasan" data-key="F1"><b>F1</b>MKT</a><a href="#p-alokasi" data-p="alokasi" data-key="F2"><b>F2</b>ALOKASI</a><a href="#p-aset" data-p="aset" data-key="F3"><b>F3</b>ASET</a><a href="#p-kuant" data-p="kuant" data-key="F4"><b>F4</b>KUANT</a><a href="#p-makro" data-p="makro" data-key="F5"><b>F5</b>MAKRO</a><a href="#p-vol" data-p="vol" data-key="F6"><b>F6</b>VOL</a><a href="#p-narasi" data-p="narasi" data-key="F7"><b>F7</b>NARASI</a><a href="#p-event" data-p="event" data-key="F8"><b>F8</b>EVENT</a><a href="#p-backtest" data-p="backtest" data-key="F9"><b>F9</b>FORECAST</a><a href="#p-data" data-p="data" data-key="F10"><b>F10</b>DATA</a><a href="#p-3d" data-p="3d" data-key="F11"><b>F11</b>3D</a>
 </div></nav>
 <main class="wrap">
+<div class="jump" id="jump" aria-label="Lompat ke bagian" hidden></div>
 <div id="ringkas" data-page="ringkasan"><div class="exec" data-ex="ringkasan"></div><div class="kpis" id="kpis"></div><div id="brief"></div></div>
 <div class="mgrid" data-page="ringkasan">
-<section id="peta">
+<section id="peta" data-jump="Peta pasar">
   <h2>Peta pasar · perubahan <span id="hmLbl">1H</span></h2><span class="ph" id="hmH" role="group" aria-label="Periode"></span>
   <div class="heat" id="heat"></div>
 </section>
-<section id="pasar">
+<div class="mside">
+<section id="pasar" data-jump="Pasar &amp; makro">
   <h2>Pasar &amp; makro</h2><span class="ph">120 hari bursa · 1H</span>
   <div class="spk" id="spk"></div>
 </section>
+<section id="movers">
+  <h2>Penggerak terbesar · <span id="mvLbl">1H</span></h2><span class="ph">semua aset</span>
+  <div class="mv" id="mv"></div>
+</section>
 </div>
-<section id="fokus" data-page="ringkasan">
+</div>
+<section id="fokus" data-page="ringkasan" data-jump="Fokus">
   <h2>Fokus</h2>
   <p class="lede">Watchlist kamu. Tambah atau hapus dengan ☆ di tabel aset; tersimpan di browser ini.</p>
   <div class="cards" id="cards"></div>
@@ -301,26 +335,26 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   <div class="exec" data-ex="alokasi"></div>
   <p class="lede" id="alLede"></p>
   <div id="alBody">
-  <div class="alctl">
+  <div class="alctl" id="alCtl" data-jump="Pengaturan">
     <div class="alrow"><span class="lbl">Kelas aset (akses kamu)</span><div class="chips" id="alCls"></div></div>
     <div class="alrow"><span class="lbl">Profil risiko</span><div class="chips" id="alProf"></div></div>
     <div class="alrow"><span class="lbl">Rating minimum</span><div class="chips" id="alMin"></div></div>
     <div class="alrow"><span class="lbl">Horizon investasi</span><div class="chips" id="alHz"></div></div>
     <div class="alrow"><span class="lbl">Status</span><div class="alst"><span id="alStatus"></span><button class="chip" type="button" id="alReset">Reset ke default</button></div></div>
   </div>
-  <h3>Rating aset: klik untuk memasukkan atau membuang sesuai akses kamu</h3>
+  <h3 id="alRateH" data-jump="Rating aset">Rating aset: klik untuk memasukkan atau membuang sesuai akses kamu</h3>
   <p class="lede" style="font-size:12.5px" id="alRateNote"></p>
-  <div class="rgrid" id="alRate"></div>
+  <div class="rgrid" id="alRate" data-clip="24"></div>
   <div class="modal"><label for="modalIn">Modal kamu (Rp)</label><input id="modalIn" inputmode="numeric" autocomplete="off" placeholder="mis. 100.000.000"><span id="modalNote">Tersimpan di browser ini saja.</span></div>
   <div class="kpis" id="alKpis" style="border-top:1px solid var(--rule)"></div>
-  <h3 style="margin-top:20px">Komposisi</h3>
+  <h3 style="margin-top:20px" id="alKomp" data-jump="Komposisi">Komposisi</h3>
   <div class="abar" id="alBar"></div>
   <div class="legend" id="alLegend"></div>
-  <h3 style="margin-top:20px">Pilihan aset dan sensitivitas likuiditas</h3>
+  <h3 style="margin-top:20px" id="alPick" data-jump="Pilihan aset">Pilihan aset dan sensitivitas likuiditas</h3>
   <p class="lede" style="font-size:12.5px">Beta = perubahan return 1 bulan ke depan saat Global Liquidity Index naik 1σ (t-stat Newey-West; |t| ≥ 2 kira-kira signifikan). Kolom "Likuiditas ↑ / ↓" = rata-rata return 1 bulan historis saat GLI &gt; +0,5 vs &lt; −0,5.</p>
   <div class="scroll"><table id="alTbl"></table></div>
   <button class="chip" type="button" id="alAll" style="margin-top:8px"></button>
-  <h3 style="margin-top:24px" id="lrTitle">Proyeksi jangka panjang</h3>
+  <h3 style="margin-top:24px" id="lrTitle" data-jump="Proyeksi">Proyeksi jangka panjang</h3>
   <p class="lede" style="font-size:12.5px" id="lrLede"></p>
   <div class="g2e">
     <div>
@@ -332,13 +366,13 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
       <p class="lede" style="font-size:12.5px;margin-top:8px" id="lrNote"></p>
     </div>
   </div>
-  <h3 style="margin-top:20px">Lump sum atau DCA?</h3>
+  <h3 style="margin-top:20px" id="alDca" data-jump="Lump sum vs DCA">Lump sum atau DCA?</h3>
   <p class="lede" style="font-size:12.5px" id="dcaLede"></p>
   <div class="scroll"><table id="dcaTbl"></table></div>
   <p class="lede" style="font-size:12.5px;margin-top:8px" id="dcaNote"></p>
   <div class="g2e" style="margin-top:24px">
     <div>
-      <h3>Backtest walk-forward</h3>
+      <h3 id="alBt" data-jump="Backtest">Backtest walk-forward</h3>
       <div class="legend"><span><i style="background:var(--slate)"></i>Dengan likuiditas</span><span><i style="background:var(--amber)"></i>Tanpa likuiditas</span><span><i style="background:var(--grey)"></i>Equal-weight</span><span><i style="background:#b388ff"></i>Risk parity</span></div>
       <div class="fig" id="alCurve"></div>
       <div class="scroll" style="margin-top:10px"><table id="alStats"></table></div>
@@ -353,9 +387,9 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
     </div>
   </div>
   </div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Objektif:</b> memaksimalkan laju pertumbuhan majemuk (CAGR) = r<sub>f</sub> + w′μ − ½w′Σw, yaitu kriteria Kelly (Kelly, 1956, <i>Bell System Technical Journal</i>; Breiman, 1961; Thorp, 2006). <b>Risiko:</b> Kelly fraksional, yang mengorbankan sedikit CAGR untuk drawdown yang jauh lebih kecil (MacLean, Thorp &amp; Ziemba, 2010, <i>Quantitative Finance</i>); fraksinya dari batas drawdown ala Risk-Constrained Kelly (Busseti, Ryu &amp; Boyd, 2016, <i>Journal of Investing</i>), ditambah anggaran volatilitas per profil. Porsi investasi otomatis mengikuti μ/σ² sehingga turun saat likuiditas menekan (sejalan dengan Moreira &amp; Muir, 2017, <i>Journal of Finance</i>). <b>Expected return:</b> sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi Newey-West (1987), shrinkage James-Stein; rating = Sharpe ex-ante (Sharpe, 1994). <b>Jangka panjang:</b> capital market assumption dengan prior Sharpe per kelas aset (Dimson, Marsh &amp; Staunton, 2002; Erb &amp; Harvey, 2006), Monte Carlo stationary bootstrap (Politis &amp; Romano, 1994, <i>JASA</i>) plus ketidakpastian drift (Pástor &amp; Stambaugh, 2012, <i>Journal of Finance</i>); median vs rata-rata kekayaan (Hughson, Stutzer &amp; Yung, 2006, <i>Financial Analysts Journal</i>). <b>Lump sum vs DCA:</b> Constantinides (1979, <i>JFQA</i>), Rozeff (1994, <i>Journal of Portfolio Management</i>), Williams &amp; Bacon (1993), Vanguard (Shtekhman, Tasopoulos &amp; Wimmer, 2012), alasan perilaku DCA (Statman, 1995). Optimasi: FISTA (Beck &amp; Teboulle, 2009). <b>Pembanding risk parity:</b> equal risk contribution (Maillard, Roncalli &amp; Teïletche, 2010, <i>Journal of Portfolio Management</i>), dihitung dengan coordinate descent (Griveau-Billion, Richard &amp; Roncalli, 2013). Semua estimasi backtest walk-forward, tanpa data masa depan.</p>
+  <details class="method"><summary>Metode &amp; referensi</summary><p class="lede"><b>Objektif:</b> memaksimalkan laju pertumbuhan majemuk (CAGR) = r<sub>f</sub> + w′μ − ½w′Σw, yaitu kriteria Kelly (Kelly, 1956, <i>Bell System Technical Journal</i>; Breiman, 1961; Thorp, 2006). <b>Risiko:</b> Kelly fraksional, yang mengorbankan sedikit CAGR untuk drawdown yang jauh lebih kecil (MacLean, Thorp &amp; Ziemba, 2010, <i>Quantitative Finance</i>); fraksinya dari batas drawdown ala Risk-Constrained Kelly (Busseti, Ryu &amp; Boyd, 2016, <i>Journal of Investing</i>), ditambah anggaran volatilitas per profil. Porsi investasi otomatis mengikuti μ/σ² sehingga turun saat likuiditas menekan (sejalan dengan Moreira &amp; Muir, 2017, <i>Journal of Finance</i>). <b>Expected return:</b> sinyal likuiditas global (Howell, <i>Capital Wars</i>, 2020), regresi Newey-West (1987), shrinkage James-Stein; rating = Sharpe ex-ante (Sharpe, 1994). <b>Jangka panjang:</b> capital market assumption dengan prior Sharpe per kelas aset (Dimson, Marsh &amp; Staunton, 2002; Erb &amp; Harvey, 2006), Monte Carlo stationary bootstrap (Politis &amp; Romano, 1994, <i>JASA</i>) plus ketidakpastian drift (Pástor &amp; Stambaugh, 2012, <i>Journal of Finance</i>); median vs rata-rata kekayaan (Hughson, Stutzer &amp; Yung, 2006, <i>Financial Analysts Journal</i>). <b>Lump sum vs DCA:</b> Constantinides (1979, <i>JFQA</i>), Rozeff (1994, <i>Journal of Portfolio Management</i>), Williams &amp; Bacon (1993), Vanguard (Shtekhman, Tasopoulos &amp; Wimmer, 2012), alasan perilaku DCA (Statman, 1995). Optimasi: FISTA (Beck &amp; Teboulle, 2009). <b>Pembanding risk parity:</b> equal risk contribution (Maillard, Roncalli &amp; Teïletche, 2010, <i>Journal of Portfolio Management</i>), dihitung dengan coordinate descent (Griveau-Billion, Richard &amp; Roncalli, 2013). Semua estimasi backtest walk-forward, tanpa data masa depan.</p></details>
 </section>
-<section class="g2" id="likuiditas" data-page="makro">
+<section class="g2" id="likuiditas" data-page="makro" data-jump="Likuiditas">
   <div class="col">
     <h2 id="liqTitle">Likuiditas global</h2>
     <p class="lede" id="liqLede"></p>
@@ -376,7 +410,7 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   </div>
 </section>
 
-<section id="global" data-page="makro">
+<section id="global" data-page="makro" data-jump="Makro global">
   <h2>Makro global</h2>
   <div class="exec" data-ex="global"></div><p class="lede" id="glLede">Suku bunga kebijakan, inflasi, dan neraca bank sentral dunia (BIS). Saham & mata uang: perubahan 1 bulan; mata uang + = menguat terhadap USD.</p>
   <div class="g2" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)">
@@ -390,17 +424,22 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   </div>
 </section>
 
-<section id="obligasi" data-page="makro">
+<section id="obligasi" data-page="makro" data-jump="Obligasi">
   <h2>Suku bunga &amp; obligasi</h2>
   <div class="exec" data-ex="obligasi"></div><p class="lede" id="rtLede">Kurva yield Treasury AS dan kepekaan tiap ETF obligasi terhadap suku bunga. Harga obligasi bergerak berlawanan dengan yield: makin panjang durasi, makin besar dampaknya.</p>
   <div class="kpis" id="rtKpis"></div>
-  <div class="g2" style="margin-top:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
-    <div class="col">
+  <div class="g2e" style="margin-top:18px">
+    <div>
       <h3>Kurva yield</h3>
       <div class="scroll"><table id="rtCurve"></table></div>
-      <div class="legend" style="margin-top:14px"><span><i style="background:var(--slate)"></i>10Y</span><span><i style="background:var(--amber)"></i>2Y</span><span><i style="background:var(--grey)"></i>3 bulan</span></div>
-      <div class="fig fill sm" id="rtHist"></div>
     </div>
+    <div class="col">
+      <h3>Yield 10Y, 2Y, 3 bulan</h3>
+      <div class="legend"><span><i style="background:var(--slate)"></i>10Y</span><span><i style="background:var(--amber)"></i>2Y</span><span><i style="background:var(--grey)"></i>3 bulan</span></div>
+      <div class="fig fill" id="rtHist"></div>
+    </div>
+  </div>
+  <div style="margin-top:20px">
     <div>
       <h3>ETF obligasi</h3>
       <p class="lede" style="font-size:12.5px">Durasi = perkiraan % turun harga kalau yield naik 1 poin. Durasi empiris = yang benar-benar terjadi 1 tahun terakhir (regresi terhadap yield Treasury tenor sama; obligasi kredit/EM ikut dipengaruhi spread). Carry = yield 12 bulan ETF. Impas = kenaikan yield yang menghapus carry setahun.</p>
@@ -409,7 +448,7 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   </div>
 </section>
 
-<section id="regime" data-page="makro">
+<section id="regime" data-page="makro" data-jump="Regime">
   <h2 id="regTitle">Regime risk-on / risk-off</h2>
   <div class="exec" data-ex="regime"></div>
   <p class="lede" id="regLede"></p>
@@ -440,7 +479,7 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
   </div>
   <h3 style="margin-top:20px">Pasar opsi per aset (ETF proxy)</h3>
   <p class="lede">P(naik) risk-neutral dari smile IV, expected move 1σ, skew put 95% − call 105%, dan gamma exposure naif (dealer long call, short put). Satuan GEX: miliar USD per gerak 1%.</p>
-  <div class="scroll"><table id="optTbl"></table></div>
+  <div class="scroll"><table id="optTbl" data-clip="20"></table></div>
 </section>
 
 <section id="narasi" data-page="narasi">
@@ -456,22 +495,22 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
 </section>
 
 <section id="event" data-page="event">
-  <h2 id="evTitle">Event & skenario</h2>
+  <h2 id="evTitle" data-jump="Skenario FOMC">Event & skenario</h2>
   <div class="exec" data-ex="event"></div>
   <p class="lede" id="evLede"></p>
   <div class="scroll"><table id="scTbl"></table></div>
-  <h3 style="margin-top:20px">Kalender</h3>
+  <h3 style="margin-top:20px" id="calH" data-jump="Kalender">Kalender</h3>
   <div class="calrow" id="cal"></div>
-  <h3>Risiko event per aset</h3><p class="lede" style="font-size:13px">Std dampak lintas skenario FOMC dan ekspektasi gerak di hari rilis CPI.</p>
-  <div class="g2e"><div class="scroll"><table id="evRisk"></table></div><div class="scroll"><table id="evRisk2"></table></div></div>
+  <h3 id="evRiskH" data-jump="Risiko per aset">Risiko event per aset</h3><p class="lede" style="font-size:13px">Std dampak lintas skenario FOMC dan ekspektasi gerak di hari rilis CPI, diurutkan dari yang paling sensitif ke FOMC. Klik baris untuk detail aset.</p>
+  <div class="scroll"><table id="evRisk" data-clip="15"></table></div>
 </section>
 
 <section id="aset" data-page="aset">
-  <h2>Cross-asset</h2>
+  <h2 data-jump="Tabel aset" id="asetH">Cross-asset</h2>
   <p class="lede">Klik baris untuk detail. Crowding −1 short penuh, +1 long penuh. P(naik) = forecast gabungan M0–M3, 21 hari bursa.</p>
   <div class="tabs" id="chips" role="tablist" aria-label="Kategori aset"></div>
   <div class="scroll"><table id="tbl"></table></div>
-  <div id="detail" style="margin-top:26px">
+  <div id="detail" style="margin-top:26px" data-jump="Detail aset">
     <h2 id="dTitle">Detail aset</h2>
     <div class="exec" id="exAsset"></div>
     <p class="lede" id="dLede"></p>
@@ -498,23 +537,23 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
 </section>
 
 <section id="kuant" data-page="kuant">
-  <h2 id="kTitle">Model kuant: penilaian semua aset</h2>
+  <h2 id="kTitle" data-jump="Penilaian">Model kuant: penilaian semua aset</h2>
   <div class="exec" data-ex="kuant"></div>
   <p class="lede" id="kLede"></p>
   <div class="tabs" id="kChips" role="tablist" aria-label="Kelompok aset"></div>
   <div class="scroll"><table id="kTbl"></table></div>
   <p class="lede" style="font-size:12.5px;margin-top:8px">Rating AAA–C = Sharpe ex-ante dari model alokasi (expected return kondisional likuiditas − yield kas, dibagi volatilitas 3 tahun), skala yang sama dengan tab Alokasi. Skor kuant = rata-rata momentum time-series (dibatasi ±2), momentum cross-sectional, value, dan carry, dalam satuan z (0 = rata-rata kelompok). Momentum, value, dan carry diperingkat di dalam kelompoknya (saham, obligasi, forex, komoditas, crypto). Return forex = spot + carry. MA200 z = jarak harga ke rata-rata 200 hari dibanding 3 tahun terakhir; VR = variance ratio 4 minggu (&gt;1 trending, &lt;1 mean-reverting; status hanya kalau signifikan 5%). Beta dari regresi return mingguan 3 tahun.</p>
-  <h3 style="margin-top:22px" id="kvTitle">Apakah sinyalnya terbukti? Validasi walk-forward</h3>
+  <h3 style="margin-top:22px" id="kvTitle" data-jump="Validasi">Apakah sinyalnya terbukti? Validasi walk-forward</h3>
   <p class="lede" style="font-size:12.5px" id="kvLede"></p>
   <div class="kpis" id="kKpis"></div>
   <div class="scroll" style="margin-top:16px"><table id="kVal"></table></div>
-  <h3 style="margin-top:18px">Kurva kumulatif sinyal (walk-forward)</h3>
+  <h3 style="margin-top:18px" id="kCurveH" data-jump="Kurva sinyal">Kurva kumulatif sinyal (walk-forward)</h3>
   <div class="legend" id="kLegend"></div>
   <div class="fig" id="kCurve"></div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Momentum time-series:</b> return 12 bulan dibagi volatilitas ex-ante EWMA (Moskowitz, Ooi &amp; Pedersen, 2012, <i>Journal of Financial Economics</i>). <b>Momentum cross-sectional</b> 12-1 bulan (Jegadeesh &amp; Titman, 1993, <i>Journal of Finance</i>) dan <b>value</b> = harga rata-rata 4,5–5,5 tahun lalu dibanding harga sekarang, keduanya diperingkat dalam kelas aset (Asness, Moskowitz &amp; Pedersen, 2013, "Value and Momentum Everywhere", <i>Journal of Finance</i>; De Bondt &amp; Thaler, 1985). <b>Carry:</b> selisih suku bunga kebijakan BIS untuk forex dan yield − T-bill untuk obligasi (Koijen, Moskowitz, Pedersen &amp; Vrugt, 2018, "Carry", <i>Journal of Financial Economics</i>). <b>Reversal 1 bulan</b> (Jegadeesh, 1990; Lehmann, 1990). <b>Mean-reversion:</b> half-life Ornstein-Uhlenbeck dari AR(1) deviasi harga ke MA200 (Poterba &amp; Summers, 1988) dan variance ratio dengan z tahan heteroskedastisitas (Lo &amp; MacKinlay, 1988, <i>Review of Financial Studies</i>). <b>Regresi faktor makro</b> (Chen, Roll &amp; Ross, 1986, <i>Journal of Business</i>) dengan standard error Newey-West (1987). <b>Risk parity</b> sebagai pembanding di tab Alokasi (Maillard, Roncalli &amp; Teïletche, 2010). Validasi: sinyal akhir bulan t hanya memakai data s/d t, diuji ke return bulan t+1 dalam satuan volatilitas; tidak ada parameter yang di-fit, jadi tidak ada look-ahead. IC = korelasi peringkat sinyal dengan return relatif dalam kelompok; |t| ≥ 2 kira-kira signifikan.</p>
+  <details class="method"><summary>Metode &amp; referensi</summary><p class="lede"><b>Momentum time-series:</b> return 12 bulan dibagi volatilitas ex-ante EWMA (Moskowitz, Ooi &amp; Pedersen, 2012, <i>Journal of Financial Economics</i>). <b>Momentum cross-sectional</b> 12-1 bulan (Jegadeesh &amp; Titman, 1993, <i>Journal of Finance</i>) dan <b>value</b> = harga rata-rata 4,5–5,5 tahun lalu dibanding harga sekarang, keduanya diperingkat dalam kelas aset (Asness, Moskowitz &amp; Pedersen, 2013, "Value and Momentum Everywhere", <i>Journal of Finance</i>; De Bondt &amp; Thaler, 1985). <b>Carry:</b> selisih suku bunga kebijakan BIS untuk forex dan yield − T-bill untuk obligasi (Koijen, Moskowitz, Pedersen &amp; Vrugt, 2018, "Carry", <i>Journal of Financial Economics</i>). <b>Reversal 1 bulan</b> (Jegadeesh, 1990; Lehmann, 1990). <b>Mean-reversion:</b> half-life Ornstein-Uhlenbeck dari AR(1) deviasi harga ke MA200 (Poterba &amp; Summers, 1988) dan variance ratio dengan z tahan heteroskedastisitas (Lo &amp; MacKinlay, 1988, <i>Review of Financial Studies</i>). <b>Regresi faktor makro</b> (Chen, Roll &amp; Ross, 1986, <i>Journal of Business</i>) dengan standard error Newey-West (1987). <b>Risk parity</b> sebagai pembanding di tab Alokasi (Maillard, Roncalli &amp; Teïletche, 2010). Validasi: sinyal akhir bulan t hanya memakai data s/d t, diuji ke return bulan t+1 dalam satuan volatilitas; tidak ada parameter yang di-fit, jadi tidak ada look-ahead. IC = korelasi peringkat sinyal dengan return relatif dalam kelompok; |t| ≥ 2 kira-kira signifikan.</p></details>
 </section>
 
-<section id="kualitas" data-page="backtest">
+<section id="kualitas" data-page="backtest" data-jump="Kualitas distribusi">
   <h2 id="qTitle">Kualitas forecast distribusi</h2>
   <div class="exec" data-ex="kualitas"></div>
   <p class="lede" id="qLede"></p>
@@ -533,9 +572,9 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
     </div>
   </div>
   <h3 style="margin-top:20px">Per aset</h3>
-  <div class="scroll"><table id="qAsset"></table></div>
+  <div class="scroll"><table id="qAsset" data-clip="15"></table></div>
 </section>
-<section id="backtest" data-page="backtest">
+<section id="backtest" data-page="backtest" data-jump="Backtest ML">
   <h2 id="btTitle">Backtest walk-forward</h2>
   <div class="exec" data-ex="backtest"></div>
   <p class="lede" id="btLede"></p>
@@ -556,60 +595,60 @@ footer{border-top:1px solid var(--line)}footer.brandfoot{border-top:0;padding:14
     </div>
   </div>
   <h3 style="margin-top:20px">Skill per aset (Brier skill vs base rate, h 21 hari, interval kepercayaan 90%)</h3>
-  <div class="scroll"><table id="btAsset"></table></div>
-  <h3 style="margin-top:20px">Track record live</h3>
+  <div class="scroll"><table id="btAsset" data-clip="15"></table></div>
+  <h3 style="margin-top:20px" id="trackH" data-jump="Track record">Track record live</h3>
   <div id="track" style="font-size:13.5px"></div>
 </section>
 
 <div class="exec" data-ex="data" data-page="data" style="margin-top:20px"></div>
-<section class="datag" id="data" data-page="data">
+<section class="datag" id="data" data-page="data" data-jump="Status model">
   <div><h2>Status model</h2><ul class="list" id="models"></ul><h2 style="margin-top:22px">Alert</h2><ul class="list" id="alerts"></ul></div>
   <div><h2>Kesehatan data</h2><ul class="list" id="issues"></ul></div>
 </section>
-<section id="dq" data-page="data">
+<section id="dq" data-page="data" data-jump="Kebersihan data">
   <h2>Kebersihan data harga</h2>
   <p class="lede" id="dqLede">Harga Yahoo dibersihkan sebelum masuk model: tick salah yang langsung berbalik, harga ≤ 0, harga basi yang berulang, dan baris akhir pekan dibuang (tidak diisi tebakan). Harga ETF memakai Adj Close supaya dividen/kupon ikut dihitung.</p>
-  <div class="scroll"><table id="dqTbl"></table></div>
+  <div class="scroll"><table id="dqTbl" data-clip="15"></table></div>
 </section>
 <section id="kuant3d" data-page="3d">
   <h2>Kuant 3D</h2><span class="ph">geser = putar · +/− = zoom</span>
   <p class="lede" id="v3Lede">Lima tampilan 3D dari data model yang sama dengan tab lain. Geser grafik ke kiri/kanan untuk memutar (di HP: geser horizontal, scroll halaman tetap jalan), tombol ▲▼ untuk sudut pandang, +/− untuk zoom. Arahkan kursor atau ketuk titik untuk angka persisnya.</p>
   <div class="v3g">
-    <div class="v3p v3w">
+    <div class="v3p v3w" id="v3FrontBox" data-jump="Frontier">
       <h3>Efficient frontier × likuiditas</h3>
       <p class="lede v3s">Return tertinggi yang bisa dicapai di tiap tingkat volatilitas (portofolio long-only + kas, batas per aset sama dengan tab Alokasi), digeser sepanjang skenario Global Liquidity Index. Garis putih = kondisi likuiditas sekarang, titik putih = portofolio alokasi sekarang.</p>
       <div class="v3c" id="v3Front"></div>
       <p class="v3n" id="v3FrontN"></p>
     </div>
-    <div class="v3p">
+    <div class="v3p" id="v3CorrBox" data-jump="Korelasi">
       <h3>Korelasi antar aset</h3>
       <div class="chips" id="v3CorrW" role="group" aria-label="Jendela korelasi"></div>
       <div class="v3c" id="v3Corr"></div>
       <div class="legend"><span><i style="background:#ff3b5c"></i>Korelasi positif (bergerak bersama)</span><span><i style="background:#00e5ff"></i>Negatif (saling meredam)</span></div>
       <p class="v3n" id="v3CorrN"></p>
     </div>
-    <div class="v3p">
+    <div class="v3p" id="v3SpBox" data-jump="Peta aset">
       <h3>Peta aset 3D</h3>
       <div class="chips" id="v3SpP" role="group" aria-label="Sumbu"></div>
       <div class="v3c" id="v3Sp"></div>
       <div class="legend" id="v3SpL"></div>
       <p class="v3n" id="v3SpN"></p>
     </div>
-    <div class="v3p">
+    <div class="v3p" id="v3McBox" data-jump="Monte Carlo">
       <h3>Distribusi Monte Carlo 63 hari</h3>
       <div class="modal" style="margin:0 0 8px"><label for="v3McA">Aset</label><select id="v3McA" class="v3sel"></select></div>
       <div class="v3c" id="v3Mc"></div>
       <div class="legend"><span><i style="background:var(--slate)"></i>Kepadatan peluang harga</span><span><i style="background:var(--amber)"></i>Persentil 5 / 95</span><span><i style="background:var(--ink)"></i>Median</span></div>
       <p class="v3n" id="v3McN"></p>
     </div>
-    <div class="v3p" id="v3IvBox">
+    <div class="v3p" id="v3IvBox" data-jump="Vol implisit">
       <h3>Permukaan volatilitas implisit</h3>
       <p class="lede v3s">IV at-the-money per jatuh tempo (7–91 hari) untuk ETF proxy tiap aset, diurutkan dari IV 30 hari terendah ke tertinggi.</p>
       <div class="v3c" id="v3Iv"></div>
       <p class="v3n" id="v3IvN"></p>
     </div>
   </div>
-  <p class="lede" style="font-size:12.5px;margin-top:14px">Metode. <b>Frontier:</b> expected return kondisional likuiditas dari regresi per aset yang sama dengan tab Alokasi (E[r] = a + b·GLI + c·momentum likuiditas, Newey-West + James-Stein), kovarians 3 tahun mingguan dengan korelasi di-shrink 50% untuk optimasi dan kovarians mentah untuk mengukur volatilitas; tiap titik = solusi mean-variance Markowitz (1952, <i>Journal of Finance</i>) untuk satu tingkat toleransi risiko, dibatasi long-only dan maksimum per aset. <b>Korelasi:</b> Pearson return log mingguan, pasangan lengkap saja. <b>Distribusi:</b> kepadatan split-normal di skala log yang dicocokkan ke persentil 5/25/50/75/95 hasil simulasi (FHS / regime MC) di tab Aset. Semua dihitung ulang di browser dari data run terakhir.</p>
+  <details class="method"><summary>Metode &amp; referensi</summary><p class="lede"><b>Frontier:</b> expected return kondisional likuiditas dari regresi per aset yang sama dengan tab Alokasi (E[r] = a + b·GLI + c·momentum likuiditas, Newey-West + James-Stein), kovarians 3 tahun mingguan dengan korelasi di-shrink 50% untuk optimasi dan kovarians mentah untuk mengukur volatilitas; tiap titik = solusi mean-variance Markowitz (1952, <i>Journal of Finance</i>) untuk satu tingkat toleransi risiko, dibatasi long-only dan maksimum per aset. <b>Korelasi:</b> Pearson return log mingguan, pasangan lengkap saja. <b>Distribusi:</b> kepadatan split-normal di skala log yang dicocokkan ke persentil 5/25/50/75/95 hasil simulasi (FHS / regime MC) di tab Aset. Semua dihitung ulang di browser dari data run terakhir.</p></details>
 </section>
 </main>
 <footer class="wrap brandfoot"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#FF0B0B"><rect width="8" height="8"/><rect x="10" width="8" height="8"/><rect y="10" width="8" height="8"/><rect x="20" y="10" width="8" height="8"/><rect x="10" y="20" width="8" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g fill="#1E1E1E"><rect x="20" width="8" height="8"/><rect x="10" y="10" width="8" height="8"/><rect y="20" width="8" height="8"/></g></svg><span>Dumbpamine · Macro Terminal</span></footer>
@@ -689,7 +728,7 @@ function renderHeader(){
   const parts=[];if(L.state)parts.push(`Likuiditas ${({Expanding:'mengembang',Contracting:'menyusut',Neutral:'netral'})[L.state]}`);
   if(R.current)parts.push(`pasar ${R.current} (${pc(regP)})`);if(top&&top.zI>1)parts.push(`narasi ${top.label.toLowerCase()} memanas`);else if(Q.top)parts.push(`makro condong ${Q.top}`);
   $('#headline').textContent=parts.length?parts.join(', '):'Data sebagian belum tersedia';
-  const md=$('#mode');md.textContent=m.mode==='demo'?'DATA DEMO (sintetis)':'LIVE';md.className='badge'+(m.mode==='demo'?' demo':'');
+  const md=$('#mode');md.innerHTML=m.mode==='demo'?'<span class="hide-s">DATA </span>DEMO<span class="hide-s"> (sintetis)</span>':'LIVE';md.title=m.mode==='demo'?'Data demo sintetis, bukan harga pasar':'Data pasar terbaru';md.className='badge'+(m.mode==='demo'?' demo':'');
   const errs=(m.issues||[]).filter(x=>x.level==='error').length,warns=(m.issues||[]).length-errs;
   $('#health').innerHTML=errs?`<a href="#data" class="hot">${errs} error data</a>`:warns?`<a href="#data">${warns} peringatan data</a>`:'Data sehat';
   const k=[
@@ -858,10 +897,9 @@ function renderEvent(){
     $('#evLede').textContent=`${F.title} · berakhir ${String(F.end||'').slice(0,10)} · sumber ${F.source}. Ekspektasi ${sg(F.expected_bp,1)} bp. Dampak = β aset terhadap Δyield 2Y di hari FOMC × ${F.pass_through} × surprise (${S.fomc_dates_known?S.fomc_dates_known+' tanggal FOMC historis':'tanpa tanggal FOMC: β dari semua hari'}).`;
     $('#scTbl').innerHTML=`<thead><tr><th>Skenario</th><th>P</th><th class="hide-s">Surprise</th>${ids.map(i=>`<th>${esc(i)}</th>`).join('')}</tr></thead><tbody>`+F.rows.map(r=>`<tr><td>${r.bp===0?'Tahan':(r.bp<0?'Pangkas ':'Naik ')+Math.abs(r.bp)+' bp'}</td><td class="num"><b>${pc(r.p)}</b></td><td class="num hide-s">${sg(r.surprise_bp,0)} bp</td>${ids.map(i=>`<td class="num ${cls(r.impact[i])}">${r.impact[i]!=null?sg(r.impact[i],2)+'%':'—'}</td>`).join('')}</tr>`).join('')+'</tbody>';
   }else{$('#evTitle').textContent='Event & skenario';$('#evLede').textContent='Belum ada market Fed yang aktif di Polymarket untuk dibaca.';$('#scTbl').innerHTML=''}
-  const all=D.assets.filter(a=>F?.event_risk_pct?.[a.id]!=null||cpi[a.id]);
-  const half=Math.ceil(all.length/2);
-  $('#evRisk').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.slice(0,half).map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${F?.event_risk_pct?.[a.id]!=null?nf(F.event_risk_pct[a.id],2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr>';
-  $('#evRisk2').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.slice(half).map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${F?.event_risk_pct?.[a.id]!=null?nf(F.event_risk_pct[a.id],2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr>';
+  const er=id=>F?.event_risk_pct?.[id],all=D.assets.filter(a=>er(a.id)!=null||cpi[a.id]).sort((a,b)=>(er(b.id)??-1)-(er(a.id)??-1)||(cpi[b.id]?.exp_move_pct??-1)-(cpi[a.id]?.exp_move_pct??-1));
+  $('#evRisk').innerHTML=all.length?`<thead><tr><th>Aset</th><th>FOMC ±</th><th>CPI ±</th><th class="hide-s">Rasio vol CPI</th></tr></thead><tbody>`+all.map(a=>`<tr class="click" tabindex="0" data-go="${esc(a.id)}"><td class="nm"><b>${esc(a.name)}</b><span>${esc(sub(a))}</span></td><td class="num">${er(a.id)!=null?nf(er(a.id),2)+'%':'—'}</td><td class="num">${cpi[a.id]?nf(cpi[a.id].exp_move_pct,2)+'%':'—'}</td><td class="num hide-s">${cpi[a.id]?nf(cpi[a.id].ratio,2)+'×':'—'}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="empty">Butuh FRED_API_KEY untuk tanggal rilis historis.</td></tr></tbody>';
+  $('#evRisk').querySelectorAll('[data-go]').forEach(tr=>{const g=()=>go(tr.dataset.go);tr.onclick=g;tr.onkeydown=e=>{if(e.key==='Enter')g()}});
   $('#cal').innerHTML=(D.calendar||[]).length?D.calendar.map(c=>`<div><b>${esc(c.date)}</b>${esc(c.event)}</div>`).join(''):'<div><b>—</b>Tambah FRED_API_KEY untuk kalender CPI, NFP, FOMC</div>';
 }
 
@@ -1492,8 +1530,16 @@ function renderHeat(){const gs=[...new Set(D.assets.map(grp))].sort((a,b)=>gidx(
   const sc=HP[hmP][2],rows=D.assets.filter(a=>grp(a)===hmG);
   $('#heat').innerHTML=tabs+rows.map(a=>{const c=a.chg||{},v=c[hmP],o=Object.keys(HP).filter(k=>k!==hmP).slice(0,1).map(k=>`${HP[k][0]} ${c[k]==null?'—':(c[k]>0?'+':'')+Number(c[k]).toFixed(1)+'%'}`).join(' ');
     return `<a class="ht" href="#aset-${esc(a.id)}" style="background:${heatBg(v,sc)}" title="${esc(a.name)}"><b>${esc(a.name)}</b><strong>${pct(v)}</strong><small>${esc(a.id)} ${fp(live[a.id]??a.last)}</small><small>${o}</small></a>`}).join('');
+  renderMovers();
   $('#hmH').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmP=b.dataset.k;ls.set('mt_hmp',hmP);renderHeat()};
   $('#heat .hgrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmG=b.dataset.g;ls.set('mt_hmg',hmG);renderHeat()}}
+function renderMovers(){const el=$('#mv');if(!el)return;$('#mvLbl').textContent=HP[hmP][0];
+  const R=D.assets.filter(a=>a.chg?.[hmP]!=null).map(a=>[a,a.chg[hmP]]).sort((x,y)=>y[1]-x[1]);
+  if(!R.length){el.innerHTML='<p class="empty">Belum ada data perubahan harga.</p>';return}
+  const k=Math.min(6,Math.floor(R.length/2)),up=R.slice(0,k),dn=R.slice(-k).reverse(),mx=Math.max(...[...up,...dn].map(x=>Math.abs(x[1])),1e-9);
+  const row=([a,v])=>`<a class="mr" href="#aset-${esc(a.id)}" title="${esc(a.name)}"><span class="t">${esc(a.id)}</span><span class="n">${esc(a.name)}</span><span class="b"><i style="width:${Math.abs(v)/mx*100}%;background:${v>=0?'var(--pos)':'var(--neg)'}"></i></span><span class="num ${cls(v)}">${pct(v)}</span></a>`;
+  const br=R.filter(x=>x[1]>0).length;
+  el.innerHTML=`<div><h3>Naik</h3>${up.map(row).join('')}</div><div><h3>Turun</h3>${dn.map(row).join('')}</div><p class="lede mvb">Breadth: <b class="up">${br}</b> naik, <b class="dn">${R.length-br}</b> turun dari ${R.length} aset.</p>`}
 function renderSpk(){const ids=['SPX','NAS100','DAX','NIKKEI','IHSG','EEM','DXY','EURUSD','USDJPY','USDIDR','XAUUSD','XAGUSD','BRENT','WTI','COPPER','UST10','USHY','BTC','ETH'];
   let as=ids.map(A).filter(Boolean);if(as.length<4)as=getFocus().map(A).filter(Boolean);
   $('#spk').innerHTML=as.map(a=>{const c=a.chg?.['1d'],c3=a.chg?.['3m'];const col=c3==null?'var(--ink)':c3>=0?'var(--pos)':'var(--neg)';
@@ -1812,6 +1858,20 @@ addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const t=
   const a=document.querySelector(`nav [data-key="${e.key}"]`);if(a&&!$('#dlg').open){e.preventDefault();location.hash='p-'+a.dataset.p}});
 const tick=()=>{$('#clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'};tick();setInterval(tick,1000);
 
+/* ---------- daftar panjang: tampilkan ringkas, tombol buka semua ---------- */
+const clipOpen=new Set();
+function clipEl(el){const n=Math.round(+el.dataset.clip*(el.tagName!=='TABLE'&&innerWidth<700?.5:1)),items=el.tagName==='TABLE'?[...el.querySelectorAll('tbody tr:not(.grp)')]:[...el.children];
+  const host=el.closest('.scroll')||el;let b=host.nextElementSibling;
+  if(!b||!b.classList.contains('more')){b=document.createElement('button');b.type='button';b.className='chip more';host.after(b);
+    b.onclick=()=>{const o=clipOpen.has(el.id);o?clipOpen.delete(el.id):clipOpen.add(el.id);clipEl(el);if(o)host.scrollIntoView({block:'nearest'})}}
+  const open=clipOpen.has(el.id);items.forEach((r,i)=>r.hidden=!open&&i>=n);b.hidden=items.length<=n;
+  b.textContent=open?'Ringkas ▲':`Tampilkan semua ${items.length} ▼`;b.setAttribute('aria-expanded',open)}
+document.querySelectorAll('[data-clip]').forEach(el=>new MutationObserver(()=>clipEl(el)).observe(el,{childList:true}));
+/* ---------- lompat ke bagian (per halaman) ---------- */
+function renderJump(p){const J=$('#jump'),L=[...document.querySelectorAll(`main [data-page="${p}"][data-jump], main [data-page="${p}"] [data-jump]`)].filter(e=>e.id&&!e.closest('[hidden]'));
+  J.hidden=L.length<3;J.innerHTML=L.length<3?'':'<span>Ke:</span>'+L.map(e=>`<a href="#${esc(e.id)}" data-j="${esc(e.id)}">${esc(e.dataset.jump)}</a>`).join('');
+  J.onclick=e=>{const a=e.target.closest('[data-j]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.j);if(t){t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});history.replaceState(null,'','#'+a.dataset.j)}}}
+
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
   for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec,render3D]){try{f()}catch(e){console.error(f.name,e)}}}
@@ -1819,7 +1879,7 @@ const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event'
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);
   document.querySelectorAll('nav [data-p]').forEach(a=>{if(a.dataset.p===p){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
-  if(p==='3d'&&D)requestAnimationFrame(render3D);const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView();else if(ch||anchor===''){const n=$('nav');if(scrollY>n.offsetTop)scrollTo(0,n.offsetTop)}}
+  renderJump(p);if(p==='3d'&&D)requestAnimationFrame(render3D);const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView();else if(ch||anchor===''){const n=$('nav');if(scrollY>n.offsetTop)scrollTo(0,n.offsetTop)}}
 function route(){const h=decodeURIComponent(location.hash.slice(1));let m;
   if((m=h.match(/^aset-([A-Za-z0-9]+)$/))){showPage('aset',null);if(D&&A(m[1])){sel=m[1];ls.set('mt_sel',sel);if(cls_f!=='Semua'&&!(cls_f==='Fokus'&&getFocus().includes(sel)))cls_f=grp(A(sel));renderChips();renderTable();renderDetail();$('#detail').scrollIntoView()}}
   else if((m=h.match(/^p-(\w+)$/)))showPage(m[1],'');

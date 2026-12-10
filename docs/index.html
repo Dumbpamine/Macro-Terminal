@@ -293,6 +293,15 @@ details.method p{font-size:12.5px;margin:8px 0 0}
  .sr{padding:3px 0}.sr svg{height:20px}
  .mgrid{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
 }
+@media(min-width:1400px){
+ /* F1 muat satu layar: penggerak pindah ke bawah peta, peta & daftar lebih rapat */
+ .mgrid{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);grid-template-areas:"peta pasar" "movers pasar";column-gap:14px;row-gap:0}
+ .mgrid>#peta{grid-area:peta}.mgrid .mside{display:contents}.mgrid #pasar{grid-area:pasar}.mgrid #movers{grid-area:movers}
+ .mgrid section{padding:10px 14px 12px}.mgrid h2{padding-bottom:8px;margin-bottom:8px}
+ .ht{line-height:1.3;padding:6px 9px}.ht strong{font-size:17px}
+ .sr{padding:2px 0;font-size:13px}.sr svg{height:18px}
+ .mr{padding:2px 0}.mv{column-gap:28px}
+}
 @media(min-width:1700px){
  .g3{gap:22px}.g2,.g2e,.dtl,.datag{gap:26px}
  .cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important}

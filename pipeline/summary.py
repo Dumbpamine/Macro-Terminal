@@ -379,6 +379,31 @@ def rates(res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so}
 
 
+def sbn(res: dict) -> dict | None:
+    """Obligasi Indonesia: poin dari pipeline/indo.py (ex) + arah kebijakan."""
+    I = (res.get("rates") or {}).get("id") or {}
+    ex = I.get("ex") or []
+    if not ex:
+        return None
+    sp = I.get("spreads") or {}
+    y10 = next((c for c in I.get("curve", []) if c.get("tenor") == 10), None)
+    mv = (y10 or {}).get("chg_3m") or 0
+    if mv > 0.3:
+        so = "Yield SBN naik dalam 3 bulan: tenor panjang paling tertekan. Tunggu tren berbalik atau pilih tenor pendek."
+    elif mv < -0.3:
+        so = "Yield SBN turun dalam 3 bulan: SBN tenor panjang diuntungkan; carry rupiah tetap tinggi dibanding Treasury."
+    else:
+        so = "Yield SBN stabil: return didominasi kupon, jadi yield sekarang adalah perkiraan terbaik return 12 bulan dalam rupiah."
+    ci = I.get("corr_idr")
+    if ci is not None and ci > 0.3:
+        so += f" Yield SBN naik bersamaan dengan rupiah melemah (korelasi {ci:+.2f}): investor USD kena dua kali saat tekanan datang."
+    al = {a["id"]: a for a in (res.get("allocation") or {}).get("assets", [])}
+    held = [al[i]["name"] for i in ("SBN10", "SBN15", "SBN10USD") if (al.get(i) or {}).get("w", 0) > 0]
+    if held:
+        so += f" Model alokasi memegang: {', '.join(held)}."
+    return {"head": ex[0], "points": ex[1:], "so": so}
+
+
 def asset(a: dict, res: dict) -> dict | None:
     fc = a.get("forecast") or {}
     f = fc.get("21d")
@@ -476,7 +501,7 @@ def kuant(res: dict) -> dict | None:
     return {"head": head, "points": pts, "so": so.strip()}
 
 
-SECTIONS = {"ringkasan": overview, "kuant": kuant, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "obligasi": rates, "regime": regime, "vol": vol,
+SECTIONS = {"ringkasan": overview, "kuant": kuant, "alokasi": allocation, "likuiditas": liquidity, "global": global_macro, "obligasi": rates, "sbn": sbn, "regime": regime, "vol": vol,
             "narasi": narrative, "event": event, "kualitas": quality, "backtest": backtest, "data": data}
 
 

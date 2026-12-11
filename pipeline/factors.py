@@ -54,8 +54,11 @@ def group_of(cls: str) -> str:
 
 
 # ------------------------------------------------------------------ input carry
-def carry_monthly(fx_map: dict, graw: dict | None, bond_yield: pd.DataFrame | None, tbill: pd.Series | None) -> pd.DataFrame:
-    """Carry tahunan (%) per aset, akhir bulan. fx_map: {id aset: kode BIS mata uang lawan USD}."""
+def carry_monthly(fx_map: dict, graw: dict | None, bond_yield: pd.DataFrame | None, tbill: pd.Series | None,
+                  bond_cash: dict | None = None) -> pd.DataFrame:
+    """Carry tahunan (%) per aset, akhir bulan. fx_map: {id aset: kode BIS mata uang lawan USD}.
+    bond_cash: {id obligasi: kode BIS} untuk obligasi mata uang lokal; carry = yield − suku bunga kebijakan negara itu
+    (bukan T-bill AS), mis. SBN rupiah − BI rate."""
     out = {}
     g = graw or {}
     rm, rd = g.get("rate_m"), g.get("rate")
@@ -78,6 +81,11 @@ def carry_monthly(fx_map: dict, graw: dict | None, bond_yield: pd.DataFrame | No
         by = bond_yield.resample("ME").last()
         tb = tbill.resample("ME").last().reindex(by.index).ffill()
         for c in by.columns:
+            cc = (bond_cash or {}).get(c)
+            if cc:
+                if pol is not None and cc in pol:
+                    out[c] = by[c] - pol[cc].reindex(by.index).ffill()
+                continue
             out[c] = by[c] - tb
     return pd.DataFrame(out).sort_index() if out else pd.DataFrame()
 

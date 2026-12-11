@@ -20,6 +20,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
 import globalmacro as G  # noqa: E402
+import indo as ID  # noqa: E402
 import layers as L  # noqa: E402
 import quant as Q  # noqa: E402
 import rates as RT  # noqa: E402
@@ -106,7 +107,7 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     issues: list[dict] = []
     gm = cfg.get("global_macro", {})
     gm_tk = [t for c in gm.get("countries", []) for t in (c.get("equity"), c.get("fx")) if t]
-    tickers = [a["yahoo"] for a in cfg["assets"]] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"] + list((cfg.get("yield_curve") or {}).values())
+    tickers = [a["yahoo"] for a in cfg["assets"] if not a.get("src")] + list(cfg["regime_inputs"].values()) + cfg.get("vol_tickers", []) + ["^FVX", "^IRX"] + list((cfg.get("yield_curve") or {}).values())
     tickers = list(dict.fromkeys(tickers + gm_tk))
     if demo:
         from demo import make_demo, make_demo_extras
@@ -114,6 +115,9 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
         fred, cot, prices, cal = make_demo(cfg)
         prices["close"]["^FVX"] = prices["close"]["^TNX"] * 0.9
         prices["close"]["^TYX"] = prices["close"]["^TNX"] + 0.4
+        tnx = prices["close"]["^TNX"]
+        for i, sym in enumerate((cfg.get("id_yield_curve") or {}).values()):   # yield SBN demo = 10Y AS + premi
+            prices["close"][sym] = tnx + 2.6 + 0.3 * i
         ex = make_demo_extras(cfg, prices)
         return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": ex["options"],
                 "gdelt": ex["gdelt"], "fed": ex["fed"], "fomc": ex["fomc"], "cpi": ex["cpi"], "fetch": None, "fred_src": {},
@@ -135,7 +139,9 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
         prices = F.fetch_prices(tickers, cfg.get("history_years", 12))
     except Exception as e:
         raise SystemExit(f"Harga gagal diambil, pipeline berhenti: {e}")
-    log("Harga OK. Makro global (BIS)...")
+    log("Harga OK. Indeks IDX & yield SBN (CNBC)...")
+    got = safe(issues, "CNBC (IDX & SBN)", ID.inject, prices, cfg, F.fetch_cnbc, cfg.get("history_years", 12), issues) or {}
+    log(f"CNBC {len(got)} simbol. Makro global (BIS)...")
     areas = [c["bis"] for c in gm.get("countries", [])]
     graw = safe(issues, "Makro global BIS", G.fetch, areas, F._get) if areas else None
     log("Ambil opsi...")
@@ -150,7 +156,7 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     cal = safe(issues, "Kalender FRED", F.fetch_fred_calendar) or []
     fed = safe(issues, "Polymarket", F.fetch_polymarket_fed) or []
     fomc = safe(issues, "Tanggal FOMC", F.fetch_release_dates, "FOMC Press Release") or []
-    bond_tk = [a["yahoo"] for a in cfg["assets"] if a["class"].startswith("Obligasi")]
+    bond_tk = [a["yahoo"] for a in cfg["assets"] if a["class"].startswith("Obligasi") and not a.get("src")]
     ety = safe(issues, "Yield ETF obligasi", F.fetch_etf_yields, bond_tk) or {}
     cpi = safe(issues, "Tanggal CPI", F.fetch_release_dates, "Consumer Price Index") or []
     return {"fred": fred, "cot": cot, "prices": prices, "cal": cal, "issues": issues, "options": opts,
@@ -403,7 +409,9 @@ def main():
     result["rates"] = safe(issues, "Suku bunga & obligasi", RT.run, close, bonds, cfg.get("yield_curve") or {}, fred,
                            D.get("etf_yields"), rows)
     cf = RT.curve_frame(close, cfg.get("yield_curve") or {}, fred.get("DGS2"))
-    carry = safe(issues, "Carry obligasi", RT.carry_frame, cf, bonds)
+    carry = safe(issues, "Carry obligasi", RT.carry_frame, cf, bonds, close)
+    result["rates"] = result["rates"] or {}
+    result["rates"]["id"] = safe(issues, "Obligasi Indonesia", ID.run, close, cfg, graw, close["^TNX"] if "^TNX" in close else None)
 
     # ---------------- model kuantitatif pendukung (faktor lintas aset, mean-reversion, regresi faktor)
     log("Model kuant (faktor)...")
@@ -411,7 +419,8 @@ def main():
 
     qf_cfg = cfg.get("quant_factors") or {}
     cm = safe(issues, "Carry (faktor)", FX.carry_monthly, qf_cfg.get("fx_carry") or {}, graw, carry,
-              close["^IRX"].dropna() if "^IRX" in close else None)
+              close["^IRX"].dropna() if "^IRX" in close else None,
+              {a["id"]: "ID" for a in bonds if a.get("src") == "sbn"})
     regf = {k: close[t] for k, t in (qf_cfg.get("regression") or {}).items() if k != "vol" and t in close}
     result["factors"] = safe(issues, "Model kuant", FX.run, {a["id"]: close[a["yahoo"]].dropna() for a in cfg["assets"] if a["id"] in rows},
                              {a["id"]: {"name": a["name"], "class": a["class"]} for a in cfg["assets"]}, cm, regf)

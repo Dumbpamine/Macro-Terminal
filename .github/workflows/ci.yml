@@ -1,0 +1,36 @@
+name: CI
+
+# Cek cepat tiap PR: pipeline jalan dengan data demo dan JavaScript dashboard valid.
+# PR dari project Claude di-merge otomatis setelah job ini lulus.
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q pipeline
+      - name: Pipeline (data demo)
+        run: python pipeline/run.py --demo
+      - name: Cek sintaks JavaScript dashboard
+        run: |
+          python - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("docs/index.html").read_text()
+          js = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)
+          pathlib.Path("/tmp/dash.js").write_text("\n;\n".join(js))
+          PY
+          node --check /tmp/dash.js

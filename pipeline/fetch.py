@@ -275,6 +275,24 @@ def fetch_prices(tickers: list[str], years: int = 12) -> dict[str, pd.DataFrame]
     return {k: v.sort_index() for k, v in out.items()}
 
 
+# ---------------------------------------------------------------- CNBC (indeks IDX & yield SBN yang tidak ada di Yahoo)
+def fetch_cnbc(symbol: str, years: int = 12) -> pd.DataFrame:
+    """Bar harian CNBC (endpoint grafik publik, tanpa key): kolom close/high/low, index tanggal. Kosong kalau simbol tidak ada."""
+    end = pd.Timestamp.utcnow().tz_localize(None) + pd.Timedelta(days=1)
+    start = end - pd.DateOffset(years=years)
+    url = (f"https://ts-api.cnbc.com/harmony/app/bars/{requests.utils.quote(symbol, safe='')}/1D/"
+           f"{start:%Y%m%d}000000/{end:%Y%m%d}000000/adjusted/EST5EDT.json")
+    r = _get(url, headers=BROWSER_UA, timeout=(10, 40))
+    bars = ((r.json() or {}).get("barData") or {}).get("priceBars") or []
+    if not bars:
+        return pd.DataFrame(columns=["close", "high", "low"])
+    df = pd.DataFrame(bars)
+    df.index = pd.to_datetime(df["tradeTime"].str[:8], format="%Y%m%d")
+    out = df[["close", "high", "low"]].apply(pd.to_numeric, errors="coerce")
+    out = out[out["close"] > 0]
+    return out[~out.index.duplicated(keep="last")].sort_index()
+
+
 # ---------------------------------------------------------------- FRED: riwayat tanggal rilis (butuh key)
 def fetch_release_dates(name_prefix: str, start: str = "2010-01-01") -> list[str]:
     """Tanggal rilis historis (mis. 'Consumer Price Index', 'FOMC Press Release')."""

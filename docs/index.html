@@ -470,6 +470,24 @@ details.method p{font-size:12.5px;margin:8px 0 0}
   </div>
 </section>
 
+<section id="sbn" data-page="makro" data-jump="SBN">
+  <h2>Obligasi Indonesia (SBN)</h2>
+  <div class="exec" data-ex="sbn"></div><p class="lede" id="idLede">Yield SBN/INDOGB harian (CNBC) dibanding BI rate dan US Treasury. Indeks SBN di daftar aset adalah total return sintetis obligasi pemerintah tenor konstan yang dihitung dari yield (kupon + perubahan harga), karena tidak ada ETF SBN dengan harga harian gratis.</p>
+  <div class="kpis" id="idKpis"></div>
+  <div class="g2e" style="margin-top:18px">
+    <div>
+      <h3>Kurva SBN</h3>
+      <div class="scroll"><table id="idCurve"></table></div>
+    </div>
+    <div class="col">
+      <h3>SBN 10Y vs US Treasury 10Y vs BI rate</h3>
+      <div class="legend"><span><i style="background:var(--amber)"></i>SBN 10Y</span><span><i style="background:#ffd166"></i>SBN 15Y</span><span><i style="background:var(--slate)"></i>UST 10Y</span><span><i style="background:var(--grey)"></i>BI rate</span></div>
+      <div class="fig fill" id="idHist"></div>
+    </div>
+  </div>
+  <details class="method"><summary>Metode</summary><p>Indeks total return SBN: tiap hari dianggap memegang obligasi par bertenor tetap (10Y/15Y) dengan kupon = yield kemarin, lalu dinilai ulang pada yield hari ini (r = kupon·hari/365 + ΔP). Cara ini dipakai untuk menyusun return obligasi pemerintah historis (Swinkels 2019, <i>Data in Brief</i>; Jordà dkk. 2019, <i>QJE</i>). Roll-down dan biaya transaksi diabaikan. Versi USD = indeks rupiah dibagi kurs USD/IDR tanpa hedge. Carry di model alokasi = yield SBN point-in-time; di model kuant = yield SBN − BI rate.</p></details>
+</section>
+
 <section id="regime" data-page="makro" data-jump="Regime">
   <h2 id="regTitle">Regime risk-on / risk-off</h2>
   <div class="exec" data-ex="regime"></div>
@@ -845,6 +863,24 @@ function renderRates(){
     `<td class="num dn">${sg(b.scen['+100'],1)}%</td><td class="num up">${sg(b.scen['-100'],1)}%</td>`+
     `<td class="num hide-s ${cls(b.chg_3m)}">${b.chg_3m==null?'—':sg(b.chg_3m,1)+'%'}</td><td>${a?rbadge(a.rating):'—'}</td></tr>`}).join('')+'</tbody>';
   $('#rtBonds').querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{location.hash='aset-'+r.dataset.go});
+}
+function renderSBN(){
+  const I=(D.rates||{}).id;
+  if(!I||!(I.curve||[]).length){$('#idKpis').innerHTML='';$('#idCurve').innerHTML='<tbody><tr><td class="empty">Data SBN belum tersedia di run ini.</td></tr></tbody>';$('#idHist').innerHTML='';return}
+  const bp=v=>v==null?'—':sg(v*100,0)+' bp',S=I.spreads||{},y=t=>(I.curve||[]).find(c=>c.tenor===t),k=[];
+  if(y(10))k.push(['SBN 10Y',nf(y(10).y,2)+'%',`<span class="${cls(-(y(10).chg_1m||0))}">${bp(y(10).chg_1m)}</span> dalam 1 bulan`]);
+  if(I.bi)k.push(['BI rate',nf(I.bi.v,2)+'%',I.bi.chg_1y==null?esc(I.bi.d):`${bp(I.bi.chg_1y)} dalam 1 tahun`]);
+  if(S.vs_ust)k.push(['SBN 10Y − UST 10Y',bp(S.vs_ust.v),S.vs_ust.pct_5y==null?`${bp(S.vs_ust.chg_3m)} dalam 3 bulan`:`persentil ${S.vs_ust.pct_5y} (5 thn)`]);
+  if(S.vs_bi)k.push(['SBN 10Y − BI rate',bp(S.vs_bi.v),S.vs_bi.v<0?'<span class="hot">kurva terbalik</span>':`${bp(S.vs_bi.chg_3m)} dalam 3 bulan`]);
+  if(S.real10)k.push(['Yield riil SBN 10Y',nf(S.real10.v,2)+'%',I.cpi?`inflasi ${nf(I.cpi.v,2)}% (${esc(I.cpi.d)})`:'']);
+  if(I.corr_ihsg!=null)k.push(['Korelasi IHSG–SBN',sg(I.corr_ihsg,2),I.corr_ihsg<0?'SBN melindungi saham':'SBN searah saham']);
+  if(I.corr_idr!=null)k.push(['Korelasi Δyield–USD/IDR',sg(I.corr_idr,2),I.corr_idr>0?'yield naik saat rupiah melemah':'tidak searah rupiah']);
+  $('#idKpis').innerHTML=k.map(([l,v,d])=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  $('#idCurve').innerHTML=`<thead><tr><th>Tenor</th><th>Yield</th><th class="hide-s">Durasi</th><th>Δ1 bln</th><th>Δ3 bln</th><th class="hide-s">Δ1 thn</th></tr></thead><tbody>`+
+    I.curve.map(c=>`<tr><td class="nm"><b>${esc(c.label)}</b><span>${esc(c.d)}</span></td><td class="num">${nf(c.y,2)}%</td><td class="num hide-s">${c.dur==null?'—':nf(c.dur,1)}</td>`+
+    ['chg_1m','chg_3m','chg_1y'].map((f,i)=>`<td class="num${i==2?' hide-s':''}">${bp(c[f])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  const H=I.hist||[];
+  if(H.length>1)lineChart($('#idHist'),{xs:H.map(x=>x.d),series:[{name:'SBN 10Y',values:H.map(x=>x.y10),color:css('--amber')},{name:'SBN 15Y',values:H.map(x=>x.y15),color:'#ffd166'},{name:'UST 10Y',values:H.map(x=>x.ust10),color:css('--slate')},{name:'BI rate',values:H.map(x=>x.bi),color:css('--grey')}],yfmt:v=>v==null?'—':v.toFixed(2)+'%'});
 }
 function renderDQ(){
   const Q=(D.meta||{}).data_quality||[];
@@ -1339,7 +1375,7 @@ return {prep,simulate,vol,longrun,kellyFrac,cov,optimize,matvec};
 const PAL=['#00e5ff','#ffb000','#00ff9c','#ff6ad5','#8c9eff','#ffd166','#4dd0e1','#c3e88d','#f78c6c','#89ddff','#bb86fc','#ff5370'];
 const rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
 const getModal=()=>{const v=+(ls.get('mt_modal')||0);return v>0?v:null};
-const CLS_ORDER=['Indeks Global','Indeks Amerika','Indeks Eropa','Indeks Asia','Indeks Timur Tengah & Afrika','Saham Sektor AS','Saham Faktor AS','Properti (REIT)','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Logam','Komoditas','Pertanian','Crypto','Forex'];
+const CLS_ORDER=['Indeks Global','Indeks Amerika','Indeks Eropa','Indeks Asia','Indeks Indonesia','Indeks Sektor IDX','Indeks Timur Tengah & Afrika','Saham Sektor AS','Saham Faktor AS','Properti (REIT)','Obligasi AS','Obligasi Kredit','Obligasi Global & EM','Obligasi Indonesia','Logam','Komoditas','Pertanian','Crypto','Forex'];
 const alProfs=()=>(D.allocation.params||{}).profiles||{};
 const alDef=()=>(D.allocation.params||{}).profile||'m';
 const AL_HZ=[10,20,25,30,40];
@@ -1896,7 +1932,7 @@ function renderJump(p){const J=$('#jump'),L=[...document.querySelectorAll(`main 
 
 /* ---------- load + routing + refresh ---------- */
 function renderAll(){charts.forEach(ro=>ro.disconnect());charts.length=0;
-  for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec,render3D]){try{f()}catch(e){console.error(f.name,e)}}}
+  for(const f of [renderHeader,renderChrome,renderCards,renderLiquidity,renderGlobal,renderRates,renderSBN,renderRegime,renderVol,renderNarrative,renderEvent,renderChips,renderTable,renderDetail,renderAlloc,renderKuant,renderQuant,renderBacktest,renderLists,renderDQ,renderExec,render3D]){try{f()}catch(e){console.error(f.name,e)}}}
 const PAGES=['ringkasan','alokasi','aset','kuant','makro','vol','narasi','event','backtest','data','3d'];let page=PAGES.includes(ls.get('mt_page'))?ls.get('mt_page'):'ringkasan';
 function showPage(p,anchor){if(!PAGES.includes(p))p='ringkasan';const ch=p!==page;page=p;ls.set('mt_page',p);
   document.querySelectorAll('main [data-page]').forEach(el=>el.hidden=el.dataset.page!==p);

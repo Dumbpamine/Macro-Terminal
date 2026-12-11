@@ -6,9 +6,12 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.11"}
-      - run: pip install -q yfinance pandas requests
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: timeout 30m python pipeline/run.py
+        env: {PYTHONUNBUFFERED: "1"}
       - run: python tmp/probe.py

@@ -3,6 +3,8 @@
 #   yahoo  : ticker Yahoo Finance (harga historis harian untuk model)
 #   twelve : simbol Twelve Data (harga live di dashboard via WebSocket), kosongkan kalau tidak ada
 #   cot    : kode CFTC contract market (Legacy, futures only), null kalau tidak ada
+#   src    : sumber selain Yahoo. cnbc = simbol di kolom `yahoo` diambil dari CNBC (indeks IDX yang tidak ada di Yahoo);
+#            sbn = indeks total return SBN sintetis dari yield CNBC (`yld`, `tenor`), opsional `fx` untuk versi USD
 
 history_years: 12          # panjang data harga untuk model
 horizons: [5, 21, 63]      # horizon forecast (hari bursa): 1 minggu, 1 bulan, 3 bulan
@@ -37,6 +39,10 @@ vol_tickers: ["^VIX9D", "^VIX3M", "^VIX6M", "^MOVE"]
 # Kurva yield Treasury AS (Yahoo, % per tahun): tenor (tahun) -> ticker. 2Y diambil dari seri DGS2.
 yield_curve: {0.25: "^IRX", 5: "^FVX", 10: "^TNX", 30: "^TYX"}
 
+# Yield SBN / INDOGB (CNBC, % per tahun, harian sejak 2010-2011): tenor (tahun) -> simbol. Ujung pendek = BI rate (BIS).
+# Tenor lain (1Y/5Y/20Y/30Y) tidak tersedia gratis dengan histori harian.
+id_yield_curve: {10: "ID10Y-ID", 15: "ID15Y-ID"}
+
 
 assets:
   # --- Amerika
@@ -47,6 +53,12 @@ assets:
   - {id: RUT,    name: Russell 2000 (small cap), class: Indeks Amerika, yahoo: "^RUT", twelve: "",   cot: "239742", etf: IWM}
   - {id: TSX,    name: S&P/TSX (Kanada), class: Indeks Amerika, yahoo: "^GSPTSE", twelve: "",    cot: null, etf: EWC}
   - {id: IPC,    name: IPC (Meksiko), class: Indeks Amerika, yahoo: "^MXX",     twelve: "",        cot: null, etf: EWW}
+  - {id: NASCOMP,name: Nasdaq Composite, class: Indeks Amerika, yahoo: "^IXIC", twelve: "",        cot: null}
+  - {id: NYSE,   name: NYSE Composite, class: Indeks Amerika, yahoo: "^NYA",     twelve: "",        cot: null}
+  - {id: SPXEW,  name: S&P 500 Equal Weight, class: Indeks Amerika, yahoo: "^SPXEW", twelve: "",   cot: null, etf: RSP}
+  - {id: SOX,    name: PHLX Semikonduktor, class: Indeks Amerika, yahoo: "^SOX", twelve: "",         cot: null}
+  - {id: DJT,    name: Dow Jones Transportasi, class: Indeks Amerika, yahoo: "^DJT", twelve: "",     cot: null}
+  - {id: DJU,    name: Dow Jones Utilitas, class: Indeks Amerika, yahoo: "^DJU", twelve: "",         cot: null}
   # --- Eropa
   - {id: DAX,    name: DAX,         class: Indeks Eropa,   yahoo: "^GDAXI",    twelve: "",        cot: null, etf: EWG}
   - {id: STOXX50,name: Euro Stoxx 50,class: Indeks Eropa,  yahoo: "^STOXX50E", twelve: "",        cot: null, etf: FEZ}
@@ -57,6 +69,11 @@ assets:
   - {id: IBEX,   name: IBEX 35 (Spanyol), class: Indeks Eropa, yahoo: "^IBEX",  twelve: "",        cot: null}
   - {id: FTSEMIB,name: FTSE MIB (Italia), class: Indeks Eropa, yahoo: "FTSEMIB.MI", twelve: "",    cot: null}
   - {id: AEX,    name: AEX (Belanda), class: Indeks Eropa,  yahoo: "^AEX",      twelve: "",        cot: null}
+  - {id: BEL20,  name: BEL 20 (Belgia), class: Indeks Eropa, yahoo: "^BFX",     twelve: "",        cot: null}
+  - {id: OMXS30, name: OMX Stockholm 30 (Swedia), class: Indeks Eropa, yahoo: "^OMX", twelve: "",   cot: null}
+  - {id: OMXC25, name: OMX Copenhagen 25 (Denmark), class: Indeks Eropa, yahoo: "^OMXC25", twelve: "", cot: null}
+  - {id: ATX,    name: ATX (Austria),  class: Indeks Eropa,  yahoo: "^ATX",      twelve: "",        cot: null}
+  - {id: ISEQ,   name: ISEQ (Irlandia), class: Indeks Eropa, yahoo: "^ISEQ",     twelve: "",        cot: null}
   # --- Asia-Pasifik & EM
   - {id: NIKKEI, name: Nikkei 225,  class: Indeks Asia,    yahoo: "^N225",     twelve: "",        cot: null, etf: EWJ}
   - {id: HSI,    name: Hang Seng,   class: Indeks Asia,    yahoo: "^HSI",      twelve: "",        cot: null, etf: FXI}
@@ -64,7 +81,6 @@ assets:
   - {id: NIFTY,  name: Nifty 50,    class: Indeks Asia,    yahoo: "^NSEI",     twelve: "",        cot: null, etf: INDA}
   - {id: KOSPI,  name: KOSPI,       class: Indeks Asia,    yahoo: "^KS11",     twelve: "",        cot: null, etf: EWY}
   - {id: ASX200, name: ASX 200,     class: Indeks Asia,    yahoo: "^AXJO",     twelve: "",        cot: null, etf: EWA}
-  - {id: IHSG,   name: IHSG (Jakarta), class: Indeks Asia, yahoo: "^JKSE",     twelve: "",        cot: null, etf: EIDO}
   - {id: TAIEX,  name: TAIEX (Taiwan), class: Indeks Asia, yahoo: "^TWII",     twelve: "",        cot: null, etf: EWT}
   - {id: STI,    name: Straits Times (Singapura), class: Indeks Asia, yahoo: "^STI", twelve: "",  cot: null}
   - {id: KLCI,   name: FTSE KLCI (Malaysia), class: Indeks Asia, yahoo: "^KLSE", twelve: "",       cot: null}
@@ -72,6 +88,39 @@ assets:
   - {id: PHIL,   name: Filipina (ETF EPHE), class: Indeks Asia, yahoo: "EPHE",  twelve: "EPHE",    cot: null}
   - {id: VIETNAM,name: Vietnam (ETF VNM), class: Indeks Asia, yahoo: "VNM",     twelve: "VNM",     cot: null}
   - {id: NZX50,  name: NZX 50 (Selandia Baru), class: Indeks Asia, yahoo: "^NZ50", twelve: "",     cot: null}
+  - {id: HSCEI,  name: Hang Seng China Enterprises, class: Indeks Asia, yahoo: "^HSCE", twelve: "", cot: null}
+  - {id: HSTECH, name: Hang Seng Tech (ETF 3033), class: Indeks Asia, yahoo: "3033.HK", twelve: "", cot: null}
+  - {id: SZCOMP, name: Shenzhen Component, class: Indeks Asia, yahoo: "399001.SZ", twelve: "",     cot: null}
+  - {id: TOPIX,  name: TOPIX (ETF 1306), class: Indeks Asia, yahoo: "1306.T",   twelve: "",        cot: null}
+  - {id: KOSDAQ, name: KOSDAQ,      class: Indeks Asia,    yahoo: "^KQ11",     twelve: "",        cot: null}
+  - {id: SENSEX, name: BSE Sensex,  class: Indeks Asia,    yahoo: "^BSESN",    twelve: "",        cot: null}
+  - {id: NIFTYBANK, name: Nifty Bank, class: Indeks Asia,  yahoo: "^NSEBANK",  twelve: "",        cot: null}
+  - {id: NIFTYIT,name: Nifty IT,    class: Indeks Asia,    yahoo: "^CNXIT",    twelve: "",        cot: null}
+  # --- Indonesia (IDX). Indeks yang tidak ada di Yahoo diambil dari CNBC (src: cnbc). Indeks sektoral IDX-IC baru ada sejak 2021-01-25.
+  - {id: IHSG,   name: IHSG (Jakarta), class: Indeks Indonesia, yahoo: "^JKSE",  twelve: "",        cot: null, etf: EIDO}
+  - {id: LQ45,   name: LQ45,        class: Indeks Indonesia, yahoo: "^JKLQ45",   twelve: "",        cot: null}
+  - {id: IDX30,  name: IDX30,       class: Indeks Indonesia, yahoo: ".JKIDX30",  twelve: "",        cot: null, src: cnbc}
+  - {id: IDX80,  name: IDX80,       class: Indeks Indonesia, yahoo: ".JKIDX80",  twelve: "",        cot: null, src: cnbc}
+  - {id: KOMPAS100, name: Kompas100, class: Indeks Indonesia, yahoo: "KOMPAS100", twelve: "",       cot: null, src: cnbc}
+  - {id: JII,    name: Jakarta Islamic Index (JII), class: Indeks Indonesia, yahoo: "^JKII", twelve: "", cot: null}
+  - {id: ISSI,   name: Indeks Saham Syariah (ISSI), class: Indeks Indonesia, yahoo: ".JKISSI", twelve: "", cot: null, src: cnbc}
+  - {id: SRIKEHATI, name: SRI-KEHATI (ESG), class: Indeks Indonesia, yahoo: ".JKSRI", twelve: "",   cot: null, src: cnbc}
+  - {id: HIDIV20,name: IDX High Dividend 20, class: Indeks Indonesia, yahoo: "IDXHIDIV20", twelve: "", cot: null, src: cnbc}
+  - {id: BUMN20, name: IDX BUMN20,  class: Indeks Indonesia, yahoo: "IDXBUMN20", twelve: "",        cot: null, src: cnbc}
+  - {id: IDXV30, name: IDX Value30, class: Indeks Indonesia, yahoo: ".JKIDXV30", twelve: "",        cot: null, src: cnbc}
+  - {id: IDXG30, name: IDX Growth30, class: Indeks Indonesia, yahoo: ".JKIDXG30", twelve: "",       cot: null, src: cnbc}
+  - {id: IDXQ30, name: IDX Quality30, class: Indeks Indonesia, yahoo: ".JKIDXQ30", twelve: "",      cot: null, src: cnbc}
+  - {id: IDXFIN, name: IDX Keuangan,   class: Indeks Sektor IDX, yahoo: "IDXFINANCE", twelve: "",   cot: null, src: cnbc}
+  - {id: IDXENER,name: IDX Energi,     class: Indeks Sektor IDX, yahoo: "IDXENERGY",  twelve: "",   cot: null, src: cnbc}
+  - {id: IDXBASIC,name: IDX Barang baku, class: Indeks Sektor IDX, yahoo: "IDXBASIC", twelve: "",   cot: null, src: cnbc}
+  - {id: IDXINDUS,name: IDX Perindustrian, class: Indeks Sektor IDX, yahoo: "IDXINDUST", twelve: "", cot: null, src: cnbc}
+  - {id: IDXNCYC,name: IDX Konsumen primer, class: Indeks Sektor IDX, yahoo: "IDXNONCYC", twelve: "", cot: null, src: cnbc}
+  - {id: IDXCYC, name: IDX Konsumen non-primer, class: Indeks Sektor IDX, yahoo: "IDXCYCLIC", twelve: "", cot: null, src: cnbc}
+  - {id: IDXHLTH,name: IDX Kesehatan,  class: Indeks Sektor IDX, yahoo: "IDXHEALTH",  twelve: "",   cot: null, src: cnbc}
+  - {id: IDXPROP,name: IDX Properti & real estat, class: Indeks Sektor IDX, yahoo: "IDXPROPERT", twelve: "", cot: null, src: cnbc}
+  - {id: IDXTECH,name: IDX Teknologi,  class: Indeks Sektor IDX, yahoo: "IDXTECHNO",  twelve: "",   cot: null, src: cnbc}
+  - {id: IDXINFRA,name: IDX Infrastruktur, class: Indeks Sektor IDX, yahoo: "IDXINFRA", twelve: "",  cot: null, src: cnbc}
+  - {id: IDXTRANS,name: IDX Transportasi & logistik, class: Indeks Sektor IDX, yahoo: "IDXTRANS", twelve: "", cot: null, src: cnbc}
   - {id: EEM,    name: MSCI Emerging Markets, class: Indeks Asia, yahoo: "EEM", twelve: "EEM",    cot: null, etf: EEM}
   # --- Timur Tengah & Afrika
   # Turki lewat ETF USD (BIST 100 dalam lira terdistorsi inflasi ±50%/thn); Saudi lewat ETF karena ^TASI.SR kosong di Yahoo
@@ -79,6 +128,7 @@ assets:
   - {id: TURKEY, name: Turki (ETF TUR), class: Indeks Timur Tengah & Afrika, yahoo: "TUR", twelve: "TUR", cot: null}
   - {id: TA125,  name: TA-125 (Israel), class: Indeks Timur Tengah & Afrika, yahoo: "^TA125.TA", twelve: "", cot: null}
   - {id: SAFRICA,name: Afrika Selatan (ETF EZA), class: Indeks Timur Tengah & Afrika, yahoo: "EZA", twelve: "EZA", cot: null}
+  - {id: JSETOP40,name: JSE Top 40 (Afrika Selatan), class: Indeks Timur Tengah & Afrika, yahoo: "^JN0U.JO", twelve: "", cot: null}
   # --- Global
   - {id: ACWI,   name: MSCI ACWI (saham dunia), class: Indeks Global, yahoo: "ACWI", twelve: "ACWI", cot: null, etf: ACWI}
   - {id: EAFE,   name: MSCI EAFE (maju ex-AS), class: Indeks Global, yahoo: "EFA", twelve: "EFA",   cot: null, etf: EFA}
@@ -157,6 +207,12 @@ assets:
   - {id: USAGG,  name: Agregat AS (AGG), class: Obligasi AS, yahoo: "AGG", twelve: "AGG", cot: null, dur: 6.0, carry_tenor: 6}
   - {id: USMBS,  name: MBS AS (KPR agensi), class: Obligasi Kredit, yahoo: "MBB", twelve: "MBB", cot: null, dur: 6.0, carry_tenor: 6}
   - {id: GLHEDGE,name: Global ex-AS, hedge USD (BNDX), class: Obligasi Global & EM, yahoo: "BNDX", twelve: "BNDX", cot: null, dur: 7.0}
+  # --- Obligasi Indonesia (SBN/INDOGB). Tidak ada ETF SBN dengan harga harian gratis (R-ABFII kosong di Yahoo), jadi
+  #     dipakai indeks total return sintetis obligasi pemerintah tenor konstan dari yield harian (src: sbn, metode di pipeline/indo.py).
+  #     yld = seri yield (carry point-in-time model alokasi). fx = versi dalam USD (tanpa hedge, ikut kurs rupiah).
+  - {id: SBN10,  name: SBN 10Y (rupiah), class: Obligasi Indonesia, yahoo: "SBN10.IDR", twelve: "", cot: null, src: sbn, yld: "ID10Y-ID", tenor: 10, dur: 7.0}
+  - {id: SBN15,  name: SBN 15Y (rupiah), class: Obligasi Indonesia, yahoo: "SBN15.IDR", twelve: "", cot: null, src: sbn, yld: "ID15Y-ID", tenor: 15, dur: 8.9}
+  - {id: SBN10USD,name: SBN 10Y dalam USD (tanpa hedge), class: Obligasi Indonesia, yahoo: "SBN10.USD", twelve: "", cot: null, src: sbn, yld: "ID10Y-ID", tenor: 10, fx: "IDR=X", dur: 7.0, carry_off: true}
 
 # ------------------------------------------------------------------ Makro global (BIS, tanpa key)
 # bis = kode negara BIS. equity/fx = ticker Yahoo untuk perubahan 1 bulan.
@@ -226,27 +282,27 @@ themes:
     label: Fed dovish / pemangkasan suku bunga
     wiki: [Quantitative_easing]
     query: '("rate cut" OR "rate cuts" OR dovish) ("Federal Reserve" OR FOMC) sourcelang:english'
-    beta: {XAUUSD: 1, XAGUSD: 1, NAS100: 1, SPX: 0.8, DAX: 0.5, NIKKEI: 0.4, HSI: 0.5, EURUSD: 0.8, USDJPY: -1, GBPUSD: 0.7, AUDUSD: 0.7, BTC: 1, COPPER: 0.4, WTI: 0.2, UST2: 0.6, UST10: 1, UST30: 1, TIPS: 0.7, USIG: 0.8, USHY: 0.5, GLBOND: 0.7, EMUSD: 0.8, EMLOC: 0.8, ETH: 1, SOL: 1, RUT: 1, XLK: 0.9, SMH: 1, USREIT: 0.9, GLREIT: 0.6, XLU: 0.6, USAGG: 0.9, USMBS: 0.9, GLHEDGE: 0.6, DXY: -0.9, PLAT: 0.5, ACWI: 0.8, EAFE: 0.6, EEM: 0.7}
+    beta: {XAUUSD: 1, XAGUSD: 1, NAS100: 1, SPX: 0.8, DAX: 0.5, NIKKEI: 0.4, HSI: 0.5, EURUSD: 0.8, USDJPY: -1, GBPUSD: 0.7, AUDUSD: 0.7, BTC: 1, COPPER: 0.4, WTI: 0.2, UST2: 0.6, UST10: 1, UST30: 1, TIPS: 0.7, USIG: 0.8, USHY: 0.5, GLBOND: 0.7, EMUSD: 0.8, EMLOC: 0.8, ETH: 1, SOL: 1, RUT: 1, XLK: 0.9, SMH: 1, USREIT: 0.9, GLREIT: 0.6, XLU: 0.6, USAGG: 0.9, USMBS: 0.9, GLHEDGE: 0.6, DXY: -0.9, PLAT: 0.5, ACWI: 0.8, EAFE: 0.6, EEM: 0.7, SBN10: 0.6, SBN15: 0.7, SBN10USD: 0.8}
   fed_hawkish:
     label: Fed hawkish / higher for longer
     wiki: [Quantitative_tightening]
     query: '("rate hike" OR hawkish OR "higher for longer") ("Federal Reserve" OR FOMC) sourcelang:english'
-    beta: {XAUUSD: -1, XAGUSD: -1, NAS100: -1, SPX: -0.8, DAX: -0.5, NIKKEI: -0.3, HSI: -0.5, EURUSD: -0.8, USDJPY: 1, GBPUSD: -0.7, AUDUSD: -0.7, BTC: -1, COPPER: -0.4, UST2: -0.6, UST10: -1, UST30: -1, TIPS: -0.7, USIG: -0.8, USHY: -0.5, GLBOND: -0.7, EMUSD: -0.8, EMLOC: -0.8, ETH: -1, SOL: -1, RUT: -1, XLK: -0.9, SMH: -1, USREIT: -0.9, GLREIT: -0.6, XLU: -0.6, XLF: 0.3, USAGG: -0.9, USMBS: -0.9, GLHEDGE: -0.6, DXY: 0.9, ACWI: -0.8, EAFE: -0.6, EEM: -0.7}
+    beta: {XAUUSD: -1, XAGUSD: -1, NAS100: -1, SPX: -0.8, DAX: -0.5, NIKKEI: -0.3, HSI: -0.5, EURUSD: -0.8, USDJPY: 1, GBPUSD: -0.7, AUDUSD: -0.7, BTC: -1, COPPER: -0.4, UST2: -0.6, UST10: -1, UST30: -1, TIPS: -0.7, USIG: -0.8, USHY: -0.5, GLBOND: -0.7, EMUSD: -0.8, EMLOC: -0.8, ETH: -1, SOL: -1, RUT: -1, XLK: -0.9, SMH: -1, USREIT: -0.9, GLREIT: -0.6, XLU: -0.6, XLF: 0.3, USAGG: -0.9, USMBS: -0.9, GLHEDGE: -0.6, DXY: 0.9, ACWI: -0.8, EAFE: -0.6, EEM: -0.7, SBN10: -0.6, SBN15: -0.7, SBN10USD: -0.8}
   inflation:
     label: Inflasi memanas
     wiki: [Inflation, Stagflation]
     query: '(inflation OR "consumer prices") (surge OR accelerate OR hotter OR sticky) sourcelang:english'
-    beta: {XAUUSD: 0.5, XAGUSD: 0.5, NAS100: -1, SPX: -0.7, DAX: -0.5, EURUSD: -0.4, USDJPY: 0.6, WTI: 0.6, COPPER: 0.3, BTC: -0.4, UST2: -0.4, UST10: -1, UST30: -1, TIPS: 0.3, USIG: -0.8, USHY: -0.3, GLBOND: -0.6, EMUSD: -0.6, EMLOC: -0.5, XLE: 0.6, DBC: 0.8, NATGAS: 0.5, CORN: 0.5, WHEAT: 0.5, SOYB: 0.4, SUGAR: 0.3, USREIT: -0.5, XLU: -0.4, USAGG: -0.9, USMBS: -0.8, DXY: 0.3, RUT: -0.6}
+    beta: {XAUUSD: 0.5, XAGUSD: 0.5, NAS100: -1, SPX: -0.7, DAX: -0.5, EURUSD: -0.4, USDJPY: 0.6, WTI: 0.6, COPPER: 0.3, BTC: -0.4, UST2: -0.4, UST10: -1, UST30: -1, TIPS: 0.3, USIG: -0.8, USHY: -0.3, GLBOND: -0.6, EMUSD: -0.6, EMLOC: -0.5, XLE: 0.6, DBC: 0.8, NATGAS: 0.5, CORN: 0.5, WHEAT: 0.5, SOYB: 0.4, SUGAR: 0.3, USREIT: -0.5, XLU: -0.4, USAGG: -0.9, USMBS: -0.8, DXY: 0.3, RUT: -0.6, SBN10: -0.6, SBN15: -0.7, SBN10USD: -0.6}
   recession:
     label: Resesi / perlambatan
     wiki: [Recession, Layoff]
     query: '(recession OR "economic slowdown" OR "hard landing" OR layoffs) sourcelang:english'
-    beta: {XAUUSD: 0.7, XAGUSD: -0.3, NAS100: -1, SPX: -1, DAX: -1, NIKKEI: -1, HSI: -0.8, USDJPY: -0.8, AUDUSD: -0.8, EURUSD: -0.2, GBPUSD: -0.3, WTI: -1, COPPER: -1, BTC: -0.8, UST2: 0.5, UST10: 1, UST30: 1, TIPS: 0.3, USIG: 0.3, USHY: -0.8, EMUSD: -0.5, EMLOC: -0.7, RUT: -1, XLF: -0.9, XLY: -0.9, XLI: -0.9, XLB: -0.8, XLE: -0.8, XLP: 0.3, XLU: 0.4, XLV: 0.3, USMV: 0.2, DBC: -0.8, PLAT: -0.6, PALL: -0.6, USAGG: 0.8, USMBS: 0.6, DXY: 0.4, ETH: -0.8, ACWI: -1, EAFE: -1, EEM: -0.9}
+    beta: {XAUUSD: 0.7, XAGUSD: -0.3, NAS100: -1, SPX: -1, DAX: -1, NIKKEI: -1, HSI: -0.8, USDJPY: -0.8, AUDUSD: -0.8, EURUSD: -0.2, GBPUSD: -0.3, WTI: -1, COPPER: -1, BTC: -0.8, UST2: 0.5, UST10: 1, UST30: 1, TIPS: 0.3, USIG: 0.3, USHY: -0.8, EMUSD: -0.5, EMLOC: -0.7, RUT: -1, XLF: -0.9, XLY: -0.9, XLI: -0.9, XLB: -0.8, XLE: -0.8, XLP: 0.3, XLU: 0.4, XLV: 0.3, USMV: 0.2, DBC: -0.8, PLAT: -0.6, PALL: -0.6, USAGG: 0.8, USMBS: 0.6, DXY: 0.4, ETH: -0.8, ACWI: -1, EAFE: -1, EEM: -0.9, SBN10: 0.2, SBN10USD: -0.4}
   geopolitics:
     label: Geopolitik / konflik
     wiki: [World_War_III, Nuclear_warfare, Economic_sanctions]
     query: '(war OR missile OR airstrike OR sanctions OR invasion) sourcelang:english'
-    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3, UST10: 0.5, UST30: 0.5, USHY: -0.4, EMUSD: -0.4, EMLOC: -0.5, XLE: 0.6, NATGAS: 0.8, WHEAT: 0.7, CORN: 0.4, DBC: 0.6, DXY: 0.4, USDCHF: -0.5, SAUDI: 0.3, TA125: -0.8, TURKEY: -0.5, ACWI: -0.7, EAFE: -0.7}
+    beta: {XAUUSD: 1, XAGUSD: 0.5, WTI: 1, NAS100: -0.7, SPX: -0.7, DAX: -0.8, NIKKEI: -0.5, HSI: -0.5, USDJPY: -0.5, EURUSD: -0.5, AUDUSD: -0.5, BTC: -0.3, UST10: 0.5, UST30: 0.5, USHY: -0.4, EMUSD: -0.4, EMLOC: -0.5, XLE: 0.6, NATGAS: 0.8, WHEAT: 0.7, CORN: 0.4, DBC: 0.6, DXY: 0.4, USDCHF: -0.5, SAUDI: 0.3, TA125: -0.8, TURKEY: -0.5, ACWI: -0.7, EAFE: -0.7, SBN10USD: -0.4}
   ai_boom:
     label: AI capex boom
     wiki: [Artificial_intelligence, Nvidia, Data_center]

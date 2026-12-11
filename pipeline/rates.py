@@ -45,11 +45,18 @@ def yield_at(cf: pd.DataFrame, tenor: float) -> pd.Series:
     return pd.Series(out, index=cf.index)
 
 
-def carry_frame(cf: pd.DataFrame, assets: list[dict]) -> pd.DataFrame:
-    """Yield Treasury (%) di tenor tiap aset ber-carry_tenor, harian. Dipakai model alokasi (point-in-time)."""
-    if cf.empty:
-        return pd.DataFrame()
-    return pd.DataFrame({a["id"]: yield_at(cf, float(a["carry_tenor"])) for a in assets if a.get("carry_tenor")})
+def carry_frame(cf: pd.DataFrame, assets: list[dict], close: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Yield (%) harian per aset obligasi untuk carry point-in-time model alokasi: Treasury di carry_tenor, atau seri
+    yield lokal `yld` (mis. SBN) kalau ada. carry_off = tanpa carry (mis. SBN versi USD: carry rupiah tidak berlaku)."""
+    cols = {}
+    for a in assets:
+        if a.get("carry_off"):
+            continue
+        if a.get("yld") and close is not None and a["yld"] in close and close[a["yld"]].notna().any():
+            cols[a["id"]] = close[a["yld"]].dropna()
+        elif a.get("carry_tenor") and not cf.empty:
+            cols[a["id"]] = yield_at(cf, float(a["carry_tenor"]))
+    return pd.DataFrame(cols).sort_index() if cols else pd.DataFrame()
 
 
 def _chg(s: pd.Series, days: int) -> float | None:
@@ -125,19 +132,22 @@ def run(close: pd.DataFrame, assets: list[dict], curve: dict, fred: dict, etf_yi
             continue
         px = close[tk].dropna()
         ten = float(a.get("carry_tenor") or a.get("dur") or 10)
-        ust = yield_at(cf, ten) if not cf.empty else None
+        loc = close[a["yld"]].dropna() if a.get("yld") and a["yld"] in close else None   # yield lokal (SBN)
+        ust = loc if loc is not None and len(loc) else (yield_at(cf, ten) if not cf.empty else None)
         d_emp, r2 = _beta_dy(px, ust) if ust is not None else (None, None)
         D = float(a.get("dur") or (d_emp or 0))
         C = D * D + D
         scen = {f"{bp:+d}": round((-D * bp / 1e4 + 0.5 * C * (bp / 1e4) ** 2) * 100, 2) for bp in (-100, -50, 50, 100)}
         y_etf = (ey.get(tk) or {}).get("yield")
         y_ust = None if ust is None or ust.dropna().empty else round(float(ust.dropna().iloc[-1]), 2)
-        carry = y_etf if y_etf is not None else (y_ust if a.get("carry_tenor") else None)
+        y_loc = None if loc is None or loc.empty else round(float(loc.iloc[-1]), 2)
+        carry = y_etf if y_etf is not None else (None if a.get("carry_off") else y_loc if y_loc is not None
+                                                 else (y_ust if a.get("carry_tenor") else None))
         row = (rows or {}).get(a["id"]) or {}
         out["bonds"].append({
             "id": a["id"], "name": a["name"], "class": a["class"], "ticker": tk,
             "dur": a.get("dur"), "dur_emp": d_emp, "r2": r2, "tenor": a.get("carry_tenor"),
-            "y_ust": y_ust if a.get("carry_tenor") else None, "y_etf": y_etf,
+            "y_ust": y_ust if a.get("carry_tenor") and loc is None else None, "y_etf": y_etf, "y_loc": y_loc,
             "carry_12m": carry, "scen": scen,
             # breakeven: kenaikan yield (bp) yang menghapus carry 12 bulan
             "be_bp": None if carry is None or not D else round(carry / D * 100),

@@ -9,6 +9,7 @@ Sumber:
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -23,25 +24,47 @@ def _bis(flow: str, key: str, start: str, get) -> pd.DataFrame:
     return df.dropna(subset=["OBS_VALUE"])
 
 
-def fetch(areas: list[str], get) -> dict:
-    """get = fetch._get (retry + skip host mati). Return dict DataFrame (kolom = kode negara BIS)."""
-    a = "+".join(areas)
-    out = {}
-    d = _bis("WS_CBPOL", f"D.{a}", "2023-01-01", get)
-    out["rate"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
-    # histori panjang (bulanan) untuk carry forex di model kuant; kalau gagal, carry pakai histori harian di atas
+def _cached(path: Path) -> tuple[pd.DataFrame, str] | None:
+    """Data run sebelumnya + tanggal ambilnya (waktu tulis disimpan sebagai nama index di CSV)."""
     try:
-        d = _bis("WS_CBPOL", f"M.{a}", "2005-01", get)
-        out["rate_m"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
-    except Exception as e:
-        print(f"  ! BIS CBPOL bulanan: {e}", flush=True)
-    d = _bis("WS_LONG_CPI", f"M.{a}.771", "2022-01", get)
-    out["cpi"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
-    d = _bis("WS_CBTA", f"M.{a}..USD.", "2007-01", get)
-    out["cbta"] = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
-    for k in out:
-        out[k].index = pd.to_datetime(out[k].index)
-        out[k] = out[k].sort_index()
+        df = pd.read_csv(path, index_col=0)
+        df.index = pd.to_datetime(df.index)
+        return (df, str(df.index.name)) if len(df) else None
+    except Exception:
+        return None
+
+
+def fetch(areas: list[str], get, cache_dir: Path, issues: list[dict]) -> dict:
+    """get = fetch._get (retry + skip host mati). Return dict DataFrame (kolom = kode negara BIS).
+    Tiap seri diambil terpisah; yang gagal memakai data run sebelumnya (.state/bis), jadi gangguan BIS
+    tidak mengosongkan makro global dan likuiditas bank sentral."""
+    a = "+".join(areas)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    flows = {
+        "rate": ("suku bunga harian", "WS_CBPOL", f"D.{a}", "2023-01-01"),
+        # histori panjang (bulanan) untuk carry forex di model kuant; kalau kosong, carry pakai histori harian
+        "rate_m": ("suku bunga bulanan", "WS_CBPOL", f"M.{a}", "2005-01"),
+        "cpi": ("inflasi", "WS_LONG_CPI", f"M.{a}.771", "2022-01"),
+        "cbta": ("neraca bank sentral", "WS_CBTA", f"M.{a}..USD.", "2007-01"),
+    }
+    out = {}
+    for k, (label, flow, key, start) in flows.items():
+        path = cache_dir / f"{k}.csv"
+        try:
+            d = _bis(flow, key, start, get)
+            if d.empty:
+                raise RuntimeError("respons kosong")
+            df = d.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE", aggfunc="last")
+            df.index = pd.to_datetime(df.index)
+            out[k] = df.sort_index()
+            out[k].to_csv(path, index_label=str(pd.Timestamp.utcnow().date()))
+        except Exception as e:
+            old = _cached(path)
+            if old:
+                out[k] = old[0]
+            issues.append({"level": "warn", "source": f"BIS {label}",
+                           "msg": (f"gagal diambil, pakai data run {old[1]}" if old else "gagal diambil, belum ada data cadangan")
+                           + f" ({str(e)[:120]})"})
     return out
 
 

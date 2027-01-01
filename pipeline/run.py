@@ -143,7 +143,7 @@ def get_data(cfg: dict, demo: bool, state_dir: Path) -> dict:
     got = safe(issues, "CNBC (IDX & SBN)", ID.inject, prices, cfg, F.fetch_cnbc, cfg.get("history_years", 12), issues) or {}
     log(f"CNBC {len(got)} simbol. Makro global (BIS)...")
     areas = [c["bis"] for c in gm.get("countries", [])]
-    graw = safe(issues, "Makro global BIS", G.fetch, areas, F._get) if areas else None
+    graw = safe(issues, "Makro global BIS", G.fetch, areas, F._get, state_dir / "bis", issues) if areas else None
     log("Ambil opsi...")
     opts = {}
     for a in cfg["assets"]:
